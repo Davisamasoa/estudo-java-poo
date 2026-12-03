@@ -59,12 +59,12 @@
     bar.className = 'topbar';
     bar.innerHTML = '<a class="brand" href="' + root + 'index.html">Java<span>.</span>POO</a><nav>' +
       links.map(l => '<a class="' + (l[3] || '') + (page === l[2] ? ' on' : '') + '" href="' + root + l[0] + '">' + l[1] + '</a>').join('') +
-      '</nav><button class="icon-btn" id="tema" title="Alternar tema claro/escuro" aria-label="Alternar tema">◐</button>';
+      '</nav><button class="icon-btn" id="tema" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>';
     document.body.prepend(bar);
     const pb = document.createElement('div'); pb.className = 'progress-bar'; document.body.prepend(pb);
     addEventListener('scroll', () => {
       const h = document.documentElement.scrollHeight - innerHeight;
-      pb.style.width = (h > 0 ? (scrollY / h) * 100 : 0) + '%';
+      pb.style.transform = 'scaleX(' + (h > 0 ? scrollY / h : 0) + ')';
     }, { passive: true });
     bar.querySelector('#tema').onclick = () => {
       const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -157,7 +157,7 @@
     }
     const done = document.querySelector('#concluir');
     if (done) {
-      const sync = () => { const d = store.get('done:' + page, false); done.textContent = d ? '✓ Módulo concluído' : 'Marcar módulo como estudado'; done.classList.toggle('ghost', d); };
+      const sync = () => { const d = store.get('done:' + page, false); done.textContent = d ? 'Módulo concluído' : 'Marcar módulo como estudado'; done.classList.toggle('ghost', d); };
       done.onclick = () => { store.set('done:' + page, !store.get('done:' + page, false)); sync(); };
       sync();
     }
@@ -171,7 +171,7 @@
     g.innerHTML = MODULES.map((m, i) => {
       const d = store.get('done:' + m.slug, false); if (d) done++;
       const q = store.get('quiz:' + m.slug, null);
-      return '<a class="mod' + (d ? ' is-done' : '') + '" href="modulos/' + m.slug + '.html"><span class="done">✓ estudado</span><div class="num">' + String(i + 1).padStart(2, '0') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.desc) + '</p>' +
+      return '<a class="mod' + (d ? ' is-done' : '') + '" href="modulos/' + m.slug + '.html"><span class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> estudado</span><div class="num">' + String(i + 1).padStart(2, '0') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.desc) + '</p>' +
         (q !== null ? '<p style="margin-top:.5rem"><b>Melhor quiz: ' + q + '%</b></p>' : '') + '</a>';
     }).join('');
     const p = document.querySelector('#progresso');
