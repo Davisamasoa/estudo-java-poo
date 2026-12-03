@@ -49,7 +49,8 @@
   function topbar() {
     const links = [
       ['index.html', 'Início', 'home'],
-      ['plano.html', 'Plano 7 dias', 'plano'],
+      ['plano.html', 'Plano 2 dias', 'plano'],
+      ['provas.html', 'Provas', 'provas'],
       ['flashcards.html', 'Flashcards', 'flash'],
       ['simulado.html', 'Simulado', 'simulado'],
       ['metodo.html', 'Como estudar', 'metodo', 'hide-sm']

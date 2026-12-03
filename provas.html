@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provas resolvidas · Java POO</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="provas" data-root="">
+<main class="wrap with-toc">
+<aside class="toc"></aside>
+<article class="content">
+  <div class="eyebrow">2ª avaliação · BCC 221</div>
+  <h1>Provas antigas resolvidas</h1>
+  <p class="lead">As duas provas de exemplo têm a mesma estrutura. Se você souber o "esqueleto" da questão grande e as 6 pegadinhas da parte teórica, a prova vira um exercício de preencher o molde.</p>
+
+  <div class="box regra"><span class="tag">Como usar esta página</span>
+    <ol>
+      <li>Antes de ler qualquer resolução, <b>tente a prova no papel</b>, cronometrando. A prova real é escrita à mão.</li>
+      <li>Abra a resolução só depois e marque o que você errou ou esqueceu.</li>
+      <li>Decore a <a href="#receita">receita da questão grande</a> e o <a href="#kit">kit de código</a>.</li>
+      <li>Faça os <a href="#treino">exercícios novos</a> no mesmo estilo, também no papel.</li>
+    </ol>
+  </div>
+
+  <h2 id="raio-x">Raio-X da prova</h2>
+  <table>
+    <tr><th>Parte</th><th>Peso</th><th>Formato</th><th>Assunto que cai</th></tr>
+    <tr><td>Teoria rápida</td><td>3 pts</td><td>Lacunas, V/F com justificativa, múltipla escolha</td><td>Scanner, tipos primitivos x referência, sobrecarga, <code>super</code>, composição, interface, coleções e primitivos, atributo</td></tr>
+    <tr><td>"Qual a saída?"</td><td>1 pt</td><td>Rastrear código e justificar</td><td>try/catch/finally com exceção que propaga; Iterator e <code>ConcurrentModificationException</code></td></tr>
+    <tr><td>Questão grande</td><td>6 a 7 pts</td><td>Modelar e codificar</td><td>Classe abstrata, herança, construtores com <code>super</code>, <code>toString</code> reaproveitando o da base, <code>ArrayList</code>, busca, maior valor, ordenação, filtro com <code>instanceof</code>, imprimir e serializar</td></tr>
+  </table>
+  <div class="box pegadinha"><span class="tag">Vocabulário do professor</span>
+    <ul>
+      <li>Ele escreve "<b>sobrecarregar</b> o método toString", mas quer dizer <b>sobrescrever</b> (<code>@Override</code>). Na prova faça a sobrescrita; se sobrar tempo, anote "(sobrescrita)" ao lado.</li>
+      <li>O diagrama da Prova 3 veio de uma versão em C++: <code>Credito*</code> vira simplesmente <code>Credito</code> (em Java toda variável de objeto já é referência) e <code>operator&lt;&lt;</code> vira <code>toString()</code>.</li>
+      <li>"A interpretação faz parte da avaliação": quando o enunciado for ambíguo, <b>escreva a sua suposição</b> num comentário (ex.: <code>// considero salario como mensal líquido</code>).</li>
+    </ul>
+  </div>
+
+  <h2 id="tempo">Estratégia de tempo</h2>
+  <p>Com 2 horas de prova, uma divisão segura:</p>
+  <ol>
+    <li><b>20 min</b>: parte teórica e "qual a saída". Não trave: se não souber, siga e volte depois.</li>
+    <li><b>10 min</b>: rascunho da questão grande. Liste classes, atributos, quem herda de quem e qual coleção usar.</li>
+    <li><b>60 min</b>: código, item por item. Cada item vale nota separada, então um item incompleto ainda vale algo.</li>
+    <li><b>Resto</b>: revisar <code>;</code>, chaves, <code>super(...)</code> na primeira linha, <code>return</code> em todo caminho e imports.</li>
+  </ol>
+
+  <!-- ===================== PROVA 2 ===================== -->
+  <h2 id="prova-a">Prova A (Prova2_BCC221_2): lancheria</h2>
+
+  <h3>Questão 1: lacunas (1 pt)</h3>
+  <details class="reveal"><summary><span class="q">(a) O método Scanner ____ lê os caracteres até encontrar uma nova linha e retorna como String.</span></summary>
+    <p><b><code>nextLine()</code></b>. Diferente de <code>next()</code>, que para no primeiro espaço.</p></details>
+  <details class="reveal"><summary><span class="q">(b) Os tipos no Java são divididos em duas categorias: ____ e ____.</span></summary>
+    <p><b>Tipos primitivos</b> (<code>int</code>, <code>double</code>, <code>boolean</code>, <code>char</code>...) e <b>tipos por referência</b> (classes, interfaces, arrays). A variável primitiva guarda o valor; a de referência guarda o "endereço" do objeto.</p></details>
+  <details class="reveal"><summary><span class="q">(c) Diversos métodos com o mesmo nome e argumentos de tipos ou quantidade diferentes. Esse recurso é ____.</span></summary>
+    <p><b>Sobrecarga de métodos</b> (<i>overloading</i>).</p></details>
+  <details class="reveal"><summary><span class="q">(d) Construtores de subclasse podem chamar construtores de superclasse via a palavra-chave ____.</span></summary>
+    <p><b><code>super</code></b>, sempre como primeira instrução do construtor: <code>super(descricao, preco)</code>.</p></details>
+
+  <h3>Questão 2: verdadeiro ou falso (1 pt)</h3>
+  <div class="box regra"><span class="tag">Regra de ouro do V/F</span><p>Se for falsa, a nota está na <b>justificativa</b>. Responda sempre no formato: "Falsa, porque... O correto é...".</p></div>
+  <details class="reveal"><summary><span class="q">(a) Uma variável de tipo primitivo pode ser utilizada para invocar um método.</span></summary>
+    <p><b>Falsa.</b> Primitivos não são objetos e não têm métodos: <code>int x = 5; x.toString()</code> não compila. Só variáveis de referência invocam métodos (ou o wrapper: <code>Integer.toString(x)</code>).</p></details>
+  <details class="reveal"><summary><span class="q">(b) Um objeto de uma classe que implementa uma interface pode ser pensado como um objeto desse tipo de interface.</span></summary>
+    <p><b>Verdadeira.</b> Implementar uma interface cria uma relação "é-um": se <code>Pato implements Voador</code>, então <code>Voador v = new Pato();</code> é válido.</p></details>
+  <details class="reveal"><summary><span class="q">(c) Não é permitido invocar um método "somente de subclasse" por meio de uma variável de subclasse.</span></summary>
+    <p><b>Falsa.</b> Pela variável da <b>subclasse</b> é permitido, claro. O que não é permitido é chamar um método só da subclasse por meio de uma variável da <b>superclasse</b> sem fazer downcast: <code>Animal a = new Cachorro(); a.latir();</code> não compila; <code>((Cachorro) a).latir();</code> compila.</p></details>
+  <details class="reveal"><summary><span class="q">(d) Os valores de tipos primitivos podem ser armazenados diretamente em uma coleção.</span></summary>
+    <p><b>Falsa.</b> Coleções armazenam apenas <b>referências a objetos</b>. <code>ArrayList&lt;int&gt;</code> não compila. Usa-se o wrapper (<code>ArrayList&lt;Integer&gt;</code>), e o <b>autoboxing</b> converte <code>int</code> em <code>Integer</code> automaticamente em <code>lista.add(5)</code>. Ou seja, parece direto, mas é armazenado um objeto <code>Integer</code>.</p></details>
+
+  <h3>Questão 3: qual a saída (1 pt)</h3>
+<pre><code>public class UsingChainedExceptions {
+    public static void main(String args[]) {
+        try {
+            method1();
+        } catch (Exception exception) {
+            System.err.println("Exception handled in the main");
+        }
+    }
+    public static void method1() throws Exception {
+        try {
+            method2();
+        } catch (RuntimeException exception) {
+            System.err.println("Exception handled in method1");
+        } finally {
+            System.err.println("Finally in method1");
+        }
+    }
+    public static void method2() throws Exception {
+        throw new Exception("Exception thrown in method2");
+    }
+}</code></pre>
+  <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+<pre><code class="plain">Finally in method1
+Exception handled in the main</code></pre>
+    <p><b>Justificativa passo a passo</b> (é isso que vale ponto):</p>
+    <ol>
+      <li><code>method2</code> lança uma <code>Exception</code>, que é <b>checked</b> e <b>não</b> é uma <code>RuntimeException</code>.</li>
+      <li>Em <code>method1</code>, o <code>catch (RuntimeException)</code> <b>não captura</b>, porque <code>Exception</code> não é subclasse de <code>RuntimeException</code> (é o contrário).</li>
+      <li>O <code>finally</code> <b>sempre executa</b>, mesmo com a exceção não capturada: imprime "Finally in method1".</li>
+      <li>A exceção continua subindo (<i>stack unwinding</i>) até o <code>main</code>, cujo <code>catch (Exception)</code> captura: imprime "Exception handled in the main".</li>
+    </ol>
+    <p>Nunca aparece "Exception handled in method1".</p>
+  </details>
+  <div class="box pegadinha"><span class="tag">Molde para qualquer "qual a saída" com exceção</span>
+    <p>Para cada <code>catch</code>, pergunte: "o tipo lançado <b>é-um</b> o tipo do catch?" (mesma classe ou subclasse). Se não for, pule. O <code>finally</code> roda sempre, e depois disso a exceção continua subindo se ninguém a capturou. Código depois de um try/catch que não capturou <b>não executa</b>.</p>
+  </div>
+
+  <h3>Questão 4: lancheria (7 pts)</h3>
+  <p><b>Leitura do enunciado</b> (faça isso no rascunho):</p>
+  <ul>
+    <li>"Lanche pode ser Pizza ou Bauru" → herança: <code>Lanche</code> é a base (abstrata), <code>Pizza</code> e <code>Bauru</code> herdam.</li>
+    <li>"Todo lanche tem descrição, preço, calorias" → atributos na base.</li>
+    <li>Pizza: tamanho (pequena, média, grande) e borda (sim/não) → <code>String</code> ou <code>enum</code> + <code>boolean</code>.</li>
+    <li>Bauru: tipos de condimentos (plural!) → <code>ArrayList&lt;String&gt;</code>.</li>
+    <li>"Cardápio com apenas uma coleção" → <code>ArrayList&lt;Lanche&gt;</code> (polimorfismo: guarda Pizza e Bauru juntos).</li>
+  </ul>
+
+  <h3>(a) As três classes (2 pts)</h3>
+<pre><code>import java.util.ArrayList;
+
+public abstract class Lanche {
+    protected String descricao;
+    protected double preco;
+    protected int calorias;
+
+    public Lanche(String descricao, double preco, int calorias) {
+        this.descricao = descricao;
+        this.preco = preco;
+        this.calorias = calorias;
+    }
+
+    // getters e setters omitidos, como pede o enunciado
+
+    @Override
+    public String toString() {
+        return "Lanche: " + descricao + " | R$ " + preco + " | " + calorias + " kcal";
+    }
+}
+
+public class Pizza extends Lanche {
+    private String tamanho;   // "pequena", "media" ou "grande"
+    private boolean borda;
+
+    public Pizza(String descricao, double preco, int calorias, String tamanho, boolean borda) {
+        super(descricao, preco, calorias);   // 1ª linha: constrói a parte "Lanche"
+        this.tamanho = tamanho;
+        this.borda = borda;
+    }
+
+    @Override
+    public String toString() {
+        // "reutilize a sobrecarga da classe base" = chamar super.toString()
+        return super.toString() + " | tamanho: " + tamanho + " | borda: " + (borda ? "sim" : "não");
+    }
+}
+
+public class Bauru extends Lanche {
+    private ArrayList&lt;String&gt; condimentos;
+
+    public Bauru(String descricao, double preco, int calorias, ArrayList&lt;String&gt; condimentos) {
+        super(descricao, preco, calorias);
+        this.condimentos = condimentos;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " | condimentos: " + condimentos;   // ArrayList já tem toString: [a, b]
+    }
+}</code></pre>
+  <details class="reveal"><summary>Por quê? <span class="q">Por que <code>super.toString()</code> e não copiar o texto da base?</span></summary>
+    <p>É o que o enunciado pede ("reutilize") e é reuso por herança: se a base mudar o formato, as subclasses acompanham. Copiar o texto perderia esse ponto.</p></details>
+  <details class="reveal"><summary>Por quê? <span class="q">Por que <code>protected</code> nos atributos?</span></summary>
+    <p>Para as subclasses acessarem diretamente. Também é correto usar <code>private</code> + getters (o enunciado diz que eles existem); as duas formas valem nota.</p></details>
+
+  <h3>(b) Cardápio</h3>
+<pre><code>import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+
+public class Cardapio {
+    private ArrayList&lt;Lanche&gt; lanches = new ArrayList&lt;&gt;();   // a única coleção
+
+    public void adicionar(Lanche l) {
+        lanches.add(l);
+    }
+
+    // i. (1 pt) iguais se tiverem a mesma descrição
+    public boolean existe(Lanche l) {
+        for (Lanche x : lanches) {
+            if (x.getDescricao().equals(l.getDescricao())) {   // String: equals, NUNCA ==
+                return true;
+            }
+        }
+        return false;   // só depois de olhar todos
+    }
+
+    // ii. (2 pts) descrição do mais caro
+    public String maisCaro() {
+        if (lanches.isEmpty()) return null;
+        Lanche maior = lanches.get(0);          // começa com o primeiro
+        for (Lanche x : lanches) {
+            if (x.getPreco() &gt; maior.getPreco()) {
+                maior = x;
+            }
+        }
+        return maior.getDescricao();
+    }
+
+    // ii. o lanche mais calórico
+    public Lanche maisCalorico() {
+        if (lanches.isEmpty()) return null;
+        Lanche maior = lanches.get(0);
+        for (Lanche x : lanches) {
+            if (x.getCalorias() &gt; maior.getCalorias()) {
+                maior = x;
+            }
+        }
+        return maior;
+    }
+
+    // iii. (2 pts) do mais caro ao mais barato
+    public void mostrarCaros() {
+        ArrayList&lt;Lanche&gt; copia = new ArrayList&lt;&gt;(lanches);   // não bagunça a original
+        Collections.sort(copia, new Comparator&lt;Lanche&gt;() {
+            @Override
+            public int compare(Lanche a, Lanche b) {
+                return Double.compare(b.getPreco(), a.getPreco());   // b antes de a = decrescente
+            }
+        });
+        for (Lanche x : copia) {
+            System.out.println(x);   // chama o toString polimórfico (Pizza ou Bauru)
+        }
+    }
+}</code></pre>
+  <details class="reveal"><summary>Versões curtas que também valem (lambda e Stream)</summary>
+<pre><code>// existe, usando equals sobrescrito em Lanche (ver abaixo)
+public boolean existe(Lanche l) { return lanches.contains(l); }
+
+// maior preço com lambda
+copia.sort((a, b) -&gt; Double.compare(b.getPreco(), a.getPreco()));
+// ou
+copia.sort(Comparator.comparingDouble(Lanche::getPreco).reversed());
+
+// mais caro com Stream
+return lanches.stream().max(Comparator.comparingDouble(Lanche::getPreco)).get().getDescricao();
+
+// equals em Lanche para o contains funcionar
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof Lanche)) return false;
+    Lanche outro = (Lanche) o;
+    return descricao.equals(outro.descricao);
+}
+@Override
+public int hashCode() { return descricao.hashCode(); }</code></pre>
+    <p>Na prova, a versão com <code>for</code> é a mais segura: você controla cada linha e não depende de lembrar a API.</p>
+  </details>
+  <div class="box pegadinha"><span class="tag">Onde se perde ponto</span>
+    <ul>
+      <li>Comparar String com <code>==</code> em vez de <code>equals</code>.</li>
+      <li>Colocar <code>return false</code> dentro do <code>for</code> (para no primeiro elemento diferente).</li>
+      <li>Comparator invertido: <code>a - b</code> é crescente, <code>b - a</code> é decrescente. Com <code>double</code>, use <code>Double.compare</code> (subtrair e fazer cast para <code>int</code> erra quando a diferença é menor que 1).</li>
+      <li>Esquecer <code>super(...)</code> como primeira linha do construtor da subclasse. Sem ele, o Java tenta chamar <code>Lanche()</code> sem argumentos, que não existe, e dá erro de compilação.</li>
+    </ul>
+  </div>
+
+  <!-- ===================== PROVA 3 ===================== -->
+  <h2 id="prova-b">Prova B (Prova2_BCC221_3): banco</h2>
+
+  <h3>Questão 1: qual a saída (1 pt)</h3>
+<pre><code>ArrayList&lt;String&gt; arr = new ArrayList&lt;String&gt;();
+Iterator it = arr.iterator();
+arr.add("bom");
+arr.add("dia");
+arr.add("hoje");
+while (it.hasNext()) {
+    System.out.println(it.next());
+}</code></pre>
+  <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+<pre><code class="plain">Exception in thread "main" java.util.ConcurrentModificationException</code></pre>
+    <p><b>Nada é impresso</b> antes da exceção. Justificativa:</p>
+    <ol>
+      <li>O iterador foi criado na linha 2, quando a lista estava vazia, e "memorizou" o número de modificações da lista naquele momento.</li>
+      <li>Os três <code>add</code> são <b>modificações estruturais</b> feitas pela lista, não pelo iterador.</li>
+      <li><code>hasNext()</code> devolve <code>true</code> (o cursor está em 0 e o tamanho agora é 3), mas o primeiro <code>next()</code> verifica se a lista mudou desde a criação do iterador. Mudou, então lança <code>ConcurrentModificationException</code>. Os iteradores de <code>ArrayList</code> são <b>fail-fast</b>.</li>
+    </ol>
+    <p>A correção seria criar o iterador <b>depois</b> dos <code>add</code>; aí a saída seria "bom", "dia" e "hoje", um por linha.</p>
+  </details>
+
+  <h3>Questão 2: lacunas (1 pt)</h3>
+  <details class="reveal"><summary><span class="q">Em um relacionamento ____, um objeto de classe tem referências a objetos de outras classes como membros.</span></summary><p><b>composição</b> ("tem-um").</p></details>
+  <details class="reveal"><summary><span class="q">Na herança simples, há uma classe em um relacionamento ____ com suas subclasses.</span></summary><p><b>hierárquico</b>.</p></details>
+  <details class="reveal"><summary><span class="q">Quando um objeto de uma subclasse é instanciado, um ____ é chamado de uma superclasse implícita ou explicitamente.</span></summary><p><b>construtor</b>.</p></details>
+  <details class="reveal"><summary><span class="q">Os construtores de subclasse podem chamar construtores de superclasse via a palavra-chave ____.</span></summary><p><b>super</b>.</p></details>
+
+  <h3>Questão 3: um atributo serve para (1 pt)</h3>
+  <details class="reveal"><summary>Ver resposta</summary>
+    <p><b>(a)</b> Indicar as possíveis informações armazenadas por objeto de uma classe, representando o estado de cada objeto.</p>
+    <p>As alternativas (c) e (e) descrevem <b>métodos</b> (comportamento). Atributo = estado; método = comportamento.</p>
+  </details>
+
+  <h3>Questão 4: créditos (7 pts)</h3>
+  <p><b>Leitura do enunciado:</b></p>
+  <ul>
+    <li>"Dois tipos de solicitação" + "avaliação depende do tipo" → <code>Credito</code> abstrata com <code>aprovacao()</code> abstrato; cada subclasse implementa o seu.</li>
+    <li>"Mantém todas as solicitações juntas em um único repositório, sem discriminar pelo tipo" → <code>ArrayList&lt;Credito&gt;</code>. Isso é polimorfismo.</li>
+    <li>Prestação = valor / prazo → método concreto na base, porque vale para os dois tipos.</li>
+    <li>Hipotecário tem um <code>Imovel</code> → composição.</li>
+  </ul>
+
+  <h3>(a) Credito, CreditoPessoal, CreditoHipotecario (1,5 pt)</h3>
+<pre><code>public abstract class Credito {
+    private Cliente cliente;
+    private double valor;
+    private int prazo;   // em meses
+
+    public Credito(Cliente cliente, double valor, int prazo) {
+        this.cliente = cliente;
+        this.valor = valor;
+        this.prazo = prazo;
+    }
+
+    // getters e setters já existem (enunciado)
+
+    public double getPrestacao() {
+        return valor / prazo;   // pagamento mensal
+    }
+
+    public abstract boolean aprovacao();   // sem corpo: cada tipo decide
+
+    @Override
+    public String toString() {   // equivale ao operator&lt;&lt; do diagrama
+        return cliente.getNome() + " " + cliente.getSobrenome() + " | valor: " + valor + " | prazo: " + prazo + " meses";
+    }
+}
+
+public class CreditoPessoal extends Credito {
+    public CreditoPessoal(Cliente cliente, double valor, int prazo) {
+        super(cliente, valor, prazo);
+    }
+
+    @Override
+    public boolean aprovacao() {
+        double anual = getCliente().getSalarioLiquidoAnual();
+        double mensal = getCliente().getSalario();          // salário mensal líquido
+        return anual &gt;= 15000.00 &amp;&amp; getPrestacao() &lt;= 0.70 * mensal;
+    }
+
+    @Override
+    public String toString() {
+        return "Pessoal: " + super.toString();
+    }
+}
+
+public class CreditoHipotecario extends Credito {
+    private Imovel imovel;   // composição: a garantia
+
+    public CreditoHipotecario(Cliente cliente, double valor, int prazo, Imovel imovel) {
+        super(cliente, valor, prazo);
+        this.imovel = imovel;
+    }
+
+    public Imovel getImovel() { return imovel; }
+
+    @Override
+    public boolean aprovacao() {
+        double mensal = getCliente().getSalario();
+        int anosParaPagar = (int) Math.ceil(getPrazo() / 12.0);
+        int idadeAoTerminar = getCliente().getIdade() + anosParaPagar;
+        return getPrestacao() &lt;= 0.50 * mensal
+            &amp;&amp; getValor() &lt;= 0.70 * imovel.getPreco()
+            &amp;&amp; idadeAoTerminar &lt;= 65;
+    }
+
+    @Override
+    public String toString() {
+        return "Hipotecário: " + super.toString() + " | imóvel: " + imovel;
+    }
+}</code></pre>
+  <div class="box pegadinha"><span class="tag">Detalhes que valem ponto</span>
+    <ul>
+      <li>Com atributos <code>private</code> na base, a subclasse usa <code>getCliente()</code>, <code>getValor()</code>, e não <code>cliente</code> direto.</li>
+      <li><code>getPrazo() / 12</code> com dois <code>int</code> faz divisão inteira (30 meses / 12 = 2). Use <code>12.0</code> e arredonde para cima: 30 meses são 3 anos de calendário começados.</li>
+      <li>Escreva a suposição: <code>// considero que o cliente não pode passar de 65 anos ao terminar de pagar</code>.</li>
+    </ul>
+  </div>
+
+  <h3>(b) creditosAprovados (2 pts)</h3>
+<pre><code>public class Banco {
+    private ArrayList&lt;Cliente&gt; clientes = new ArrayList&lt;&gt;();
+    private ArrayList&lt;Credito&gt; emprestimos = new ArrayList&lt;&gt;();
+
+    public ArrayList&lt;Credito&gt; creditosAprovados() {
+        ArrayList&lt;Credito&gt; aprovados = new ArrayList&lt;&gt;();
+        for (Credito c : emprestimos) {
+            if (c.aprovacao()) {      // POLIMORFISMO: chama a versão Pessoal ou Hipotecario
+                aprovados.add(c);
+            }
+        }
+        return aprovados;
+    }</code></pre>
+  <details class="reveal"><summary>Por quê? <span class="q">Por que não precisa de <code>instanceof</code> aqui?</span></summary>
+    <p>Porque <code>aprovacao()</code> está declarado na base. Em tempo de execução, a JVM chama a versão do <b>objeto real</b> (ligação dinâmica). Esse é o ponto central da questão: um único <code>for</code> trata os dois tipos.</p></details>
+
+  <h3>(c) mostrarClientes: hipotecários aprovados por preço do imóvel (2 pts)</h3>
+<pre><code>    public void mostrarClientes() {
+        ArrayList&lt;CreditoHipotecario&gt; hip = new ArrayList&lt;&gt;();
+        for (Credito c : emprestimos) {
+            if (c instanceof CreditoHipotecario &amp;&amp; c.aprovacao()) {
+                hip.add((CreditoHipotecario) c);   // downcast seguro: testado antes
+            }
+        }
+        Collections.sort(hip, new Comparator&lt;CreditoHipotecario&gt;() {
+            @Override
+            public int compare(CreditoHipotecario a, CreditoHipotecario b) {
+                return Double.compare(a.getImovel().getPreco(), b.getImovel().getPreco());
+            }
+        });
+        for (CreditoHipotecario h : hip) {
+            System.out.println(h.getCliente());   // usa Cliente.toString()
+        }
+    }</code></pre>
+  <p>Aqui o <code>instanceof</code> é necessário porque <code>getImovel()</code> existe <b>só</b> na subclasse. Com lambda: <code>hip.sort(Comparator.comparingDouble(h -&gt; h.getImovel().getPreco()));</code></p>
+
+  <h3>(d) Imprimir todos os clientes e "escrever objetos completos" (1,5 pt)</h3>
+<pre><code>    public void imprimirClientes() {
+        for (Cliente c : clientes) {
+            System.out.println(c);
+        }
+    }
+
+    // gravar a coleção inteira em arquivo
+    public void salvarClientes(String nomeArquivo) {
+        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(nomeArquivo))) {
+            out.writeObject(clientes);
+        } catch (IOException e) {
+            System.err.println("Erro ao gravar: " + e.getMessage());
+        }
+    }
+}</code></pre>
+  <p><b>Modificações na classe Cliente:</b></p>
+<pre><code>public class Cliente implements Serializable {   // 1) permite gravar o objeto completo
+    private static final long serialVersionUID = 1L;
+    // ... atributos ...
+
+    @Override
+    public String toString() {                     // 2) permite imprimir o objeto completo
+        return nome + " " + sobrenome + ", " + idade + " anos, " + endereco + ", salário: " + salario;
+    }
+}</code></pre>
+  <div class="box regra"><span class="tag">Responda as duas coisas</span>
+    <p>"Escrever objetos completos" pode significar imprimir (então é preciso sobrescrever <code>toString()</code>, senão sai <code>Cliente@1b6d3586</code>) ou gravar em arquivo (então é preciso <code>implements Serializable</code>, senão dá <code>NotSerializableException</code>). Escreva as duas modificações e diga para que serve cada uma. Se Cliente tivesse um atributo de outra classe, ela também precisaria ser <code>Serializable</code> (ou o atributo ser <code>transient</code>).</p>
+  </div>
+
+  <!-- ===================== RECEITA ===================== -->
+  <h2 id="receita">Receita da questão grande</h2>
+  <p>As duas provas são a <b>mesma questão com outra história</b>. Siga sempre estes passos:</p>
+  <table>
+    <tr><th>Passo</th><th>Pista no enunciado</th><th>O que escrever</th></tr>
+    <tr><td>1. Base abstrata</td><td>"pode ser do tipo X ou Y", "depende do tipo"</td><td><code>public abstract class Base</code> com atributos comuns, construtor completo, <code>toString</code> e o método abstrato</td></tr>
+    <tr><td>2. Subclasses</td><td>"se for X, tem ainda..."</td><td><code>extends Base</code>, atributos extras, construtor com <code>super(...)</code> na 1ª linha, <code>toString</code> com <code>super.toString() + ...</code>, <code>@Override</code> do abstrato</td></tr>
+    <tr><td>3. Composição</td><td>"tem um/uma", "de cada bem se tem..."</td><td>Atributo do tipo da outra classe (<code>private Imovel imovel;</code>)</td></tr>
+    <tr><td>4. Gerenciadora</td><td>"apenas uma coleção", "único repositório"</td><td><code>private ArrayList&lt;Base&gt; lista = new ArrayList&lt;&gt;();</code> + <code>adicionar</code></td></tr>
+    <tr><td>5. Existe</td><td>"retorna verdadeiro se..."</td><td><code>for</code> + <code>equals</code> + <code>return true</code>; <code>return false</code> após o laço</td></tr>
+    <tr><td>6. Maior/menor</td><td>"mais caro", "mais calórico"</td><td>Começa com <code>get(0)</code>, percorre e troca quando achar maior</td></tr>
+    <tr><td>7. Filtrar</td><td>"os aprovados", "só os do tipo Y"</td><td>Nova lista; <code>if</code> (método polimórfico ou <code>instanceof</code> + cast) e <code>add</code></td></tr>
+    <tr><td>8. Ordenar</td><td>"ordenados por..."</td><td>Copiar a lista + <code>Collections.sort(copia, comparator)</code>; decrescente inverte <code>a</code> e <code>b</code></td></tr>
+    <tr><td>9. Mostrar</td><td>"mostra", "imprima"</td><td><code>for</code> + <code>System.out.println(obj)</code> (precisa do <code>toString</code>)</td></tr>
+    <tr><td>10. Arquivo</td><td>"gravar", "escrever objetos"</td><td><code>implements Serializable</code> + <code>ObjectOutputStream.writeObject</code> em try/catch</td></tr>
+  </table>
+
+  <!-- ===================== KIT ===================== -->
+  <h2 id="kit">Kit de código para decorar</h2>
+  <p>Escreva cada bloco de memória, no papel, até sair sem pensar. São 8 moldes que resolvem a questão grande inteira.</p>
+<pre><code>// 1. Classe abstrata + construtor
+public abstract class Base {
+    private String nome;
+    public Base(String nome) { this.nome = nome; }
+    public String getNome() { return nome; }
+    public abstract double calcular();
+    @Override public String toString() { return "nome: " + nome; }
+}
+
+// 2. Subclasse
+public class Filha extends Base {
+    private int extra;
+    public Filha(String nome, int extra) { super(nome); this.extra = extra; }
+    @Override public double calcular() { return extra * 2.0; }
+    @Override public String toString() { return super.toString() + ", extra: " + extra; }
+}
+
+// 3. Existe (busca)
+for (Base b : lista) if (b.getNome().equals(nome)) return true;
+return false;
+
+// 4. Maior
+Base maior = lista.get(0);
+for (Base b : lista) if (b.calcular() &gt; maior.calcular()) maior = b;
+
+// 5. Filtrar por tipo
+ArrayList&lt;Filha&gt; r = new ArrayList&lt;&gt;();
+for (Base b : lista) if (b instanceof Filha) r.add((Filha) b);
+
+// 6. Ordenar decrescente (classe anônima)
+Collections.sort(copia, new Comparator&lt;Base&gt;() {
+    public int compare(Base a, Base b) { return Double.compare(b.calcular(), a.calcular()); }
+});
+// 6b. mesma coisa com lambda
+copia.sort((a, b) -&gt; Double.compare(b.calcular(), a.calcular()));
+
+// 7. equals por um campo
+@Override public boolean equals(Object o) {
+    if (!(o instanceof Base)) return false;
+    return nome.equals(((Base) o).nome);
+}
+
+// 8. Gravar objetos
+try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("dados.bin"))) {
+    out.writeObject(lista);
+} catch (IOException e) { e.printStackTrace(); }</code></pre>
+  <div class="box regra"><span class="tag">Imports que você vai usar</span>
+    <p><code>import java.util.ArrayList; import java.util.Collections; import java.util.Comparator; import java.util.Iterator; import java.io.*;</code></p>
+  </div>
+
+  <!-- ===================== TREINO ===================== -->
+  <h2 id="treino">Treino no estilo da prova</h2>
+  <p>Questões novas, no formato do professor. Faça no papel antes de abrir.</p>
+
+  <h3>Lacunas</h3>
+  <details class="reveal"><summary><span class="q">Uma classe que não pode ser instanciada e serve de base para outras é chamada classe ____.</span></summary><p><b>abstrata</b>.</p></details>
+  <details class="reveal"><summary><span class="q">O mecanismo que converte automaticamente um <code>int</code> em <code>Integer</code> chama-se ____.</span></summary><p><b>autoboxing</b> (o inverso é unboxing).</p></details>
+  <details class="reveal"><summary><span class="q">Exceções que o compilador obriga a capturar ou declarar com <code>throws</code> são chamadas ____.</span></summary><p><b>verificadas</b> (<i>checked</i>). As subclasses de <code>RuntimeException</code> são não verificadas.</p></details>
+  <details class="reveal"><summary><span class="q">Redefinir na subclasse um método herdado, com a mesma assinatura, chama-se ____.</span></summary><p><b>sobrescrita</b> (<i>overriding</i>). Mesmo nome com parâmetros diferentes é sobrecarga.</p></details>
+  <details class="reveal"><summary><span class="q">Para que um objeto possa ser gravado com <code>ObjectOutputStream</code>, sua classe deve implementar a interface ____.</span></summary><p><b><code>Serializable</code></b>.</p></details>
+
+  <h3>Verdadeiro ou falso (justifique as falsas)</h3>
+  <details class="reveal"><summary><span class="q">(a) Uma classe abstrata não pode ter construtor.</span></summary><p><b>Falsa.</b> Ela pode e geralmente tem construtor, que é chamado pelas subclasses via <code>super(...)</code>. Ela só não pode ser instanciada com <code>new</code>.</p></details>
+  <details class="reveal"><summary><span class="q">(b) O bloco finally só executa se nenhuma exceção for lançada.</span></summary><p><b>Falsa.</b> O <code>finally</code> executa sempre, com ou sem exceção, capturada ou não.</p></details>
+  <details class="reveal"><summary><span class="q">(c) Uma classe Java pode estender várias classes, mas implementar só uma interface.</span></summary><p><b>Falsa.</b> É o contrário: estende no máximo uma classe e pode implementar várias interfaces.</p></details>
+  <details class="reveal"><summary><span class="q">(d) Uma variável do tipo da superclasse pode referenciar um objeto da subclasse.</span></summary><p><b>Verdadeira.</b> Isso é a base do polimorfismo: <code>Lanche l = new Pizza(...);</code></p></details>
+  <details class="reveal"><summary><span class="q">(e) Dois métodos que diferem apenas no tipo de retorno são uma sobrecarga válida.</span></summary><p><b>Falsa.</b> A sobrecarga exige listas de parâmetros diferentes. Só mudar o retorno dá erro de compilação.</p></details>
+
+  <h3>Qual a saída?</h3>
+<pre><code>public class Teste {
+    static void a() {
+        try {
+            System.out.println("A1");
+            int[] v = new int[2];
+            v[5] = 1;
+            System.out.println("A2");
+        } catch (ArithmeticException e) {
+            System.out.println("A3");
+        } finally {
+            System.out.println("A4");
+        }
+        System.out.println("A5");
+    }
+    public static void main(String[] args) {
+        try {
+            a();
+            System.out.println("M1");
+        } catch (RuntimeException e) {
+            System.out.println("M2");
+        }
+        System.out.println("M3");
+    }
+}</code></pre>
+  <details class="reveal"><summary>Ver resposta</summary>
+<pre><code class="plain">A1
+A4
+M2
+M3</code></pre>
+    <p><code>v[5]</code> lança <code>ArrayIndexOutOfBoundsException</code>, que não é <code>ArithmeticException</code>, então o catch de <code>a</code> não captura. O <code>finally</code> imprime A4; A5 não executa porque a exceção sobe. No <code>main</code>, M1 é pulado, o catch de <code>RuntimeException</code> captura (é superclasse) e imprime M2; depois segue normalmente para M3.</p>
+  </details>
+
+<pre><code>ArrayList&lt;String&gt; nomes = new ArrayList&lt;&gt;();
+nomes.add("Ana"); nomes.add("Bia"); nomes.add("Caio"); nomes.add("Duda");
+Iterator&lt;String&gt; it = nomes.iterator();
+while (it.hasNext()) {
+    String n = it.next();
+    if (n.startsWith("B")) it.remove();
+}
+System.out.println(nomes);</code></pre>
+  <details class="reveal"><summary>Ver resposta</summary>
+<pre><code class="plain">[Ana, Caio, Duda]</code></pre>
+    <p>Remover pelo <b>próprio iterador</b> (<code>it.remove()</code>) é permitido e não lança exceção. Se fosse <code>nomes.remove(n)</code> dentro de um for-each, aí sim viria <code>ConcurrentModificationException</code>.</p>
+  </details>
+
+<pre><code>class Animal {
+    public String som() { return "..."; }
+    public String falar() { return "Animal diz " + som(); }
+}
+class Gato extends Animal {
+    @Override public String som() { return "miau"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Gato();
+        System.out.println(a.falar());
+        System.out.println(a instanceof Animal);
+    }
+}</code></pre>
+  <details class="reveal"><summary>Ver resposta</summary>
+<pre><code class="plain">Animal diz miau
+true</code></pre>
+    <p><code>falar()</code> é da base, mas dentro dele a chamada <code>som()</code> é polimórfica: o objeto real é um <code>Gato</code>, então usa "miau". Todo <code>Gato</code> é um <code>Animal</code>, então o <code>instanceof</code> dá <code>true</code>.</p>
+  </details>
+
+  <h3>Questão grande 1: biblioteca (7 pts)</h3>
+  <p>Uma biblioteca tem itens de acervo. Todo item tem código, título e ano de publicação. Um item pode ser <b>Livro</b> (autor e número de páginas) ou <b>Revista</b> (número da edição e mês). O valor da multa diária por atraso depende do tipo: livro paga R$ 1,00 por dia, mais R$ 0,50 se tiver mais de 500 páginas; revista paga R$ 0,50 por dia.</p>
+  <ol type="a">
+    <li>(2 pts) Implemente <code>Item</code> (abstrata, com o método abstrato <code>double multaDiaria()</code>), <code>Livro</code> e <code>Revista</code>, com construtores completos e <code>toString</code> reaproveitando o da base.</li>
+    <li>(1 pt) Crie <code>Acervo</code> com uma única coleção e o método <code>boolean existe(Item)</code>: dois itens são iguais se tiverem o mesmo código.</li>
+    <li>(2 pts) <code>Item maisAntigo()</code> e <code>int quantidadeLivros()</code>.</li>
+    <li>(2 pts) <code>mostrarPorMulta()</code>: lista os itens da maior multa diária para a menor.</li>
+  </ol>
+  <details class="reveal"><summary>Ver uma solução</summary>
+<pre><code>public abstract class Item {
+    private int codigo;
+    private String titulo;
+    private int ano;
+
+    public Item(int codigo, String titulo, int ano) {
+        this.codigo = codigo; this.titulo = titulo; this.ano = ano;
+    }
+    public int getCodigo() { return codigo; }
+    public int getAno() { return ano; }
+
+    public abstract double multaDiaria();
+
+    @Override
+    public String toString() {
+        return "[" + codigo + "] " + titulo + " (" + ano + ")";
+    }
+}
+
+public class Livro extends Item {
+    private String autor;
+    private int paginas;
+
+    public Livro(int codigo, String titulo, int ano, String autor, int paginas) {
+        super(codigo, titulo, ano);
+        this.autor = autor; this.paginas = paginas;
+    }
+
+    @Override
+    public double multaDiaria() {
+        return paginas &gt; 500 ? 1.50 : 1.00;
+    }
+
+    @Override
+    public String toString() {
+        return "Livro " + super.toString() + ", " + autor + ", " + paginas + " págs";
+    }
+}
+
+public class Revista extends Item {
+    private int edicao;
+    private String mes;
+
+    public Revista(int codigo, String titulo, int ano, int edicao, String mes) {
+        super(codigo, titulo, ano);
+        this.edicao = edicao; this.mes = mes;
+    }
+
+    @Override
+    public double multaDiaria() { return 0.50; }
+
+    @Override
+    public String toString() {
+        return "Revista " + super.toString() + ", ed. " + edicao + ", " + mes;
+    }
+}
+
+public class Acervo {
+    private ArrayList&lt;Item&gt; itens = new ArrayList&lt;&gt;();
+
+    public void adicionar(Item i) { itens.add(i); }
+
+    public boolean existe(Item i) {
+        for (Item x : itens)
+            if (x.getCodigo() == i.getCodigo()) return true;   // int: == está certo
+        return false;
+    }
+
+    public Item maisAntigo() {
+        if (itens.isEmpty()) return null;
+        Item velho = itens.get(0);
+        for (Item x : itens)
+            if (x.getAno() &lt; velho.getAno()) velho = x;
+        return velho;
+    }
+
+    public int quantidadeLivros() {
+        int cont = 0;
+        for (Item x : itens)
+            if (x instanceof Livro) cont++;
+        return cont;
+    }
+
+    public void mostrarPorMulta() {
+        ArrayList&lt;Item&gt; copia = new ArrayList&lt;&gt;(itens);
+        Collections.sort(copia, new Comparator&lt;Item&gt;() {
+            public int compare(Item a, Item b) {
+                return Double.compare(b.multaDiaria(), a.multaDiaria());
+            }
+        });
+        for (Item x : copia) System.out.println(x + " multa: " + x.multaDiaria());
+    }
+}</code></pre>
+  </details>
+
+  <h3>Questão grande 2: folha de pagamento (7 pts)</h3>
+  <p>Uma empresa tem funcionários com nome, CPF e salário base. Há três tipos: <b>Assalariado</b> recebe o salário base; <b>Horista</b> recebe horas trabalhadas × valor da hora (ignora o salário base); <b>Comissionado</b> recebe o salário base + 5% do total de vendas. A empresa guarda todos os funcionários numa única coleção.</p>
+  <ol type="a">
+    <li>(2 pts) Implemente <code>Funcionario</code> (abstrata, com <code>double pagamento()</code> abstrato) e as três subclasses. Se o salário base for negativo, o construtor deve lançar uma exceção própria, <code>SalarioInvalidoException</code>, verificada (checked).</li>
+    <li>(2 pts) Em <code>Empresa</code>: <code>double folhaTotal()</code> e <code>Funcionario maiorPagamento()</code>.</li>
+    <li>(2 pts) <code>ArrayList&lt;Comissionado&gt; comissionadosAcimaDe(double valor)</code>, ordenada pelo pagamento em ordem crescente.</li>
+    <li>(1 pt) <code>salvar(String arquivo)</code>: grava todos os funcionários em arquivo. Diga o que muda nas classes.</li>
+  </ol>
+  <details class="reveal"><summary>Ver uma solução</summary>
+<pre><code>public class SalarioInvalidoException extends Exception {   // extends Exception = checked
+    public SalarioInvalidoException() { super("Salário inválido"); }
+    public SalarioInvalidoException(String msg) { super(msg); }
+}
+
+public abstract class Funcionario implements Serializable {   // (d): as filhas herdam Serializable
+    private String nome;
+    private String cpf;
+    private double salarioBase;
+
+    public Funcionario(String nome, String cpf, double salarioBase) throws SalarioInvalidoException {
+        if (salarioBase &lt; 0) throw new SalarioInvalidoException("Salário negativo: " + salarioBase);
+        this.nome = nome; this.cpf = cpf; this.salarioBase = salarioBase;
+    }
+    public double getSalarioBase() { return salarioBase; }
+
+    public abstract double pagamento();
+
+    @Override
+    public String toString() { return nome + " (" + cpf + ")"; }
+}
+
+public class Assalariado extends Funcionario {
+    public Assalariado(String nome, String cpf, double base) throws SalarioInvalidoException {
+        super(nome, cpf, base);
+    }
+    @Override public double pagamento() { return getSalarioBase(); }
+}
+
+public class Horista extends Funcionario {
+    private int horas;
+    private double valorHora;
+    public Horista(String nome, String cpf, int horas, double valorHora) throws SalarioInvalidoException {
+        super(nome, cpf, 0);
+        this.horas = horas; this.valorHora = valorHora;
+    }
+    @Override public double pagamento() { return horas * valorHora; }
+}
+
+public class Comissionado extends Funcionario {
+    private double vendas;
+    public Comissionado(String nome, String cpf, double base, double vendas) throws SalarioInvalidoException {
+        super(nome, cpf, base);
+        this.vendas = vendas;
+    }
+    @Override public double pagamento() { return getSalarioBase() + 0.05 * vendas; }
+}
+
+public class Empresa {
+    private ArrayList&lt;Funcionario&gt; funcionarios = new ArrayList&lt;&gt;();
+
+    public double folhaTotal() {
+        double total = 0;
+        for (Funcionario f : funcionarios) total += f.pagamento();   // polimorfismo
+        return total;
+    }
+
+    public Funcionario maiorPagamento() {
+        if (funcionarios.isEmpty()) return null;
+        Funcionario maior = funcionarios.get(0);
+        for (Funcionario f : funcionarios)
+            if (f.pagamento() &gt; maior.pagamento()) maior = f;
+        return maior;
+    }
+
+    public ArrayList&lt;Comissionado&gt; comissionadosAcimaDe(double valor) {
+        ArrayList&lt;Comissionado&gt; r = new ArrayList&lt;&gt;();
+        for (Funcionario f : funcionarios)
+            if (f instanceof Comissionado &amp;&amp; f.pagamento() &gt; valor)
+                r.add((Comissionado) f);
+        r.sort((a, b) -&gt; Double.compare(a.pagamento(), b.pagamento()));   // crescente
+        return r;
+    }
+
+    public void salvar(String arquivo) {
+        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(arquivo))) {
+            out.writeObject(funcionarios);
+        } catch (IOException e) {
+            System.err.println("Falha ao salvar: " + e.getMessage());
+        }
+    }
+}
+
+// uso: como a exceção é checked, quem cria precisa tratar
+try {
+    empresa.adicionar(new Assalariado("Ana", "111", -10));
+} catch (SalarioInvalidoException e) {
+    System.out.println(e.getMessage());   // Salário negativo: -10.0
+}</code></pre>
+    <p><b>(d)</b> Basta <code>Funcionario implements Serializable</code>: as subclasses herdam a interface. O <code>ArrayList</code> já é serializável. Atributos de outras classes também precisariam ser.</p>
+  </details>
+
+  <div class="btn-row"><a class="btn" href="plano.html">Ver o plano de 2 dias</a><a class="btn ghost" href="simulado.html">Fazer o simulado</a></div>
+</article>
+</main>
+<script src="assets/modules.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

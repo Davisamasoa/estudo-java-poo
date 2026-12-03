@@ -3,70 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plano de 7 dias · Java POO</title>
+<title>Plano de 2 dias · Java POO</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="plano" data-root="">
 <main class="wrap">
   <div class="eyebrow">Plano de estudo</div>
-  <h1>Sete dias até a prova</h1>
-  <p class="lead">Cada dia tem conteúdo novo e revisão do que veio antes. Assim nenhum assunto fica sete dias sem ser lembrado. Marque o que fizer: fica salvo neste navegador.</p>
+  <h1>Dois dias até a prova</h1>
+  <p class="lead">O plano segue o que as provas antigas cobram. 6 a 7 pontos vêm de uma única questão de herança, classe abstrata, coleção e ordenação; o resto é teoria rápida. Estude primeiro o que dá mais ponto. Marque o que fizer: fica salvo neste navegador.</p>
 
-  <div class="box regra"><span class="tag">A regra de ouro</span>
-    <p>Comece cada dia com <b>15 minutos de flashcards</b> antes de abrir qualquer conteúdo novo. Leva pouco tempo e é o que mais rende no plano.</p>
+  <div class="box regra"><span class="tag">Prioridade pelo peso na prova</span>
+    <table>
+      <tr><th>Prioridade</th><th>Módulos</th><th>Por quê</th></tr>
+      <tr><td><b>Máxima</b></td><td><a href="modulos/polimorfismo.html">4. Herança e polimorfismo</a>, <a href="modulos/colecoes.html">7. Coleções</a>, <a href="modulos/classes-objetos.html">2. Classes e objetos</a></td><td>São a questão grande (6 a 7 pts) inteira</td></tr>
+      <tr><td><b>Alta</b></td><td><a href="modulos/excecoes.html">5. Exceções</a>, <a href="modulos/arquivos.html">9. Arquivos</a> (serialização)</td><td>"Qual a saída" com try/catch/finally; gravar objetos</td></tr>
+      <tr><td><b>Média</b></td><td><a href="modulos/fundamentos.html">1. Fundamentos</a>, <a href="modulos/sobrecarga-static-enum.html">3. Sobrecarga e enum</a>, <a href="modulos/genericos.html">6. Genéricos</a></td><td>Lacunas e V/F (Scanner, tipos, sobrecarga, autoboxing)</td></tr>
+      <tr><td><b>Baixa</b></td><td><a href="modulos/streams.html">8. Streams</a>, <a href="modulos/swing.html">10. Swing</a></td><td>Não apareceram nas provas antigas. Leia só o resumo e faça o quiz</td></tr>
+    </table>
   </div>
-  <div class="box analogia"><span class="tag">Como usar um módulo (cerca de 1h30)</span>
+  <div class="box analogia"><span class="tag">Como estudar um módulo rápido (40 a 60 min)</span>
     <ol>
-      <li>Responda o "Teste-se antes" sem consultar nada.</li>
-      <li>Leia as seções. Em cada "Preveja a saída", <b>escreva sua previsão</b> antes de abrir.</li>
-      <li>Nas caixas "Por quê?", explique em voz alta antes de abrir a resposta.</li>
-      <li>Faça o quiz sem olhar a página. Volte só nas seções das questões que errou.</li>
-      <li>Feche o site e escreva de memória, num papel, os 5 pontos principais. Compare com o "Resumo em 1 minuto".</li>
+      <li>Responda o "Teste-se antes" sem consultar.</li>
+      <li>Leia as seções; em cada "Preveja a saída", escreva a previsão antes de abrir.</li>
+      <li>Faça o quiz sem olhar a página e volte só no que errou.</li>
+      <li>Feche tudo e escreva de memória os 5 pontos principais.</li>
     </ol>
   </div>
 
-  <h2>Cronograma</h2>
-  <div class="day"><b>Dia 1</b><ul>
-    <li><label><input type="checkbox"> <a href="modulos/fundamentos.html">Módulo 1: Fundamentos</a></label></li>
-    <li><label><input type="checkbox"> <a href="modulos/classes-objetos.html">Módulo 2: Classes e Objetos</a></label></li>
+  <h2>Dia 1: aprender o núcleo</h2>
+  <div class="day"><b>Manhã</b><ul>
+    <li><label><input type="checkbox"> <a href="provas.html">Tentar a Prova A no papel</a>, 40 min, sem consultar. É um diagnóstico: vale errar.</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/classes-objetos.html">Módulo 2: Classes e objetos</a> (construtores, this, toString, private e getters)</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/polimorfismo.html">Módulo 4: Herança, polimorfismo e interfaces</a> (o mais importante de todos)</label></li>
   </ul></div>
-  <div class="day"><b>Dia 2</b><ul>
-    <li><label><input type="checkbox"> Flashcards (revisão do Dia 1)</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/sobrecarga-static-enum.html">Módulo 3: Sobrecarga, static, enum e pacotes</a></label></li>
-    <li><label><input type="checkbox"> <a href="modulos/polimorfismo.html">Módulo 4: Herança, polimorfismo e interfaces</a></label></li>
+  <div class="day"><b>Tarde</b><ul>
+    <li><label><input type="checkbox"> <a href="modulos/colecoes.html">Módulo 7: Coleções</a>, com foco em ArrayList, Iterator e ConcurrentModificationException, Comparator e Collections.sort</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/excecoes.html">Módulo 5: Exceções</a>, com foco em hierarquia, checked x unchecked, finally, throw x throws e exceção própria</label></li>
+    <li><label><input type="checkbox"> Ler a <a href="provas.html#prova-a">resolução da Prova A</a> e comparar com o que você fez de manhã</label></li>
   </ul></div>
-  <div class="day"><b>Dia 3</b><ul>
-    <li><label><input type="checkbox"> Flashcards</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/excecoes.html">Módulo 5: Exceções</a></label></li>
-    <li><label><input type="checkbox"> <a href="modulos/genericos.html">Módulo 6: Genéricos</a></label></li>
-    <li><label><input type="checkbox"> Refazer o quiz do Módulo 2 (revisão espaçada)</label></li>
-  </ul></div>
-  <div class="day"><b>Dia 4</b><ul>
-    <li><label><input type="checkbox"> Flashcards</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/colecoes.html">Módulo 7: Coleções</a></label></li>
-    <li><label><input type="checkbox"> <a href="modulos/streams.html">Módulo 8: Lambdas e Streams</a></label></li>
-    <li><label><input type="checkbox"> Refazer os quizzes dos Módulos 3 e 4</label></li>
-  </ul></div>
-  <div class="day"><b>Dia 5</b><ul>
-    <li><label><input type="checkbox"> Flashcards</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/arquivos.html">Módulo 9: Arquivos</a></label></li>
-    <li><label><input type="checkbox"> <a href="modulos/swing.html">Módulo 10: Swing</a></label></li>
-    <li><label><input type="checkbox"> Refazer os quizzes dos Módulos 5 e 6</label></li>
-  </ul></div>
-  <div class="day"><b>Dia 6</b><ul>
-    <li><label><input type="checkbox"> Flashcards</label></li>
-    <li><label><input type="checkbox"> <a href="simulado.html">Simulado com 40 questões</a></label></li>
-    <li><label><input type="checkbox"> Reestudar os 2 módulos com mais erros (o simulado indica quais)</label></li>
-    <li><label><input type="checkbox"> Escrever à mão 3 programas pequenos: uma hierarquia com classe abstrata e interface, um try/catch com exceção própria, um stream com filter, map e collect</label></li>
-  </ul></div>
-  <div class="day"><b>Dia 7 (véspera)</b><ul>
-    <li><label><input type="checkbox"> Flashcards</label></li>
-    <li><label><input type="checkbox"> <a href="simulado.html">Simulado: "Refazer só as que errei"</a></label></li>
-    <li><label><input type="checkbox"> Ler o "Resumo em 1 minuto" dos 10 módulos</label></li>
-    <li><label><input type="checkbox"> Dormir bem: o sono consolida a memória. Virar a noite piora o desempenho.</label></li>
+  <div class="day"><b>Noite</b><ul>
+    <li><label><input type="checkbox"> Decorar o <a href="provas.html#kit">kit de código</a>: escrever os 8 moldes no papel de memória até sair sem errar</label></li>
+    <li><label><input type="checkbox"> <a href="flashcards.html">Flashcards</a> dos módulos 2, 4, 5 e 7 (filtre por módulo), 20 min</label></li>
+    <li><label><input type="checkbox"> Dormir 7 horas ou mais: o sono fixa o que você estudou hoje</label></li>
   </ul></div>
 
-  <p style="margin-top:2rem">Tem menos tempo? Faça os Dias 1 a 5 em dobro e mantenha o Dia 6 (simulado) e o Dia 7 (erros e sono).</p>
+  <h2>Dia 2: completar e treinar no formato da prova</h2>
+  <div class="day"><b>Manhã</b><ul>
+    <li><label><input type="checkbox"> <a href="flashcards.html">Flashcards</a>, 15 min (os que você errou ontem voltam primeiro)</label></li>
+    <li><label><input type="checkbox"> <a href="provas.html#prova-b">Prova B no papel</a>, cronometrando 1h, e depois a correção pela resolução</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/arquivos.html">Módulo 9: Arquivos</a>, só a serialização (Serializable, ObjectOutputStream, transient) e a leitura com Scanner</label></li>
+  </ul></div>
+  <div class="day"><b>Tarde</b><ul>
+    <li><label><input type="checkbox"> <a href="modulos/fundamentos.html">Módulo 1</a>, <a href="modulos/sobrecarga-static-enum.html">Módulo 3</a> e <a href="modulos/genericos.html">Módulo 6</a>: ler o "Resumo em 1 minuto" e fazer o quiz de cada um</label></li>
+    <li><label><input type="checkbox"> <a href="provas.html#treino">Treino no estilo da prova</a>: lacunas, V/F, as 3 "qual a saída" e uma das questões grandes no papel</label></li>
+    <li><label><input type="checkbox"> Se sobrar tempo: resumo e quiz dos <a href="modulos/streams.html">Módulos 8</a> e <a href="modulos/swing.html">10</a></label></li>
+  </ul></div>
+  <div class="day"><b>Noite</b><ul>
+    <li><label><input type="checkbox"> <a href="simulado.html">Simulado com 40 questões</a>, depois "Refazer só as que errei"</label></li>
+    <li><label><input type="checkbox"> Fazer a outra questão grande do treino no papel</label></li>
+    <li><label><input type="checkbox"> Reler as <a href="provas.html#receita">receitas</a> e as caixas de pegadinha da página de provas. Dormir cedo.</label></li>
+  </ul></div>
+
+  <div class="box pegadinha"><span class="tag">No dia da prova</span>
+    <p>Comece pela teoria (20 min), faça um rascunho das classes antes de codificar, escreva suas suposições em comentários e não deixe item em branco: um código incompleto, mas com a estrutura certa, ainda vale ponto.</p>
+  </div>
 </main>
 <script src="assets/modules.js"></script>
 <script src="assets/app.js"></script>
