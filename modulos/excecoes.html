@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exceções e asserções · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="excecoes" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 5</div>
+    <h1>Exceções e asserções</h1>
+    <p class="lead">Programas reais recebem entradas ruins, arquivos que não existem e divisões por zero. Exceções são o jeito de Java tratar o problema sem derrubar o programa inteiro.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Explicar o que é uma exceção, o que é a stack trace e o que é stack unwinding.</li>
+      <li>Escrever <code>try</code>, <code>catch</code> e <code>finally</code> e prever a saída de um programa com eles.</li>
+      <li>Desenhar a hierarquia <code>Throwable</code>, <code>Error</code>, <code>Exception</code>, <code>RuntimeException</code> e classificar qualquer exceção como checked ou unchecked.</li>
+      <li>Aplicar a regra catch-or-declare e distinguir <code>throw</code> de <code>throws</code>.</li>
+      <li>Ordenar corretamente vários <code>catch</code> (subclasse antes da superclasse).</li>
+      <li>Criar uma exceção personalizada com os dois construtores típicos.</li>
+      <li>Usar <code>assert</code>, saber que ele vem desligado e como ligar com <code>-ea</code>.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. O que acontece com um programa Java quando ocorre uma divisão inteira por zero e ninguém trata o problema?</span></summary>
+      <p>O programa é interrompido e Java imprime uma mensagem do tipo <code class="plain">Exception in thread "main" java.lang.ArithmeticException: / by zero</code>, seguida da lista de métodos que estavam ativos. Daqui a pouco você vai aprender a ler essa lista (a stack trace) e a evitar que o programa morra.</p></details>
+    <details class="reveal"><summary><span class="q">2. Um <code>try</code> pode existir sozinho, sem nenhum <code>catch</code> e sem nenhum <code>finally</code>?</span></summary>
+      <p>Não. Depois de um <code>try</code> precisa vir pelo menos um <code>catch</code> ou um <code>finally</code>. Essa regra de sintaxe cai em prova.</p></details>
+
+    <h2 id="conceito">O que é uma exceção</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Pense em uma cozinha de restaurante. O cozinheiro está fazendo o prato e percebe que acabou o sal. Ele não joga o restaurante inteiro no lixo: grita "faltou sal!" para o chefe, que decide o que fazer (mandar buscar, trocar o prato, avisar o cliente). A <b>exceção</b> é o grito. O <b>catch</b> é o chefe que sabe resolver aquele tipo de problema. Se o chefe de turno não sabe, o grito sobe para o gerente, e assim por diante.</p></div>
+    <p>Uma <b>exceção</b> é a indicação de um problema que acontece <b>durante a execução</b> do programa. Tratar exceções permite que o programa continue como se o erro não tivesse existido, o que gera programas <b>robustos e tolerantes a falhas</b>. O estilo é baseado parcialmente no de C++.</p>
+
+    <h3>O que acontece quando ninguém trata</h3>
+    <pre><code>public class SemTratamento {
+  public static void main(String[] args) {
+    int a = 10, b = 0;
+    System.out.println(a / b);   // divisão inteira por zero
+  }
+}</code></pre>
+    <pre><code class="plain">Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at SemTratamento.main(SemTratamento.java:4)</code></pre>
+    <p>Se o usuário digitar <code>hello</code> onde o programa faz <code>nextInt()</code>, o resultado é uma <code>java.util.InputMismatchException</code>.</p>
+
+    <h3>Stack trace: o "rastro" do erro</h3>
+    <p>A <b>stack trace</b> (rastreamento de pilha) é o relatório que Java mostra: o <b>nome da exceção</b>, uma <b>mensagem descritiva</b> e a <b>cadeia de chamadas de métodos</b> (method-call stack) no momento do erro, método por método.</p>
+    <pre><code class="plain">Exception in thread "main" java.util.InputMismatchException
+    at java.util.Scanner.throwFor(Scanner.java:864)       &lt;- ONDE estourou (topo)
+    at java.util.Scanner.next(Scanner.java:1485)
+    at java.util.Scanner.nextInt(Scanner.java:2117)
+    at Exemplo.main(Exemplo.java:20)                      &lt;- ORIGEM da cadeia (base)</code></pre>
+    <ul>
+      <li>De <b>cima para baixo</b>: de onde o erro estourou até onde a chamada começou.</li>
+      <li>Em outras palavras, lendo de <b>baixo para cima</b> você acompanha o caminho: o <code>main</code> (linha 20) chamou <code>nextInt</code>, que chamou <code>next</code>, que chamou <code>throwFor</code>, onde ocorreu o problema.</li>
+      <li><code>Unknown Source</code> aparece no lugar de arquivo e linha quando essa informação não está disponível.</li>
+    </ul>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a stack trace ajuda a achar o bug?</span></summary>
+      <p>Porque ela mostra a linha exata onde o erro estourou e, mais importante, quem chamou quem até chegar lá. Muitas vezes o defeito não está no método que estourou, e sim em quem passou um argumento ruim para ele. A pilha dá o caminho de volta.</p></details>
+
+    <h2 id="try-catch">try e catch</h2>
+    <p>Para tratar, colocamos o código que pode falhar dentro de <code>try</code> e o tratamento dentro de <code>catch</code>. Veja o exemplo clássico do professor: ler dois inteiros e dividir, repetindo até o usuário acertar.</p>
+    <pre><code>import java.util.InputMismatchException;   // fica em java.util: precisa importar
+import java.util.Scanner;
+
+public class DivideByZeroWithExceptionHandling {
+
+  // lança ArithmeticException (java.lang: não precisa importar)
+  public static int quotient(int numerator, int denominator) {
+    if (denominator == 0)
+      throw new ArithmeticException();      // criamos e lançamos a exceção
+    return numerator / denominator;
+  }
+
+  public static void main(String[] args) {
+    Scanner input = new Scanner(System.in);
+    boolean continueLoop = true;            // controla a repetição
+
+    do {
+      try {                                 // código que PODE falhar
+        System.out.print("Numerador: ");
+        int numerator = input.nextInt();    // pode lançar InputMismatchException
+        System.out.print("Denominador: ");
+        int denominator = input.nextInt();
+        int result = quotient(numerator, denominator);   // pode lançar ArithmeticException
+        System.out.printf("%nResultado: %d / %d = %d%n", numerator, denominator, result);
+        continueLoop = false;               // só chega aqui se NADA falhou: sai do laço
+      }
+      catch (InputMismatchException inputMismatchException) {
+        System.err.printf("%nExcecao: %s%n", inputMismatchException);
+        input.nextLine();                   // descarta a entrada inválida do buffer
+        System.out.printf("Digite apenas inteiros. Tente novamente.%n%n");
+      }
+      catch (ArithmeticException arithmeticException) {
+        System.err.printf("%nExcecao: %s%n", arithmeticException);
+        System.out.printf("Zero nao e denominador valido. Tente novamente.%n%n");
+      }
+    } while (continueLoop);
+  }
+}</code></pre>
+
+    <details class="reveal"><summary>Preveja a saída antes de abrir: o usuário digita <code>10</code>, <code>0</code>, depois <code>abc</code>, depois <code>10</code> e <code>2</code></summary>
+      <pre><code class="plain">Numerador: 10
+Denominador: 0
+
+Excecao: java.lang.ArithmeticException
+Zero nao e denominador valido. Tente novamente.
+
+Numerador: abc
+
+Excecao: java.util.InputMismatchException
+Digite apenas inteiros. Tente novamente.
+
+Numerador: 10
+Denominador: 2
+
+Resultado: 10 / 2 = 5</code></pre>
+      <p>Passo a passo: <code>10 / 0</code> faz <code>quotient</code> lançar <code>ArithmeticException</code>; o controle pula todo o resto do <code>try</code> (nem chega em <code>continueLoop = false</code>) e entra no segundo <code>catch</code>. O laço repete. Com <code>abc</code>, o <code>nextInt</code> lança <code>InputMismatchException</code>, cai no primeiro <code>catch</code>. Só na terceira rodada nada falha e <code>continueLoop</code> vira <code>false</code>. (As mensagens de erro vão para <code>System.err</code>; em alguns terminais elas podem aparecer fora de ordem em relação ao <code>System.out</code>.)</p></details>
+
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>catch</code> do <code>InputMismatchException</code> chama <code>input.nextLine()</code>?</span></summary>
+      <p>Quando o <code>nextInt</code> falha, o texto inválido (<code>abc</code>) continua no buffer do <code>Scanner</code>. Sem descartá-lo, a próxima volta do laço tentaria ler o mesmo <code>abc</code> de novo, falharia de novo, e o programa ficaria num laço infinito. O <code>nextLine()</code> consome e joga fora a linha ruim.</p></details>
+
+    <h3>Regras de sintaxe do try/catch</h3>
+    <ul>
+      <li>Um <code>try</code> pode ter <b>vários</b> <code>catch</code>, um por tipo de exceção.</li>
+      <li>Um bloco <code>catch</code> tem: a palavra <code>catch</code>, <b>um único parâmetro</b> entre parênteses (o tipo dele diz qual exceção ele captura) e um bloco <code>{ }</code>.</li>
+      <li>Depois de um <code>try</code> precisa vir <b>pelo menos um <code>catch</code> ou um <code>finally</code></b>, imediatamente.</li>
+      <li>Executa-se o <code>catch</code> cujo parâmetro é do tipo da exceção lançada (ou de uma superclasse dela, veja a seção sobre ordem dos catch).</li>
+      <li><code>ArithmeticException</code> está em <code>java.lang</code> (não precisa importar). <code>InputMismatchException</code> está em <code>java.util</code> (precisa importar).</li>
+    </ul>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Não pode haver código entre o <code>try</code> e o <code>catch</code>. Isto não compila: <code>try { ... } System.out.println("oi"); catch (Exception e) { ... }</code>. O <code>catch</code> (ou <code>finally</code>) tem que vir <b>imediatamente</b> após o bloco <code>try</code>.</p></div>
+
+    <h3>Modelo de terminação</h3>
+    <p>Quando uma exceção ocorre no <code>try</code>, o bloco é <b>encerrado</b> na hora e o controle vai para o <code>catch</code> correspondente. Depois do <code>catch</code>, a execução segue <b>depois</b> da estrutura <code>try/catch</code>. O programa <b>não volta</b> para a linha que falhou nem termina o resto do <code>try</code>. Por isso se chama modelo de <b>terminação</b>.</p>
+    <pre><code class="plain">try {
+   A();
+   B();     &lt;-- lança exceção aqui
+   C();     &lt;-- NUNCA executa
+} catch (Tipo e) {
+   tratamento   &lt;-- o controle PULA para cá
+} finally {
+   limpeza      &lt;-- roda em seguida (se existir)
+}
+proxima instrucao   &lt;-- a execução segue aqui (não volta para B nem para C)</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+      <pre><code>try {
+  System.out.println("A");
+  int x = 5 / 0;
+  System.out.println("B");
+} catch (ArithmeticException e) {
+  System.out.println("C");
+}
+System.out.println("D");</code></pre>
+      <pre><code class="plain">A
+C
+D</code></pre>
+      <p>O <code>B</code> nunca aparece: a exceção termina o <code>try</code> ali mesmo (modelo de terminação) e não há como "voltar" para continuar de onde parou.</p></details>
+
+    <h2 id="quando-usar">Quando usar exceções</h2>
+    <table>
+      <tr><th>Use exceções para (erros <b>síncronos</b>)</th><th>Não use para (erros <b>assíncronos</b> e outros)</th></tr>
+      <tr><td>Índice de vetor fora dos limites</td><td>Erros de I/O de disco (acontecem em paralelo à execução)</td></tr>
+      <tr><td>Overflow aritmético</td><td>Cliques de mouse e teclas pressionadas</td></tr>
+      <tr><td>Divisão por zero</td><td>Erros de compilação (acontecem antes de rodar)</td></tr>
+      <tr><td>Parâmetros inválidos em métodos</td><td></td></tr>
+      <tr><td>Alocação de memória excessiva ou indisponível</td><td></td></tr>
+    </table>
+    <p>Erro <b>síncrono</b> é o que acontece <b>durante a execução de uma instrução</b> (a instrução em si falha). Erro <b>assíncrono</b> acontece em paralelo, fora do fluxo da instrução atual.</p>
+    <div class="box regra"><span class="tag">Regra</span><p>Exceção é para situações <b>excepcionais</b> de execução, não um jeito de controlar o fluxo normal do programa nem um tratamento para erros de compilação (esses você corrige no código).</p></div>
+
+    <h2 id="hierarquia">A hierarquia de exceções</h2>
+    <p>Toda exceção é um objeto. Só objetos da família <code>Throwable</code> podem ser usados com o mecanismo de exceções (<code>throw</code>, <code>catch</code>).</p>
+    <pre><code class="plain">                 Object
+                   |
+               Throwable
+              /         \
+          Error         Exception
+            |           /       \
+   OutOfMemoryError   |     RuntimeException
+   (e outras da JVM)  |            |
+                      |     NullPointerException
+              FileNotFoundException   ArithmeticException
+              (e outras checked)      InputMismatchException
+                                      IndexOutOfBoundsException ...</code></pre>
+    <p>Atenção: o slide escreve "RuntimeError" no diagrama, mas o nome correto é <code>RuntimeException</code>.</p>
+
+    <h3>As três categorias do professor</h3>
+    <table>
+      <tr><th>Categoria</th><th>Classe</th><th>Ideia</th><th>Exemplo</th></tr>
+      <tr><td>Erro</td><td><code>Error</code></td><td>Tão grave que a aplicação não resolve. São situações anormais da JVM.</td><td><code>OutOfMemoryError</code></td></tr>
+      <tr><td>Exceção de contingência</td><td><code>Exception</code> (fora de <code>RuntimeException</code>)</td><td>A aplicação pode causar ou não, mas <b>tem que tratar explicitamente</b>. O compilador exige captura ou declaração.</td><td><code>FileNotFoundException</code></td></tr>
+      <tr><td>Falha</td><td><code>RuntimeException</code></td><td>A aplicação causa e pode resolver. São <b>erros de lógica</b> que devem ser corrigidos no código.</td><td><code>NullPointerException</code></td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma viagem de carro. <b>Error</b>: o motor explodiu, não tem o que o motorista faça (a JVM quebrou). <b>Exception de contingência</b>: a estrada está fechada, algo que pode acontecer e você precisa ter um plano B (o compilador obriga a ter). <b>RuntimeException</b>: você esqueceu de abastecer, falha sua de planejamento, o certo é corrigir o planejamento, não ficar tratando o susto.</p></div>
+
+    <h3>Checked x unchecked</h3>
+    <table>
+      <tr><th></th><th>Verificada (checked)</th><th>Não verificada (unchecked)</th></tr>
+      <tr><td>Quem são</td><td>Herdam de <code>Exception</code>, mas <b>não</b> de <code>RuntimeException</code></td><td>Herdam de <code>RuntimeException</code> <b>e</b> de <code>Error</code></td></tr>
+      <tr><td>O compilador exige catch-or-declare?</td><td><b>Sim</b></td><td><b>Não</b></td></tr>
+      <tr><td>Exemplos</td><td><code>Exception</code> (ela mesma), <code>FileNotFoundException</code>, <code>IOException</code></td><td><code>NullPointerException</code>, <code>ArithmeticException</code>, <code>InputMismatchException</code>, <code>IndexOutOfBoundsException</code>, <code>OutOfMemoryError</code>, <code>AssertionError</code></td></tr>
+    </table>
+    <details class="reveal"><summary>Teste-se: classifique cada uma como checked ou unchecked <span class="q">(pense antes de abrir)</span></summary>
+      <ul>
+        <li><code>FileNotFoundException</code>: <b>checked</b> (é <code>Exception</code>, mas não <code>RuntimeException</code>).</li>
+        <li><code>ArithmeticException</code>: <b>unchecked</b> (é <code>RuntimeException</code>).</li>
+        <li><code>OutOfMemoryError</code>: <b>unchecked</b> (é <code>Error</code>).</li>
+        <li><code>Exception</code> (a classe em si): <b>checked</b>.</li>
+        <li><code>AssertionError</code>: <b>unchecked</b> (é <code>Error</code>).</li>
+        <li><code>InputMismatchException</code>: <b>unchecked</b> (herda de <code>NoSuchElementException</code>, que é <code>RuntimeException</code>).</li>
+      </ul></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o compilador não obriga a tratar <code>NullPointerException</code>?</span></summary>
+      <p>Porque ela é uma <b>falha de lógica</b> do programador: o certo é corrigir o código para que a referência nunca seja nula ali, e não escrever <code>try/catch</code> em volta de toda variável. Já uma exceção de contingência (arquivo inexistente, por exemplo) pode acontecer mesmo com código perfeito, então o compilador força você a ter um plano.</p></details>
+
+    <h3>O requisito catch-or-declare</h3>
+    <div class="box regra"><span class="tag">Regra</span><p>Todo código que pode lançar uma exceção <b>verificada</b> precisa fazer <b>uma</b> das duas coisas: (a) ter um <code>try/catch</code> que a trate, <b>ou</b> (b) <b>declarar</b> que o método pode lançá-la, com a cláusula <code>throws</code>. (O slide escreve "cláusula throw", mas a palavra certa é <code>throws</code>.) Para as não verificadas isso não é exigido.</p></div>
+    <pre><code>public static void abrir() throws Exception {      // (b) declara
+  throw new Exception("falhou");
+}
+
+public static void main(String[] args) {
+  abrir();   // ERRO de compilação: unreported exception Exception;
+             // must be caught or declared to be thrown
+}
+
+// correção (a): tratar
+public static void main(String[] args) {
+  try { abrir(); }
+  catch (Exception e) { System.out.println("tratei: " + e.getMessage()); }
+}
+
+// correção (b): declarar de novo e empurrar o problema para quem chamar main
+public static void main(String[] args) throws Exception {
+  abrir();
+}</code></pre>
+
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se o método lança uma <code>RuntimeException</code> (ou <code>Error</code>), chamar esse método <b>sem</b> try/catch e <b>sem</b> <code>throws</code> compila normalmente. A cobrança do compilador só vale para as verificadas.</p></div>
+
+    <h2 id="ordem-catch">A ordem dos catch</h2>
+    <p>Como <code>ArithmeticException</code> <b>é uma</b> <code>Exception</code>, um <code>catch (Exception e)</code> também captura aritméticas. O Java testa os <code>catch</code> <b>de cima para baixo</b> e executa o primeiro que serve. Por isso: <b>subclasse primeiro, superclasse depois</b>.</p>
+    <pre><code>// CERTO: específico antes do geral
+try { /* ... */ }
+catch (ArithmeticException e) { System.out.println("conta errada"); }
+catch (Exception e)           { System.out.println("qualquer outra coisa"); }
+
+// ERRADO: o primeiro catch já captura tudo, o segundo nunca seria usado
+try { /* ... */ }
+catch (Exception e)           { /* ... */ }
+catch (ArithmeticException e) { /* ... */ }   // ERRO de compilação:
+                                              // exception ArithmeticException has already been caught</code></pre>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma fila de atendimento com um guichê "só reclamações de pagamento" e depois um guichê "qualquer assunto". Se você colocar o "qualquer assunto" na frente, ninguém nunca chega ao guichê específico. O compilador avisa que o segundo guichê é inútil e recusa o programa.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">dois <code>catch</code> para <code>InputMismatchException</code> e <code>Exception</code>. Em que ordem escrevê-los?</span></summary>
+      <pre><code>catch (InputMismatchException e) { /* entrada inválida */ }
+catch (Exception e)              { /* qualquer outra */ }
+// A específica vem primeiro. Duas classes sem parentesco (como as do exemplo do quociente)
+// podem ficar em qualquer ordem entre si.</code></pre></details>
+
+    <h2 id="finally">finally e resource leaks</h2>
+    <p>Programas que usam recursos (arquivo aberto, conexão de rede) precisam <b>devolvê-los</b> ao sistema. Se uma exceção interrompe o código antes da linha que fecha o recurso, ele fica aberto: é o <b>resource leak</b> (vazamento de recurso). O bloco <code>finally</code> existe para isso.</p>
+    <ul>
+      <li>É <b>opcional</b>. Se existir, fica <b>depois do último <code>catch</code></b>: <code>finally { ... }</code>.</li>
+      <li>Executa <b>tendo ou não exceção</b> no <code>try</code> (o slide diz "quase sempre", porque só deixa de rodar em casos extremos como o programa ser encerrado à força).</li>
+      <li>Serve para liberar recursos: fechar conexões de rede, arquivos.</li>
+      <li><code>System.err</code> é o <b>fluxo padrão de erros</b>; se não for redirecionado, aparece no prompt, como <code>System.out</code>.</li>
+    </ul>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Sair de casa: "apagar a luz e trancar a porta" tem que acontecer <b>aconteça o que acontecer</b>: se você saiu tranquilo ou se saiu correndo porque a casa estava pegando fogo. O <code>finally</code> é essa lista de "sempre faça ao sair".</p></div>
+
+    <h3>Exemplo trabalhado do slide</h3>
+    <pre><code>public class UsingExceptions {
+  public static void main(String[] args) {
+    try {
+      throwException();                       // lança e relança
+    } catch (Exception exception) {
+      System.err.println("Exception handled in main");
+    }
+    doesNotThrowException();                  // não lança nada
+  }
+
+  public static void throwException() throws Exception {
+    try {
+      System.out.println("Method throwException");
+      throw new Exception();                  // lançamos uma exceção
+    }
+    catch (Exception exception) {             // captura aqui
+      System.err.println("Exception handled in method throwException");
+      throw exception;                        // RELANÇA para quem chamou
+      // qualquer código aqui seria inatingível
+    }
+    finally {                                 // roda MESMO com o relançamento
+      System.err.println("Finally executed in throwException");
+    }
+  }
+
+  public static void doesNotThrowException() {
+    try {
+      System.out.println("Method doesNotThrowException");
+    }
+    catch (Exception exception) {
+      System.err.println("Exception handled in method doesNotThrowException");
+    }
+    finally {
+      System.err.println("Finally executed in doesNotThrowException");
+    }
+    System.out.println("End of method doesNotThrowException");
+  }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+      <pre><code class="plain">Method throwException
+Exception handled in method throwException
+Finally executed in throwException
+Exception handled in main
+Method doesNotThrowException
+Finally executed in doesNotThrowException
+End of method doesNotThrowException</code></pre>
+      <p>O ponto-chave: depois do <code>throw exception</code> dentro do <code>catch</code>, o <code>finally</code> de <code>throwException</code> ainda roda <b>antes</b> de a exceção chegar ao <code>main</code>. Só depois disso o <code>main</code> imprime "Exception handled in main". No segundo método não houve exceção, e o <code>finally</code> rodou do mesmo jeito.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que não colocar o código de fechamento simplesmente depois do try/catch, sem finally?</span></summary>
+      <p>Porque se a exceção não for capturada por nenhum <code>catch</code> daquele método, ou se um <code>catch</code> relançar a exceção, o fluxo normal nunca chega à linha depois do <code>try/catch</code>. O <code>finally</code> é o único bloco com garantia de execução nesses caminhos, então é o lugar certo para liberar o recurso.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>O slide afirma que <b>blocos finally não podem relançar exceções</b>. Guarde isso como a regra da disciplina: o <code>finally</code> serve para liberar recursos, não para lançar exceção. (Tecnicamente a linguagem permite um <code>throw</code> dentro do <code>finally</code>, mas é má prática e esconde a exceção original.)</p></div>
+
+    <h2 id="throw-throws">throw x throws</h2>
+    <table>
+      <tr><th></th><th><code>throw</code></th><th><code>throws</code></th></tr>
+      <tr><td>O que é</td><td><b>Instrução</b> executada para lançar uma exceção agora</td><td><b>Cláusula</b> na assinatura do método que <b>declara</b> quais exceções ele pode lançar</td></tr>
+      <tr><td>Onde aparece</td><td>No corpo do método</td><td>Entre a lista de parâmetros e o corpo</td></tr>
+      <tr><td>O que vem depois</td><td>Um <b>objeto</b> de classe derivada de <code>Throwable</code></td><td>Nome(s) de <b>classe(s)</b> de exceção</td></tr>
+      <tr><td>Exemplo</td><td><code>throw new Exception("msg");</code></td><td><code>public static void m() throws Exception { ... }</code></td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p><code>throw</code> é <b>atirar</b> a bola agora. <code>throws</code> é a <b>placa na porta</b> do método: "atenção, aqui dentro podem atirar bolas do tipo X". Quem chama lê a placa e se prepara (catch) ou repassa a placa (throws).</p></div>
+    <pre><code>public static void method1() throws Exception { method2(); }    // só repassa
+public static void method2() throws Exception { method3(); }    // só repassa
+public static void method3() throws Exception {
+  throw new Exception("Exception thrown in method3");           // lança de verdade
+}</code></pre>
+    <p>A exceção pode ser lançada pelo próprio método <b>ou</b> por métodos chamados dentro dele (como em <code>method1</code>, que não lança nada, mas declara porque <code>method2</code> lança).</p>
+
+    <h3>Relançar</h3>
+    <p>Um <code>catch</code> que consegue tratar só uma parte do problema pode <b>relançar</b> a exceção para um <code>try/catch</code> mais externo, com <code>throw e;</code>. Foi o que o <code>catch</code> de <code>throwException</code> fez no exemplo anterior.</p>
+
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>throw new Exception("x")</code> usa <code>new</code>?</span></summary>
+      <p>Porque exceção é um <b>objeto</b>. Você precisa criar a instância (a mensagem vai no construtor) e entregá-la ao <code>throw</code>. O que pode ser lançado é qualquer objeto de classe derivada de <code>Throwable</code>.</p></details>
+
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>throw</code> (sem s) é a instrução. <code>throws</code> (com s) é a cláusula na assinatura. Em prova, "qual palavra declara que o método pode lançar exceção?" é <code>throws</code>.</p></div>
+
+    <h2 id="stack-unwinding">Desfazendo a pilha (stack unwinding)</h2>
+    <p>Se uma exceção é lançada e <b>não é capturada</b> no escopo onde ocorreu, o Java <b>desfaz a pilha de chamadas passo a passo</b>: sai do método atual (rodando os <code>finally</code> dele), volta para quem o chamou e tenta capturar lá, e assim por diante. Esse processo é o <b>stack unwinding</b>.</p>
+    <pre><code class="plain">  main()               tem catch (Exception)   &lt;-- 3. captura aqui
+    |  chamou
+    v
+  throwException()     catch (RuntimeException) NÃO serve; finally RODA   &lt;-- 2.
+    |  lançou Exception
+    v
+  new Exception()      &lt;-- 1. a exceção nasce</code></pre>
+    <pre><code>public static void main(String[] args) {
+  try { throwException(); }
+  catch (Exception exception) {               // o "chefe" que sabe tratar
+    System.err.println("Exception handled in main");
+  }
+}
+
+public static void throwException() throws Exception {
+  try {
+    System.out.println("Method throwException");
+    throw new Exception();                    // é uma Exception genérica
+  }
+  catch (RuntimeException runtimeException) { // tipo ERRADO: não casa
+    System.err.println("Exception handled in method throwException");
+  }
+  finally {
+    System.err.println("Finally is always executed");
+  }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+      <pre><code class="plain">Method throwException
+Finally is always executed
+Exception handled in main</code></pre>
+      <p>A exceção lançada é <code>Exception</code>, mas o único <code>catch</code> do método é de <code>RuntimeException</code> (uma subclasse, que não captura a superclasse). Nada captura, então o <code>finally</code> roda, a pilha é desfeita e o <code>main</code> captura. A mensagem "Exception handled in method throwException" <b>nunca</b> aparece.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Um <code>catch</code> de subclasse <b>não</b> captura a superclasse. <code>catch (RuntimeException e)</code> não pega um <code>throw new Exception()</code>. E, mesmo assim, o <code>finally</code> <b>sempre</b> executa.</p></div>
+
+    <h2 id="metodos-throwable">printStackTrace, getMessage e getStackTrace</h2>
+    <p>Todo objeto <code>Throwable</code> traz métodos úteis para investigar o problema:</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>getMessage()</code></td><td>Devolve a <b>String descritiva</b> guardada na exceção</td></tr>
+      <tr><td><code>printStackTrace()</code></td><td><b>Exibe</b> a stack trace no fluxo padrão de erros</td></tr>
+      <tr><td><code>getStackTrace()</code></td><td><b>Retorna os dados</b> da pilha: um array de <code>StackTraceElement</code></td></tr>
+    </table>
+    <p>Cada <code>StackTraceElement</code> é uma "linha" da pilha e oferece: <code>getClassName()</code>, <code>getFileName()</code>, <code>getLineNumber()</code>, <code>getMethodName()</code>.</p>
+    <pre><code>public class UsingExceptions {
+  public static void main(String[] args) {
+    try {
+      method1();
+    } catch (Exception exception) {
+      System.err.println(exception.getMessage());
+      exception.printStackTrace();
+    }
+  }
+  public static void method1() throws Exception { method2(); }
+  public static void method2() throws Exception { method3(); }
+  public static void method3() throws Exception {
+    throw new Exception("Exception thrown in method3");
+  }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">(qual a ordem dos métodos na stack trace?)</span></summary>
+      <pre><code class="plain">Exception thrown in method3
+java.lang.Exception: Exception thrown in method3
+	at UsingExceptions.method3(UsingExceptions.java:13)
+	at UsingExceptions.method2(UsingExceptions.java:11)
+	at UsingExceptions.method1(UsingExceptions.java:10)
+	at UsingExceptions.main(UsingExceptions.java:4)</code></pre>
+      <p>A cadeia de chamadas foi <code>main → method1 → method2 → method3</code>. A stack trace lista de trás para frente: <code>method3</code> (onde foi lançada) no topo e <code>main</code> na base. A primeira linha vem do <code>getMessage()</code>; as demais, do <code>printStackTrace()</code>. (Os números de linha dependem do seu arquivo.)</p></details>
+    <p>Para percorrer o array:</p>
+    <pre><code>StackTraceElement[] traceElements = exception.getStackTrace();
+for (StackTraceElement element : traceElements) {          // for-each sobre a pilha
+  System.out.printf("%s.%s (linha %d)%n",
+      element.getClassName(), element.getMethodName(), element.getLineNumber());
+}</code></pre>
+    <details class="reveal"><summary>Modifique: <span class="q">imprima só o nome do método que lançou a exceção (o topo da pilha)</span></summary>
+      <pre><code>StackTraceElement[] t = exception.getStackTrace();
+System.out.println(t[0].getMethodName());   // índice 0 = topo da pilha = method3</code></pre></details>
+
+    <h2 id="personalizadas">Exceções personalizadas</h2>
+    <p>Você pode criar suas próprias exceções, para dar nomes claros aos problemas do seu programa (<code>PilhaCheiaException</code> é mais informativa que <code>Exception</code>).</p>
+    <ul>
+      <li>A nova classe deve <b>estender uma classe de exceção já existente</b>, o que garante que ela funcione com o mecanismo de exceções.</li>
+      <li>Antes de criar, <b>analise a API Java</b> para escolher a superclasse. Boa prática: a superclasse deve ter relação com a <b>natureza</b> da exceção.</li>
+      <li>Pode ter atributos e métodos, mas o <b>típico são dois construtores</b>: um <b>sem argumentos</b> (passa uma mensagem padrão ao construtor da superclasse) e um que <b>recebe uma String</b> com a mensagem personalizada e a repassa a <code>super</code>.</li>
+    </ul>
+    <pre><code>public class EmptyStackException extends RuntimeException {  // é uma RuntimeException
+
+  public EmptyStackException() {
+    this("Stack is empty");            // chama o outro construtor, com a mensagem padrão
+  }
+
+  public EmptyStackException(String message) {
+    super(message);                    // repassa a mensagem para RuntimeException
+  }
+}
+
+public class FullStackException extends RuntimeException {
+  public FullStackException()                { this("Stack is full"); }
+  public FullStackException(String message)  { super(message); }
+}</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o construtor sem argumentos usa <code>this("Stack is empty")</code> e não <code>super("Stack is empty")</code>?</span></summary>
+      <p>Os dois funcionariam. O <code>this(...)</code> <b>encadeia</b> para o outro construtor da própria classe, de modo que só um construtor chama <code>super</code>: se um dia a lógica mudar, muda em um lugar só. O professor usa <code>this</code> por esse motivo.</p></details>
+    <details class="reveal"><summary>Preveja: <span class="q">o que imprime <code>new EmptyStackException().getMessage()</code>? E <code>new EmptyStackException("vazia!").getMessage()</code>?</span></summary>
+      <pre><code class="plain">Stack is empty
+vazia!</code></pre></details>
+    <p>Nos exemplos do professor as duas exceções estendem <code>RuntimeException</code>, logo são <b>não verificadas</b>: quem chama <code>push</code> e <code>pop</code> não é obrigado a usar catch-or-declare. Se elas estendessem <code>Exception</code>, seriam verificadas e o compilador exigiria o tratamento.</p>
+    <details class="reveal"><summary>Modifique: <span class="q">e se <code>FullStackException</code> estendesse <code>Exception</code>? O que muda no método <code>push</code>?</span></summary>
+      <pre><code>public class FullStackException extends Exception { ... }   // agora é verificada
+
+public void push(E value) throws FullStackException {      // precisa declarar...
+  if (top == size - 1) throw new FullStackException();
+  elements[++top] = value;
+}
+// ...e todo chamador de push precisa de try/catch ou de throws.</code></pre></details>
+
+    <h2 id="assercoes">Pré-condições, pós-condições e asserções</h2>
+    <p>Para facilitar a manutenção e a depuração, especificamos o estado esperado <b>antes</b> (<b>pré-condição</b>) e <b>depois</b> (<b>pós-condição</b>) de um método. Exemplo com <code>String.charAt(int)</code>:</p>
+    <table>
+      <tr><th>Pré-condição</th><th>Pós-condição</th><th>Se a pré-condição falhar</th></tr>
+      <tr><td>Índice <code>&gt;= 0</code> e menor que o comprimento da String</td><td>Retorna o caractere naquele índice</td><td>Lança <code>IndexOutOfBoundsException</code></td></tr>
+    </table>
+    <p>Uma <b>asserção</b> é uma condição que <b>deve ser verdadeira</b> em um ponto do código. Ajuda a capturar bugs e erros de lógica. Pré e pós-condições são asserções relativas a métodos. Há duas formas do <code>assert</code>:</p>
+    <pre><code>assert expressao;                 // se for falsa: lança AssertionError (sem mensagem)
+assert expressao1 : expressao2;   // se expressao1 for falsa: AssertionError com a mensagem expressao2</code></pre>
+    <pre><code>import java.util.Scanner;
+
+public class AssertTest {
+  public static void main(String[] args) {
+    Scanner input = new Scanner(System.in);
+    System.out.print("Enter a number between 0 and 10: ");
+    int number = input.nextInt();
+    assert (number &gt;= 0 &amp;&amp; number &lt;= 10) : "bad number: " + number;   // asserção
+    System.out.printf("You entered %d%n", number);
+  }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: executando <code>java -ea AssertTest</code> e digitando <code>50</code></summary>
+      <pre><code class="plain">Enter a number between 0 and 10: 50
+Exception in thread "main" java.lang.AssertionError: bad number: 50
+	at AssertTest.main(AssertTest.java:8)</code></pre>
+      <p>A condição é falsa para 50, então Java lança <code>AssertionError</code> com a mensagem depois dos dois-pontos. Sem <code>-ea</code> (assertions habilitadas), a linha do <code>assert</code> é <b>ignorada</b> e o programa imprime <code class="plain">You entered 50</code>.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Por padrão, as asserções vêm <b>DESABILITADAS</b> (elas reduzem a performance e não servem ao usuário final). Para habilitar na execução: <code>java -ea AssertTest</code> (<code>-ea</code> = enable assertions).</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>AssertionError</code> é um <code>Error</code> e não uma <code>Exception</code>?</span></summary>
+      <p>Porque uma asserção falhando indica que o programa chegou a um estado que <b>nunca deveria acontecer</b>, ou seja, há um bug. Não é uma situação que a aplicação deva "tratar e seguir em frente". Como é <code>Error</code>, é <b>não verificado</b>: não exige catch-or-declare.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Sem <code>-ea</code>, <code>assert</code> não faz nada. Por isso nunca coloque dentro de um <code>assert</code> algo com efeito colateral que o programa precisa (como <code>assert contador++ &gt; 0</code>). Nota: o exemplo do slide valida uma entrada do usuário com <code>assert</code> só para fins didáticos; na prática, entrada de usuário se valida com <code>if</code> ou exceção, porque asserções podem estar desligadas.</p></div>
+
+    <h2 id="extras">Extras rápidos (não estão nos slides)</h2>
+    <div class="box regra"><span class="tag">Extra, fora dos slides</span><p>Estas duas construções existem na linguagem e você as verá em código real, mas o professor não as cobrou nos slides. Leia só depois de dominar o resto.</p></div>
+    <h3>Multi-catch</h3>
+    <pre><code>try { /* ... */ }
+catch (InputMismatchException | ArithmeticException e) {   // um catch para os dois tipos
+  System.out.println("Problema: " + e);
+}
+// Os tipos não podem ter relação de herança entre si (senão é erro de compilação).</code></pre>
+    <h3>try-with-resources</h3>
+    <pre><code>try (Scanner in = new Scanner(System.in)) {   // recurso declarado entre parênteses
+  int n = in.nextInt();
+}                                             // o Scanner é FECHADO automaticamente, como um finally embutido</code></pre>
+    <p>É uma forma moderna de evitar resource leaks sem escrever o <code>finally</code> à mão. Só funciona com tipos que implementam <code>AutoCloseable</code>.</p>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <p>Os slides deste tópico não trazem uma lista formal: eles apresentam exemplos resolvidos (divisão por zero, finally, stack unwinding, stack trace, pilha genérica). Os exercícios abaixo reconstroem esses exemplos para você praticar.</p>
+    <h3>Exercício 1: refaça o exemplo da divisão</h3>
+    <p>Sem olhar, escreva um programa que lê dois inteiros, calcula o quociente e repete a leitura se o usuário digitar texto ou zero no denominador.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <p>É o programa <code>DivideByZeroWithExceptionHandling</code> mostrado na seção de try e catch. Confira os pontos que mais se esquecem: <code>do/while</code> com a flag <code>continueLoop</code>; a flag só vira <code>false</code> no fim do <code>try</code>; <code>input.nextLine()</code> no <code>catch</code> de <code>InputMismatchException</code>; <code>import java.util.InputMismatchException</code>.</p></details>
+    <h3>Exercício 2: classifique</h3>
+    <p>Para cada classe, diga se é Error, Exception de contingência ou Falha (RuntimeException), e se é checked ou unchecked: <code>OutOfMemoryError</code>, <code>FileNotFoundException</code>, <code>NullPointerException</code>, <code>IndexOutOfBoundsException</code>, <code>AssertionError</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <table>
+        <tr><th>Classe</th><th>Categoria</th><th>Checked?</th></tr>
+        <tr><td><code>OutOfMemoryError</code></td><td>Error</td><td>unchecked</td></tr>
+        <tr><td><code>FileNotFoundException</code></td><td>Exception de contingência</td><td>checked</td></tr>
+        <tr><td><code>NullPointerException</code></td><td>Falha (RuntimeException)</td><td>unchecked</td></tr>
+        <tr><td><code>IndexOutOfBoundsException</code></td><td>Falha (RuntimeException)</td><td>unchecked</td></tr>
+        <tr><td><code>AssertionError</code></td><td>Error</td><td>unchecked</td></tr>
+      </table></details>
+    <h3>Exercício 3: exceção própria</h3>
+    <p>Crie <code>SaldoInsuficienteException</code>, com mensagem padrão "Saldo insuficiente" e a opção de passar outra mensagem. Depois faça um método <code>sacar(double v)</code> que a lance quando <code>v</code> for maior que o saldo.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <pre><code>public class SaldoInsuficienteException extends RuntimeException {
+  public SaldoInsuficienteException() { this("Saldo insuficiente"); }
+  public SaldoInsuficienteException(String msg) { super(msg); }
+}
+
+public void sacar(double v) {
+  if (v &gt; saldo) throw new SaldoInsuficienteException();
+  saldo -= v;
+}
+// Estende RuntimeException: não verificada, então sacar não precisa de throws.
+// Se estendesse Exception, sacar teria que declarar "throws SaldoInsuficienteException".</code></pre></details>
+    <h3>Exercício 4: asserção</h3>
+    <p>Escreva uma linha que garanta que <code>idade</code> está entre 0 e 150, com a mensagem "idade invalida: " seguida do valor. Como executar para que ela valha?</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <pre><code>assert (idade &gt;= 0 &amp;&amp; idade &lt;= 150) : "idade invalida: " + idade;
+// executar com: java -ea NomeDaClasse</code></pre></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><b>Exceção</b> = problema em tempo de execução; tratar gera programas robustos e tolerantes a falhas. Sem tratamento, o programa aborta e imprime a <b>stack trace</b> (nome, mensagem e cadeia de chamadas).</li>
+      <li><b>try/catch</b>: um <code>try</code> pode ter vários <code>catch</code>; cada <code>catch</code> tem <b>um parâmetro</b>; após o <code>try</code> vem <b>pelo menos um catch ou um finally</b>.</li>
+      <li><b>Modelo de terminação</b>: após a exceção o try é encerrado e o controle <b>não volta</b> ao ponto do erro.</li>
+      <li>Use exceções para erros <b>síncronos</b> (índice, divisão por zero, parâmetro inválido); não para assíncronos (I/O de disco, mouse, teclado) nem para erros de compilação.</li>
+      <li>Hierarquia: <code>Object → Throwable → Error | Exception → RuntimeException</code>. Só <code>Throwable</code> pode ser lançado.</li>
+      <li><b>Unchecked</b> = <code>RuntimeException</code> e <code>Error</code> (e subclasses). <b>Checked</b> = <code>Exception</code> que não é <code>RuntimeException</code>. O compilador só exige tratar as checked.</li>
+      <li><b>Catch-or-declare</b>: ou <code>try/catch</code>, ou <code>throws</code> na assinatura.</li>
+      <li><b>Ordem dos catch</b>: subclasse antes da superclasse; o contrário é erro de compilação.</li>
+      <li><b>finally</b>: depois do último catch, executa com ou sem exceção, libera recursos e evita <b>resource leaks</b>; roda até quando o catch relança.</li>
+      <li><code>throw</code> = instrução que lança um objeto <code>Throwable</code>. <code>throws</code> = cláusula entre parâmetros e corpo declarando o que o método pode lançar.</li>
+      <li><b>Stack unwinding</b>: exceção não capturada desfaz a pilha método a método, rodando os <code>finally</code>, até achar um catch compatível. Catch de subclasse não pega a superclasse.</li>
+      <li><code>getMessage()</code>, <code>printStackTrace()</code>, <code>getStackTrace()</code> (array de <code>StackTraceElement</code>: <code>getClassName</code>, <code>getFileName</code>, <code>getLineNumber</code>, <code>getMethodName</code>).</li>
+      <li><b>Exceção própria</b>: estende uma exceção existente; dois construtores (sem argumentos com mensagem padrão via <code>this("...")</code>, e um com <code>String</code> via <code>super(msg)</code>).</li>
+      <li><b>assert</b>: <code>assert exp;</code> ou <code>assert exp : msg;</code>; falha lança <code>AssertionError</code>; vem <b>desabilitado</b> por padrão, habilite com <code>java -ea</code>.</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="excecoes"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/excecoes.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

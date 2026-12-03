@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herança, polimorfismo e interfaces · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="polimorfismo" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 4</div>
+    <h1>Herança, polimorfismo e interfaces</h1>
+    <p class="lead">Este é o coração da orientação a objetos e o assunto que mais rende questão em prova: reaproveitar classes, tratar objetos diferentes de forma uniforme e definir contratos que várias classes cumprem.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Usar <code>extends</code>, <code>super</code>, sobrescrita e <code>@Override</code>, e prever a ordem dos construtores.</li>
+      <li>Distinguir "é-um" (herança) de "tem-um" (composição).</li>
+      <li>Explicar e prever polimorfismo: uma referência da superclasse apontando para um objeto da subclasse.</li>
+      <li>Criar classes e métodos abstratos e dizer por que construtor e <code>static</code> não podem ser <code>abstract</code>.</li>
+      <li>Usar <code>instanceof</code>, downcast, <code>getClass().getSimpleName()</code> e evitar <code>ClassCastException</code>.</li>
+      <li>Escrever interfaces (clássica, <code>default</code>, <code>static</code>, <code>private</code>), resolver a regra do diamante com <code>A.super.metodo()</code> e comparar interface com classe abstrata.</li>
+      <li>Usar <code>final</code> em classe e método.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1) Em <code>Super poli = new Sub();</code> com um método <code>print()</code> nas duas classes, qual versão <code>poli.print()</code> executa?</span></summary><p>A da subclasse (<code>Sub</code>). Quem decide é o tipo do objeto criado com <code>new</code>, não o tipo da variável. É o polimorfismo.</p></details>
+    <details class="reveal"><summary><span class="q">2) Você pode escrever <code>new Animal()</code> se <code>Animal</code> é uma classe <code>abstract</code>?</span></summary><p>Não. Classe abstrata é "incompleta", serve de molde para as subclasses. Dá erro de compilação.</p></details>
+
+    <h2 id="heranca">Herança com extends</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Herança de família: você herda o sobrenome e traços dos seus pais sem precisar "reinventá-los", e ainda pode ter características só suas. Na classe, a subclasse herda atributos e métodos da superclasse e acrescenta (ou muda) o que quiser.</p></div>
+    <p>A superclasse (ou base) fornece os membros; a subclasse herda. A palavra-chave é <code>extends</code>. As vantagens: reutilização de código, manutenção mais fácil e extensibilidade. Toda classe Java deriva, direta ou indiretamente, de <code>Object</code>.</p>
+    <p>Atenção: os slides não têm uma parte teórica só de herança (ela aparece dentro dos exemplos). O básico abaixo é o mínimo que você precisa para entendê-los.</p>
+<pre><code>public class Tropa {                       // SUPERclasse
+  private int ataque;                      // private: a subclasse NÃO acessa direto
+  public Tropa(int ataque) { this.ataque = ataque; }
+  public int getAtaque() { return ataque; }
+}
+
+public class Infantaria extends Tropa {    // SUBclasse: "Infantaria É-UMA Tropa"
+  public Infantaria(int ataque) {
+    super(ataque);                         // chama o construtor da superclasse
+  }
+}
+</code></pre>
+    <ul>
+      <li><code>extends</code>: diz que <code>Infantaria</code> herda de <code>Tropa</code>. O objeto <code>Infantaria</code> já nasce com <code>getAtaque()</code>.</li>
+      <li><code>super(...)</code>: chama o construtor da superclasse. Tem de ser a <b>primeira instrução</b> do construtor da subclasse. Se você não escrever, o Java insere <code>super()</code> sozinho (e dá erro se a superclasse não tiver construtor sem argumentos).</li>
+      <li><code>super.metodo()</code>: chama a versão do método na superclasse.</li>
+      <li>Java só permite <b>uma superclasse</b> (nada de herança múltipla de classes).</li>
+    </ul>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Construtores não são herdados. A subclasse precisa declarar os dela e, neles, chamar <code>super(...)</code> para inicializar a parte da superclasse.</p></div>
+
+    <h3 id="ordem-construtores">Ordem dos construtores</h3>
+    <p>Ao criar um objeto da subclasse, o construtor da superclasse executa primeiro (porque a primeira linha do construtor da subclasse é um <code>super(...)</code>, escrito ou implícito).</p>
+<pre><code>abstract class Animal {
+  Animal() { System.out.println("Construtor Animal"); }
+  public abstract void fala();
+}
+class Gato extends Animal {
+  Gato() { System.out.println("Construtor Gato"); }   // super() implícito vem antes
+  public void fala() { System.out.println("Meow!"); }
+}
+// no main:
+Animal a = new Gato();
+a.fala();
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Construtor Animal
+Construtor Gato
+Meow!</code></pre><p>O <code>new Gato()</code> entra no construtor de <code>Gato</code>, que começa chamando o de <code>Animal</code> (imprime primeiro). Depois o corpo de <code>Gato</code> imprime a segunda linha. Por fim, <code>a.fala()</code> executa a versão de <code>Gato</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a superclasse precisa ser construída antes da subclasse?</span></summary><p>Porque a subclasse pode depender de coisas que a superclasse prepara (atributos herdados). É como construir o alicerce antes das paredes: a parte herdada precisa existir antes de a parte nova usá-la.</p></details>
+
+    <h2 id="sobrescrita">Sobrescrita (override) e @Override</h2>
+    <p>Sobrescrita é a subclasse reimplementar um método herdado, com o <b>mesmo nome e a mesma assinatura</b>, para ele se comportar de outro jeito. A anotação <code>@Override</code> avisa o compilador "eu pretendo sobrescrever": se você errar o nome ou os parâmetros, ele acusa erro em vez de criar, sem querer, um método novo.</p>
+<pre><code>public class Tropa {
+  protected int ataque = 10;
+  @Override                                     // todo objeto herda toString() de Object
+  public String toString() { return "ataque=" + ataque; }
+}
+
+public class Lanceiro extends Tropa {
+  @Override
+  public String toString() {
+    return "Lanceiro: " + super.toString();     // reaproveita a versão da superclasse
+  }
+}
+// System.out.println(new Lanceiro());   imprime: Lanceiro: ataque=10
+</code></pre>
+    <table>
+      <tr><th></th><th>Sobrecarga (overloading)</th><th>Sobrescrita (overriding)</th></tr>
+      <tr><td>Onde</td><td>na mesma classe (ou herdada)</td><td>entre superclasse e subclasse</td></tr>
+      <tr><td>Assinatura</td><td>parâmetros diferentes</td><td>mesmo nome e mesmos parâmetros</td></tr>
+      <tr><td>Quem decide</td><td>o compilador, pelos argumentos</td><td>a JVM, pelo tipo real do objeto (em execução)</td></tr>
+      <tr><td>Slide</td><td>"mesmo nome, assinaturas diferentes"</td><td>"subclasse reimplementa método da superclasse"</td></tr>
+    </table>
+    <p>Os slides tratam as duas como tipos de polimorfismo e listam as vantagens: flexibilidade, extensibilidade e manutenção mais simples.</p>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>No exemplo <code>Super</code>/<code>Sub</code> dos slides, <code>print()</code> aparece nas duas classes com a mesma assinatura: isso é <b>sobrescrita</b>, não sobrecarga. Se a assinatura fosse diferente (<code>print(int x)</code>), seria sobrecarga e o polimorfismo não aconteceria.</p></div>
+
+    <h3 id="pegadinha-construtor">Pegadinha clássica: método sobrescrito chamado no construtor</h3>
+<pre><code>abstract class A {
+  abstract void foo();
+  A() {
+    System.out.println("Constructing A");
+    foo();                                   // chama a versão da SUBCLASSE
+  }
+}
+class C extends A {
+  C() { System.out.println("Constructing C"); }
+  void foo() { System.out.println("Using C"); }
+}
+// no main: new C();
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Constructing A
+Using C
+Constructing C</code></pre><p>O construtor de <code>C</code> chama o de <code>A</code> primeiro, que imprime "Constructing A" e chama <code>foo()</code>. Como o objeto real é um <code>C</code>, roda o <code>foo()</code> de <code>C</code> (imprime "Using C"), mesmo antes de o corpo do construtor de <code>C</code> executar. Só então vem "Constructing C". Por isso é perigoso chamar método sobrescrevível dentro de construtor: a subclasse ainda não terminou de se inicializar.</p></details>
+
+    <h2 id="e-um-tem-um">"É-um" x "tem-um"</h2>
+    <table>
+      <tr><th></th><th>É-um (herança)</th><th>Tem-um (composição)</th></tr>
+      <tr><td>Pergunta-teste</td><td>"Lanceiro é uma Tropa?" Sim.</td><td>"Aldeia tem tropas?" Sim.</td></tr>
+      <tr><td>Como se escreve</td><td><code>class Lanceiro extends Tropa</code></td><td><code>private ArrayList&lt;Tropa&gt; tropas;</code></td></tr>
+      <tr><td>Exemplo</td><td>Gato é um Animal</td><td>Despertador tem uma Hora</td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>Um objeto da subclasse <b>é</b> um objeto da superclasse, mas o contrário não é verdade: todo <code>Lanceiro</code> é uma <code>Tropa</code>, mas nem toda <code>Tropa</code> é um <code>Lanceiro</code>. É por isso que o compilador deixa guardar um <code>Lanceiro</code> numa variável <code>Tropa</code> e não deixa o inverso sem um cast.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que "Pilha herda de ArrayList" costuma ser um mau projeto, e "Pilha tem um ArrayList" costuma ser melhor?</span></summary><p>Porque uma pilha não "é" uma lista qualquer: se ela herdar tudo, expõe métodos que quebram a regra da pilha (inserir no meio, por exemplo). Com composição, a pilha guarda a lista como peça interna e só oferece <code>push</code> e <code>pop</code>. Use herança só quando a frase "X é um Y" é de fato verdadeira.</p></details>
+
+    <h2 id="polimorfismo">Polimorfismo</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O botão "play" do controle remoto. Você aperta o mesmo botão em um DVD, num streaming ou num rádio, e cada aparelho "toca" do seu jeito. Quem aperta não precisa saber qual aparelho está na frente. No código, você chama o mesmo método e cada objeto responde conforme a sua classe.</p></div>
+    <p>Definição do professor: o polimorfismo permite <b>programar genericamente em vez de programar especificamente</b>. Você processa objetos que compartilham uma superclasse como se todos fossem dessa superclasse, e cada um se comporta de maneira adequada automaticamente, sem você saber o tipo exato. Isso só vale dentro de uma mesma hierarquia de herança: o mesmo nome e a mesma assinatura de método podem causar ações diferentes, dependendo do tipo do objeto.</p>
+<pre><code>public class Super {
+  public void print() { System.out.println("Chamada de superclasse"); }
+}
+public class Sub extends Super {
+  public void print() { System.out.println("Chamada da subclasse"); }   // sobrescreve
+}
+
+Super sup  = new Super();   // variável Super, objeto Super
+Sub   sub  = new Sub();     // variável Sub,   objeto Sub
+Super poli = new Sub();     // variável Super, objeto Sub  (o caso interessante)
+
+sup.print();
+sub.print();
+poli.print();
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Chamada de superclasse
+Chamada da subclasse
+Chamada da subclasse</code></pre><p>A terceira linha é a chave: <code>poli</code> é do tipo <code>Super</code>, mas o objeto criado é um <code>Sub</code>. Em execução, a JVM olha o objeto real e roda a versão da subclasse.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Variável da superclasse referenciando objeto da subclasse: ao chamar um método sobrescrito, executa a versão da <b>subclasse</b>. O compilador permite essa atribuição por causa da herança (a subclasse "é-uma" superclasse).</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>poli.metodoSoDaSub()</code> não compila, mesmo o objeto sendo um <code>Sub</code>?</span></summary><p>Porque o compilador só enxerga o tipo da variável (<code>Super</code>). Ele verifica se o método existe em <code>Super</code>. A escolha da versão (sobrescrita) acontece depois, em execução. Para chamar algo exclusivo da subclasse, é preciso um downcast (veremos adiante).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Dois momentos diferentes: o compilador confere pelo tipo da <b>variável</b> (o método precisa existir na superclasse); a JVM escolhe a versão pelo tipo do <b>objeto</b>. Questões de "compila?" olham o primeiro; questões de "qual a saída?" olham o segundo.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">faça <code>Sub</code> chamar também a versão da superclasse, imprimindo as duas linhas.</span></summary><pre><code>public class Sub extends Super {
+  @Override
+  public void print() {
+    super.print();                                  // Chamada de superclasse
+    System.out.println("Chamada da subclasse");     // depois a da subclasse
+  }
+}
+// poli.print() agora imprime as duas linhas, nesta ordem.</code></pre></details>
+
+    <h3 id="arraylist-hashmap">Aparte: ArrayList e HashMap em 1 minuto</h3>
+    <p>Os exemplos seguintes usam <code>ArrayList</code> para guardar vários objetos. Os slides listam também o <code>HashMap</code>:</p>
+    <table>
+      <tr><th>Classe</th><th>O que é</th><th>Métodos citados</th></tr>
+      <tr><td><code>ArrayList</code></td><td>lista dinâmica (cresce sozinha), em <code>java.util</code></td><td><code>add()</code>, <code>remove()</code>, <code>get()</code>, <code>size()</code></td></tr>
+      <tr><td><code>HashMap</code></td><td>pares chave-valor (um dicionário)</td><td><code>put()</code>, <code>get()</code>, <code>remove()</code>, <code>containsKey()</code>, <code>containsValue()</code>, <code>size()</code></td></tr>
+    </table>
+<pre><code>ArrayList&lt;Animal&gt; lista = new ArrayList&lt;&gt;();   // lista que só aceita Animal (ou subclasses)
+lista.add(new Gato());                            // um Gato É-UM Animal: pode entrar
+lista.add(new Cachorro());
+System.out.println(lista.size());                 // 2
+Animal primeiro = lista.get(0);                   // posição começa em 0
+
+HashMap&lt;String, Integer&gt; idades = new HashMap&lt;&gt;();
+idades.put("Ana", 20);                            // chave "Ana" leva o valor 20
+System.out.println(idades.get("Ana"));            // 20
+System.out.println(idades.containsKey("Bia"));    // false
+</code></pre>
+    <p>É a combinação <code>ArrayList&lt;Superclasse&gt;</code> com objetos de várias subclasses que torna o polimorfismo tão útil.</p>
+
+    <h2 id="abstratas">Classes e métodos abstratos</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>A planta de uma casa sem acabamento. Ela define "aqui haverá uma porta, ali uma janela", mas ainda não é uma casa onde se mora. Quem constrói de fato (as subclasses concretas) decide o material e termina o serviço. Uma classe abstrata é essa planta: classe incompleta, "faltando peças".</p></div>
+    <p>Algumas classes ficam só nos níveis altos da hierarquia e não fazem sentido como objeto (que animal é "um animal qualquer"?). São as <b>superclasses abstratas</b>: mais genéricas, não instanciáveis.</p>
+<pre><code>public abstract class Animal {                // classe abstrata
+  Animal() { System.out.println("Construtor Animal"); }   // construtor é permitido
+  public abstract void fala();                // método abstrato: SEM corpo, termina com ';'
+  public void dorme() { System.out.println("Zzz"); }      // método concreto também pode
+}
+
+public class Gato extends Animal {
+  public Gato() { System.out.println("Construtor Gato"); }
+  @Override public void fala() { System.out.println("Meow!"); }   // implementa o abstrato
+}
+public class Cachorro extends Animal {
+  @Override public void fala() { System.out.println("Goof!!"); }
+}
+public class Vaca extends Animal {
+  @Override public void fala() { System.out.println("Moo!!"); }
+}
+</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><ul>
+      <li>Classe abstrata não pode ser instanciada: <code>new Animal()</code> é erro de compilação.</li>
+      <li>Classe com pelo menos um método abstrato <b>deve</b> ser declarada <code>abstract</code>, mesmo que tenha métodos concretos.</li>
+      <li>Toda subclasse <b>concreta</b> deve implementar <b>todos</b> os métodos abstratos da superclasse (ou ela mesma tem de ser abstrata).</li>
+      <li>Método abstrato não tem implementação: termina com <code>;</code>, sem chaves.</li>
+    </ul></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><b>Construtores e métodos <code>static</code> NÃO podem ser abstract.</b> Construtores não são herdados, então nunca seriam implementados pela subclasse. Métodos static até são herdados, mas não podem ser sobrescritos; como um método abstract precisa ser sobrescrito para existir, <code>static abstract</code> não faz sentido. Já uma classe abstrata <b>pode</b> ter construtor (ele roda quando a subclasse é criada, como vimos).</p></div>
+
+    <h3 id="animal-lista">Usando o polimorfismo com a lista de Animais</h3>
+<pre><code>import java.util.ArrayList;
+import java.util.Random;
+
+ArrayList&lt;Animal&gt; v = new ArrayList&lt;&gt;();
+Random random = new Random();
+
+for (int i = 0; i &lt; 5; i++) {
+  Animal animal = switch (random.nextInt(3)) {     // 0, 1 ou 2
+    case 0 -&gt; new Gato();
+    case 1 -&gt; new Cachorro();
+    case 2 -&gt; new Vaca();
+    default -&gt; null;
+  };
+  v.add(animal);
+}
+
+for (Animal a : v) a.fala();       // cada um fala do seu jeito
+</code></pre>
+    <details class="reveal"><summary>Preveja as linhas impressas pelo laço final (sabendo que os sorteios foram 0, 1, 2, 2, 0)</summary><pre><code class="plain">Meow!
+Goof!!
+Moo!!
+Moo!!
+Meow!</code></pre><p>O laço final não sabe qual animal é qual: chama <code>a.fala()</code> e a JVM escolhe a versão certa de cada objeto. Se amanhã você criar a classe <code>Pato</code>, esse laço continua funcionando sem mudar uma linha. Na saída completa do programa, cada <code>new</code> também imprimiu "Construtor Animal" (e "Construtor Gato" para os gatos) durante o primeiro laço, antes dessas falas.</p></details>
+
+    <h3 id="heranca-impl-interface">Herança de implementação x herança de interface</h3>
+    <table>
+      <tr><th></th><th>Herança de implementação</th><th>Herança de interface</th></tr>
+      <tr><td>Onde fica a funcionalidade</td><td>nos níveis <b>mais altos</b> da hierarquia</td><td>nos níveis <b>mais baixos</b></td></tr>
+      <tr><td>Subclasses</td><td>herdam métodos já implementados</td><td>a superclasse declara métodos abstratos e cada subclasse sobrescreve</td></tr>
+      <tr><td>Exemplo</td><td><code>dorme()</code> em <code>Animal</code></td><td><code>fala()</code> abstrato em <code>Animal</code></td></tr>
+    </table>
+    <details class="reveal"><summary>Modifique: <span class="q">crie a classe <code>Pato</code> que também fala.</span></summary><pre><code>public class Pato extends Animal {
+  @Override
+  public void fala() { System.out.println("Quack quack!"); }
+}
+// ArrayList&lt;Animal&gt; aceita Pato sem nenhuma outra mudança.</code></pre></details>
+
+    <h2 id="final">final em classe e em método</h2>
+    <p>Nos slides o <code>final</code> aparece em exemplos (setters da <code>Tropa</code>); a regra é esta:</p>
+    <table>
+      <tr><th><code>final</code> em...</th><th>Efeito</th></tr>
+      <tr><td>classe</td><td>não pode ser estendida (sem subclasses)</td></tr>
+      <tr><td>método</td><td>não pode ser sobrescrito</td></tr>
+      <tr><td>atributo / variável</td><td>recebe valor uma única vez (na declaração ou no construtor)</td></tr>
+    </table>
+<pre><code>public class Tropa {
+  private int ataque;
+  public final void setAtaque(int ataque) { this.ataque = ataque; }  // ninguém muda a regra
+}
+public class Lanceiro extends Infantaria {
+  public void setAtaque(int a) { }   // ERRO: não dá para sobrescrever método final
+}
+public final class Constantes { }      // class Outra extends Constantes: ERRO
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>final</code> e <code>abstract</code> são opostos para classes e métodos: <code>abstract</code> precisa ser estendida/sobrescrita, <code>final</code> proíbe. Por isso <code>final abstract</code> juntos dá erro. E <code>String</code> é um exemplo de classe final (ninguém herda dela).</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a <code>Tropa</code> declara os setters como <code>final</code>?</span></summary><p>Para garantir que nenhuma subclasse mude como os atributos são alterados (por exemplo, quebrando uma validação). Os métodos continuam herdados e utilizáveis, só não podem ser reescritos.</p></details>
+
+    <h2 id="tropa">Exemplo Tropa e Aldeia: instanceof e downcast</h2>
+    <p>Hierarquia do exemplo:</p>
+<pre><code class="plain">                 Tropa
+                /     \
+        Infantaria     Cavalaria
+        /    |    \      /     |       \
+ Lanceiro Espadachim Barbaro CavLeve CavArqueiro CavPesada</code></pre>
+    <p>Uma versão resumida do código (as demais classes seguem o mesmo molde):</p>
+<pre><code>public class Tropa {
+  private int ataque, defesa, populacao, custo;
+  public Tropa(int ataque, int defesa, int populacao, int custo) { /* atribui */ }
+  public final void setAtaque(int a) { ataque = a; }       // final: não sobrescrevível
+  @Override
+  public String toString() {
+    return "ataque=" + ataque + ", defesa=" + defesa
+         + ", populacao=" + populacao + ", custo=" + custo;
+  }
+}
+
+public class Infantaria extends Tropa {
+  public Infantaria(int a, int d, int p, int c) { super(a, d, p, c); }
+  public String mostrarInfantaria() { return "Infantaria: " + super.toString(); }
+}
+
+public class Lanceiro extends Infantaria {
+  public Lanceiro()      { super(10, 15, 1, 90); }
+  public Lanceiro(int n) { super(10, 15, n, 90); }          // sobrecarga de construtor
+  @Override
+  public String toString() { return "Lanceiro: " + super.toString(); }
+}
+// Espadachim, Barbaro, CavLeve etc. fazem o mesmo, com outros números.
+</code></pre>
+    <p>A <code>Aldeia</code> guarda tropas de qualquer tipo (composição + polimorfismo):</p>
+<pre><code>public class Aldeia {
+  private ArrayList&lt;Tropa&gt; tropas = new ArrayList&lt;&gt;();   // aceita qualquer subtipo de Tropa
+
+  public void adicionar(Tropa t) { tropas.add(t); }
+
+  public void mostrarInfantaria() {
+    for (Tropa tropa : tropas) {
+      if (tropa instanceof Infantaria) {               // 1) testa ANTES
+        Infantaria infantaria = (Infantaria) tropa;    // 2) downcast explícito
+        System.out.println(infantaria.mostrarInfantaria());   // 3) usa método da subclasse
+      }
+    }
+  }
+
+  public void mostrarLanceiros() {
+    for (Tropa tropa : tropas) {
+      //if (tropa instanceof Lanceiro)                              // alternativa 1
+      //if (tropa.getClass() == Lanceiro.class)                     // alternativa 2
+      if (tropa.getClass().getSimpleName().equals("Lanceiro"))      // alternativa 3
+        System.out.println(tropa.toString());
+    }
+  }
+}
+</code></pre>
+<pre><code>Aldeia aldeia = new Aldeia();
+aldeia.adicionar(new Lanceiro(100));
+aldeia.adicionar(new Espadachim());        // supondo super(25, 50, 1, 80)
+aldeia.adicionar(new CavLeve());           // Cavalaria: não é Infantaria
+aldeia.adicionar(new Lanceiro());
+aldeia.mostrarInfantaria();
+aldeia.mostrarLanceiros();
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Infantaria: ataque=10, defesa=15, populacao=100, custo=90
+Infantaria: ataque=25, defesa=50, populacao=1, custo=80
+Infantaria: ataque=10, defesa=15, populacao=1, custo=90
+Lanceiro: ataque=10, defesa=15, populacao=100, custo=90
+Lanceiro: ataque=10, defesa=15, populacao=1, custo=90</code></pre><p>Em <code>mostrarInfantaria()</code> passam os dois Lanceiros e o Espadachim (todos são Infantaria); o CavLeve é pulado. O texto usa o <code>mostrarInfantaria()</code>, que escreve "Infantaria: " mais o <code>toString()</code> da <code>Tropa</code>. Em <code>mostrarLanceiros()</code>, só os dois Lanceiros, e o <code>toString()</code> deles é o da própria classe <code>Lanceiro</code> (prefixo "Lanceiro: ").</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>O slide usa a variável <code>tribo</code> no <code>Main</code> mas declara <code>aldeia</code>: é inconsistência do slide, ignore. E a diferença que cai: <code>instanceof Infantaria</code> aceita Lanceiro, Espadachim e Barbaro (todos os subtipos), enquanto <code>getClass() == Lanceiro.class</code> aceita só a classe exata.</p></div>
+
+    <table>
+      <tr><th>Teste</th><th>Verdadeiro para um <code>Lanceiro</code> quando...</th></tr>
+      <tr><td><code>t instanceof Lanceiro</code></td><td>sim</td></tr>
+      <tr><td><code>t instanceof Infantaria</code></td><td>sim (é subtipo)</td></tr>
+      <tr><td><code>t instanceof Tropa</code></td><td>sim</td></tr>
+      <tr><td><code>t instanceof Cavalaria</code></td><td>não</td></tr>
+      <tr><td><code>t.getClass() == Lanceiro.class</code></td><td>sim</td></tr>
+      <tr><td><code>t.getClass() == Infantaria.class</code></td><td>não (classe exata é Lanceiro)</td></tr>
+    </table>
+
+    <h2 id="downcast">Downcast e ClassCastException</h2>
+    <p><b>Upcast</b> (da subclasse para a superclasse) é automático. <b>Downcast</b> (da superclasse para a subclasse) exige cast explícito, porque o compilador não tem como saber se aquele objeto realmente é da subclasse.</p>
+<pre><code>Tropa t = new Lanceiro();             // upcast: automático, sempre seguro
+
+Infantaria i1 = t;                    // ERRO de compilação: falta o cast
+Infantaria i2 = (Infantaria) t;       // OK: o objeto REAL é um Lanceiro (é Infantaria)
+
+Tropa outra = new CavLeve();
+Infantaria i3 = (Infantaria) outra;   // COMPILA, mas lança ClassCastException em execução
+</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><ul>
+      <li>Atribuir uma variável da superclasse a uma variável da subclasse <b>sem cast</b>: erro de compilação.</li>
+      <li>Com cast, o compilador aceita (se as classes estão na mesma hierarquia), mas se o objeto real não for do tipo pedido, a JVM lança <code>ClassCastException</code> em tempo de execução.</li>
+      <li>Antes de um downcast, teste com <code>instanceof</code>.</li>
+    </ul></div>
+<pre><code>if (outra instanceof Infantaria) {
+  Infantaria i = (Infantaria) outra;   // só entra aqui se for seguro
+} else {
+  System.out.println("Não é infantaria");
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Não é infantaria</code></pre><p>O objeto real em <code>outra</code> é um <code>CavLeve</code> (Cavalaria), então o <code>instanceof Infantaria</code> dá <code>false</code> e o cast perigoso nem é executado. Sem o <code>if</code>, o programa terminaria com <code>ClassCastException</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o compilador aceita <code>(Infantaria) outra</code> se vai dar erro na execução?</span></summary><p>Porque <code>Infantaria</code> e <code>Tropa</code> estão na mesma hierarquia: um objeto <code>Tropa</code> poderia sim ser uma <code>Infantaria</code>, o compilador não tem como saber só pelo tipo da variável. Ele confia no programador ("sei o que estou fazendo"), e a JVM confere de verdade em execução. Por isso o <code>instanceof</code> antes é um hábito saudável.</p></details>
+
+    <h3 id="getclass">getClass() e getSimpleName()</h3>
+    <p>Todo objeto sabe a própria classe por meio de <code>getClass()</code>, herdado de <code>Object</code>. O método devolve um objeto <code>Class</code>, no qual <code>getName()</code> dá o nome completo e <code>getSimpleName()</code> dá só o nome da classe.</p>
+<pre><code>Tropa t = new Lanceiro();
+System.out.println(t.getClass().getSimpleName());   // Lanceiro (tipo do OBJETO, não da variável)
+System.out.println(t.getClass().getName());         // Lanceiro (no pacote default; com pacote viria casino.Lanceiro etc.)
+System.out.println(t.getClass() == Lanceiro.class); // true
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>getClass()</code> devolve a classe do <b>objeto</b>, não a declarada na variável. Em <code>Tropa t = new Lanceiro();</code>, <code>t.getClass().getSimpleName()</code> é <code>"Lanceiro"</code>, e não <code>"Tropa"</code>.</p></div>
+
+    <h2 id="interfaces">Interfaces</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma tomada padrão. A tomada define o formato do plugue (o contrato). Qualquer aparelho que siga o formato funciona, seja secador, carregador ou TV, mesmo sem nenhum parentesco entre eles. A interface define "o que fazer", sem se preocupar com "como fazer".</p></div>
+    <p>Uma interface é um <b>contrato que uma classe deve seguir</b>. Pense em um manual de instruções ou checklist. A palavra-chave é <code>interface</code>, e a classe que cumpre o contrato usa <code>implements</code>.</p>
+
+    <h3 id="interface-classica">Interface clássica (Java 7 e anteriores)</h3>
+    <p>Só tinha atributos <code>public static final</code> (constantes) e métodos <code>public abstract</code> (sem corpo). Esses modificadores são implícitos: você não precisa escrevê-los.</p>
+<pre><code>interface Autenticavel {
+  int TENTATIVAS_MAX = 3;                            // public static final implícito
+  boolean autenticar(String usuario, String senha);  // public abstract implícito
+}
+
+class Login implements Autenticavel {
+  public boolean autenticar(String u, String s) {    // TEM que ser public
+    return u.equals("admin") &amp;&amp; s.equals("123");
+  }
+}
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>(1) Como o método da interface é implicitamente <code>public</code>, a classe que o implementa precisa declará-lo <code>public</code>. Se escrever <code>boolean autenticar(...)</code> sem modificador, dá erro de compilação (acesso mais fraco). (2) Os atributos da interface são constantes: <code>TENTATIVAS_MAX = 5;</code> dentro de uma classe implementadora é erro (é <code>final</code>).</p></div>
+
+    <h3 id="voador">Exemplo Voador, Pato e Aviao</h3>
+    <p>Pato e Aviao não têm parentesco entre si, mas os dois sabem voar. A interface une os dois.</p>
+<pre><code>public interface Voador { void voa(); }
+
+public class Aviao implements Voador {
+  public void voa() { System.out.println("Aciona turbina!"); }
+}
+
+public class Pato extends Animal implements Voador {    // extends ANTES de implements
+  public void fala() { System.out.println("Quack quack!"); }   // vem de Animal (abstrato)
+  public void voa()  { System.out.println("Bate as asas"); }   // vem de Voador
+}
+
+ArrayList&lt;Voador&gt; v = new ArrayList&lt;&gt;();
+v.add(new Pato());
+v.add(new Aviao());
+for (Voador x : v) x.voa();       // polimorfismo via interface
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Bate as asas
+Aciona turbina!</code></pre><p>A lista só enxerga "Voador", e cada objeto executa o <code>voa()</code> da sua classe. Aviao e Pato não precisam ter relação de herança: basta cumprirem o mesmo contrato. (A saída "Construtor Animal" do Pato aparece na criação, não neste laço.)</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Na declaração da classe, a ordem é <code>extends</code> primeiro e <code>implements</code> depois: <code>class Pato extends Animal implements Voador</code>. Estender só uma classe, mas implementar quantas interfaces quiser.</p></div>
+
+    <h3 id="evolucao">O problema da evolução e o Java 8</h3>
+    <p>Imagine a interface <code>Veiculo</code> com 3 métodos, implementada por 100 classes. Se você acrescentar um 4º método abstrato, as 100 classes quebram (erro de compilação) até alguém implementar o novo método em todas. A solução antiga era criar outra interface (<code>VeiculoModerno</code>) ou uma classe abstrata, gerando duplicidade e confusão.</p>
+    <p>O <b>Java 8</b> trouxe duas novidades para as interfaces evoluírem sem quebrar o código existente: <b>métodos <code>default</code></b> (também chamados defensivos) e <b>métodos <code>static</code></b>.</p>
+
+    <h3 id="default">Métodos default</h3>
+    <p>Um método <code>default</code> tem implementação padrão dentro da interface. As classes <b>não são obrigadas</b> a sobrescrevê-lo: herdam a versão pronta (e podem trocar se quiserem).</p>
+<pre><code>interface Veiculo {
+  void acelerar();                                          // abstrato: obrigatório
+  default void buzinar() { System.out.println("Biiii! Biiii!"); }   // opcional
+}
+
+class Carro implements Veiculo {
+  public void acelerar() { System.out.println("Vruum"); }   // só o obrigatório
+}
+
+Carro c = new Carro();
+c.acelerar();
+c.buzinar();       // herdado do default
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Vruum
+Biiii! Biiii!</code></pre><p><code>Carro</code> implementou só o método abstrato. O <code>buzinar()</code> veio de graça do <code>default</code> da interface, sem quebrar nenhuma classe antiga.</p></details>
+
+    <h3 id="diamante">Regra do diamante</h3>
+    <p>E se uma classe implementa duas interfaces que têm o mesmo método <code>default</code>? Qual versão herdar? O Java não adivinha: a classe <b>deve sobrescrever</b> o método para resolver a ambiguidade. Dentro dele, pode escolher a versão de uma das interfaces com <code>NomeDaInterface.super.metodo()</code>.</p>
+<pre><code>interface A { default void metodo() { System.out.println("A"); } }
+interface B { default void metodo() { System.out.println("B"); } }
+
+class C implements A, B {
+  @Override
+  public void metodo() {
+    A.super.metodo();       // escolhe a versão da interface A
+  }
+}
+// new C().metodo();  imprime: A
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir (se o corpo fosse <code>A.super.metodo(); B.super.metodo();</code>)</summary><pre><code class="plain">A
+B</code></pre><p>É possível chamar as duas versões, na ordem em que você escrever. O que não dá é omitir o método sobrescrito: sem ele, <code>class C implements A, B</code> não compila.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>A sintaxe é <code>A.super.metodo()</code> (nome da interface, ponto, <code>super</code>, ponto, método). Não confunda com <code>super.metodo()</code>, que chama a versão da superclasse. E o <code>@Override</code> aqui precisa de <code>public</code>, porque o método da interface é público.</p></div>
+
+    <h3 id="static-interface">Métodos static em interfaces</h3>
+    <p>Métodos utilitários que pertencem à <b>interface</b> e <b>não são herdados</b> pelas classes. Chamam-se pelo nome da interface.</p>
+<pre><code>interface Conversor {
+  static double celsiusParaFahrenheit(double c) { return (c * 9 / 5) + 32; }
+}
+
+System.out.println(Conversor.celsiusParaFahrenheit(25.0));   // chamado pela INTERFACE
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">77.0</code></pre><p>25 * 9 = 225.0; 225.0 / 5 = 45.0; 45.0 + 32 = 77.0.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se uma classe <code>X implements Conversor</code>, então <code>X.celsiusParaFahrenheit(25.0)</code> e <code>objetoX.celsiusParaFahrenheit(25.0)</code> <b>não compilam</b>: o método static da interface não é herdado.</p></div>
+
+    <h3 id="private-interface">Métodos private em interfaces (Java 9)</h3>
+    <p>Com <code>default</code> e <code>static</code>, o código dentro da interface podia ficar repetitivo e longo. O Java 9 permitiu métodos <code>private</code> (e <code>private static</code>) como auxiliares: reaproveitam código sem expô-lo às classes que implementam.</p>
+<pre><code>interface Calculadora {
+  default int somar(int a, int b)     { return operacaoBasica(a, b, "soma"); }
+  default int subtrair(int a, int b)  { return operacaoBasica(a, b, "subtracao"); }
+
+  private int operacaoBasica(int a, int b, String tipo) {   // visível só DENTRO da interface
+    System.out.println("Executando " + tipo);
+    return tipo.equals("soma") ? a + b : a - b;
+  }
+}
+
+class Simples implements Calculadora { }       // não precisa implementar nada
+
+Calculadora calc = new Simples();
+System.out.println(calc.somar(5, 3));
+System.out.println(calc.subtrair(5, 3));
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Executando soma
+8
+Executando subtracao
+2</code></pre><p>Os dois <code>default</code> reaproveitam o <code>operacaoBasica</code> privado. Cada <code>println</code> primeiro avalia a chamada (que imprime "Executando ..."), depois imprime o resultado devolvido.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o método auxiliar é <code>private</code> em vez de <code>default</code>?</span></summary><p>Porque ele não faz parte do contrato público: é um detalhe interno. Se fosse <code>default</code>, ficaria visível e sobrescrevível pelas classes. Sendo <code>private</code>, ele não pode ser sobrescrito e só é chamado por métodos da própria interface.</p></details>
+
+    <h3 id="interface-x-abstrata">Interface x classe abstrata</h3>
+    <table>
+      <tr><th>Característica</th><th>Interface</th><th>Classe abstrata</th></tr>
+      <tr><td>Herança múltipla</td><td>Sim (implementa várias)</td><td>Não (herança única)</td></tr>
+      <tr><td>Estado (atributos)</td><td>Apenas <code>static final</code> (constantes)</td><td>Pode ter atributos de instância</td></tr>
+      <tr><td>Construtores</td><td>Não</td><td>Sim</td></tr>
+      <tr><td>Métodos com corpo</td><td>Sim (<code>default</code>, <code>static</code>, <code>private</code>)</td><td>Sim (concretos)</td></tr>
+      <tr><td>Evolução</td><td>Fácil (com <code>default</code>)</td><td>Difícil (quebra a hierarquia)</td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Quando escolher classe abstrata e quando escolher interface?</span></summary><p>Classe abstrata quando as subclasses têm de fato algo em comum guardado (atributos, construtor): "Mensagem tem destinatário". Interface quando você quer só um comportamento que classes sem parentesco podem ter: "Voador", "Notificavel". Como só se herda uma classe, mas se implementam muitas interfaces, a interface é a forma de combinar capacidades.</p></details>
+
+    <h2 id="heranca-multipla">Herança múltipla via interfaces</h2>
+    <p>Java <b>não</b> suporta herança múltipla de classes, mas uma classe pode implementar mais de uma interface, absorvendo o comportamento de várias. Continua sendo necessário implementar os métodos abstratos de todas.</p>
+<pre><code>class DispositivoEletronico {                 // classe concreta
+  private boolean ligado;
+  public void ligar()    { ligado = true; System.out.println("Ligado."); }
+  public void desligar() { ligado = false; }
+  public boolean isLigado() { return ligado; }
+}
+
+interface Conectavel { void conectarInternet(); }
+interface Controlavel { void aumentarVolume(); }
+
+class SmartTV extends DispositivoEletronico implements Conectavel, Controlavel {
+  private int volume = 10;
+
+  @Override
+  public void conectarInternet() {
+    if (isLigado()) System.out.println("Conectado à internet.");
+    else System.out.println("Ligue a SmartTV primeiro.");
+  }
+
+  @Override
+  public void aumentarVolume() {
+    if (isLigado()) { volume++; System.out.println("Volume aumentado para: " + volume); }
+    else System.out.println("Ligue a SmartTV para ajustar o volume.");
+  }
+}
+</code></pre>
+<pre><code>SmartTV tv = new SmartTV();
+tv.conectarInternet();
+tv.aumentarVolume();
+tv.ligar();
+tv.conectarInternet();
+tv.aumentarVolume();
+tv.aumentarVolume();
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Ligue a SmartTV primeiro.
+Ligue a SmartTV para ajustar o volume.
+Ligado.
+Conectado à internet.
+Volume aumentado para: 11
+Volume aumentado para: 12</code></pre><p>Enquanto a TV está desligada (<code>ligado</code> vale <code>false</code>), os dois métodos avisam. Depois do <code>ligar()</code>, conectam e aumentam: o volume começa em 10, vira 11 e depois 12.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Uma classe tem <b>uma</b> superclasse (<code>extends DispositivoEletronico</code>) e <b>várias</b> interfaces (<code>implements Conectavel, Controlavel</code>). A SmartTV herda o estado e o comportamento do dispositivo e ganha dois contratos.</p></div>
+
+    <h2 id="notificacoes">Exemplo final: sistema de notificações</h2>
+    <p>Mistura quase tudo do módulo: interface com <code>default</code> e <code>private</code>, classe abstrata, subclasses que implementam a interface, downcast para interface e polimorfismo.</p>
+<pre><code>public interface Notificavel {
+  void enviar(String mensagem);                      // abstrato: cada canal envia do seu jeito
+
+  default void notificar(String mensagem) {          // comportamento comum (pode ser sobrescrito)
+    enviar(formatar(mensagem));
+  }
+
+  private String formatar(String mensagem) {         // Java 9+: NÃO é sobrescrevível
+    return "[AVISO] " + mensagem;
+  }
+}
+
+public abstract class Mensagem {                     // classe abstrata: guarda o estado comum
+  private String destinatario;
+  public Mensagem(String destinatario) { this.destinatario = destinatario; }
+  public String getDestinatario() { return destinatario; }
+  public abstract String getCanal();                 // cada subclasse diz o seu canal
+}
+
+public class Email extends Mensagem implements Notificavel {
+  public Email(String destinatario) { super(destinatario); }
+  @Override public String getCanal() { return "EMAIL"; }
+  @Override public void enviar(String msg) {
+    System.out.println(getCanal() + " para " + getDestinatario() + ": " + msg);
+  }
+}
+
+public class SMS extends Mensagem implements Notificavel {
+  public SMS(String destinatario) { super(destinatario); }
+  @Override public String getCanal() { return "SMS"; }
+  @Override public void enviar(String msg) {
+    System.out.println(getCanal() + " para " + getDestinatario() + ": " + msg);
+  }
+}
+// Notificacao segue o mesmo molde: extends Mensagem implements Notificavel.
+</code></pre>
+<pre><code>ArrayList&lt;Mensagem&gt; mensagens = new ArrayList&lt;&gt;();
+mensagens.add(new Email("maria@email.com"));
+mensagens.add(new SMS("99999-0000"));
+
+for (Mensagem m : mensagens) {
+  Notificavel n = (Notificavel) m;          // downcast Mensagem -&gt; Notificavel (cast para interface)
+  n.notificar("Bem-vindo ao sistema!");
+}
+
+Notificavel email = new Email("joao@email.com");   // referência do tipo da interface
+email.notificar("Oi");
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">EMAIL para maria@email.com: [AVISO] Bem-vindo ao sistema!
+SMS para 99999-0000: [AVISO] Bem-vindo ao sistema!
+EMAIL para joao@email.com: [AVISO] Oi</code></pre><p>O <code>notificar</code> (default) chama <code>formatar</code> (private), que coloca o prefixo, e depois chama o <code>enviar</code> de cada classe. O cast para <code>Notificavel</code> funciona porque os objetos reais (Email e SMS) implementam a interface; se algum não implementasse, seria <code>ClassCastException</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>Mensagem</code> é classe abstrata e <code>Notificavel</code> é interface?</span></summary><p>Mensagem guarda um dado compartilhado (<code>destinatario</code>) e tem construtor: isso é papel de classe. Notificavel descreve só uma capacidade (enviar/notificar), que poderia ser aplicada a qualquer classe, até sem relação com mensagens. Cada subclasse herda de uma (Mensagem) e implementa outra (Notificavel).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>O <code>formatar</code> private "não faz parte do contrato público, não pode ser sobrescrito e só é chamado por métodos da própria interface". Tentar chamar <code>email.formatar("x")</code> fora da interface não compila. Já o <code>notificar</code> (default) pode ser sobrescrito.</p></div>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1) Mostrar todas as tropas de Infantaria</h3>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>public void mostrarInfantaria() {
+  for (Tropa tropa : tropas) {
+    if (tropa instanceof Infantaria) {
+      Infantaria infantaria = (Infantaria) tropa;      // downcast seguro
+      System.out.println(infantaria.mostrarInfantaria());
+    }
+  }
+}</code></pre></details>
+    <h3>2) Mostrar apenas as tropas de Lanceiros</h3>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>public void mostrarLanceiros() {
+  for (Tropa tropa : tropas) {
+    if (tropa.getClass() == Lanceiro.class)            // classe exata
+      System.out.println(tropa);                       // println chama toString()
+  }
+}
+// Alternativas equivalentes: tropa instanceof Lanceiro (se não houver subclasses de
+// Lanceiro) ou tropa.getClass().getSimpleName().equals("Lanceiro").</code></pre></details>
+    <h3>3) Qual é a relação destas classes? (o slide mostra só figuras)</h3>
+    <p>Pense em Pato, Aviao e Animal. Quem herda de quem? Quem compartilha o quê?</p>
+    <details class="reveal"><summary>Ver uma solução</summary><p>Pato <b>é um</b> Animal (herança, <code>extends</code>). Aviao <b>não é</b> Animal. Pato e Aviao não têm parentesco entre si, mas os dois cumprem o contrato <code>Voador</code> (<code>implements</code>). Por isso a relação entre eles é "podem ser tratados como Voador" e a interface serve para unir classes sem relação de herança.</p></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><b>Herança</b>: <code>extends</code>; subclasse "é-um" superclasse; só uma superclasse; toda classe deriva de <code>Object</code>; construtores não são herdados.</li>
+      <li><b>super</b>: <code>super(...)</code> na primeira linha do construtor; <code>super.metodo()</code> chama a versão da superclasse. O construtor da superclasse executa primeiro.</li>
+      <li><b>Sobrescrita</b>: mesmo nome e assinatura na subclasse, com <code>@Override</code>. Sobrecarga: mesmo nome com parâmetros diferentes.</li>
+      <li><b>Polimorfismo</b>: <code>Super poli = new Sub(); poli.print();</code> executa a versão da <b>subclasse</b>. O compilador confere pelo tipo da variável, a JVM escolhe pelo tipo do objeto.</li>
+      <li><b>Abstratas</b>: classe com método abstrato é <code>abstract</code>; não instancia; subclasse concreta implementa <b>todos</b> os abstratos. Construtor e <code>static</code> não podem ser abstract.</li>
+      <li><b>final</b>: classe final não é estendida; método final não é sobrescrito; atributo final recebe valor uma vez.</li>
+      <li><b>Downcast</b>: sem cast é erro de compilação; com cast no objeto errado, <code>ClassCastException</code>; teste antes com <code>instanceof</code>.</li>
+      <li><b>instanceof x getClass()</b>: <code>instanceof</code> aceita subtipos; <code>getClass() == X.class</code> só a classe exata; <code>getSimpleName()</code> dá o nome curto da classe do objeto.</li>
+      <li><b>Interface</b>: contrato ("o que fazer"); atributos <code>public static final</code> e métodos <code>public abstract</code> implícitos; a classe implementadora declara os métodos <code>public</code>.</li>
+      <li><b>Java 8</b>: <code>default</code> (implementação opcional, evita quebrar classes) e <code>static</code> (da interface, não herdado, chamado pelo nome da interface). <b>Java 9</b>: <code>private</code> e <code>private static</code>.</li>
+      <li><b>Diamante</b>: duas interfaces com o mesmo <code>default</code>: a classe <b>deve</b> sobrescrever; use <code>A.super.metodo()</code> para escolher.</li>
+      <li><b>Interface x abstrata</b>: interface permite várias (herança múltipla), só constantes, sem construtor, evolução fácil; abstrata: uma só, atributos de instância, com construtor, evolução difícil.</li>
+      <li><b>Herança múltipla</b>: Java não tem de classes, mas <code>class X extends Y implements I1, I2</code> (extends antes de implements).</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="polimorfismo"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/polimorfismo.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

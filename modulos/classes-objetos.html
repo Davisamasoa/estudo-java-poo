@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes e Objetos · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="classes-objetos" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 2</div>
+    <h1>Classes e Objetos</h1>
+    <p class="lead">Este é o coração da disciplina: entender a diferença entre classe e objeto, o que realmente é uma "variável de objeto", como construtores, <code>this</code>, <code>static</code> e <code>final</code> funcionam, e o que o Java faz com os parâmetros que você passa. Quase toda questão de prova de POO passa por aqui.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Distinguir classe, objeto e variável de referência, e explicar o que o <code>new</code> faz.</li>
+      <li>Montar uma classe como o <code>GradeBook</code> com atributos privados, getters, setters e construtor.</li>
+      <li>Usar os 4 níveis de acesso e explicar o "acesso de pacote".</li>
+      <li>Explicar a passagem de parâmetros: Java sempre copia o valor, e para objetos o valor copiado é a referência.</li>
+      <li>Escrever varargs, construtores sobrecarregados, <code>this(...)</code> e reconhecer o "falso construtor".</li>
+      <li>Aplicar <code>static</code> e <code>final</code>, definir constantes e explicar o papel do Garbage Collector.</li>
+      <li>Usar <code>Math</code> e <code>Random</code>, e evitar a armadilha de chamar método sobrescrevível no construtor.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. A linha <code>Professor professor;</code> cria um objeto <code>Professor</code>?</span></summary><p>Não. Ela cria só uma <b>variável de referência</b> (um "controle remoto" ainda sem aparelho). O objeto só existe depois de <code>new Professor()</code>.</p></details>
+    <details class="reveal"><summary><span class="q">2. Um método chamado <code>public int Conta()</code> dentro da classe <code>Conta</code> é um construtor?</span></summary><p>Não. Construtor não tem tipo de retorno. Como esse tem <code>int</code>, é um método comum que só tem o mesmo nome da classe (o "falso construtor").</p></details>
+
+    <!-- ===================== CLASSE x OBJETO ===================== -->
+    <h2 id="classe-objeto">Classe, objeto e variável de referência</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>A <b>classe</b> é a planta de uma casa: descreve quantos quartos tem e o que se pode fazer nela. Os <b>objetos</b> são as casas construídas a partir da planta. Cada casa tem a mesma estrutura, mas valores próprios (a cor da parede de uma é azul, a da outra é branca). A <b>variável de referência</b> é o endereço anotado num papel: não é a casa, só diz onde ela está.</p></div>
+    <ul>
+      <li><b>Classe</b> = <b>atributos</b> (características) + <b>métodos</b> (ações).</li>
+      <li><b>Objeto</b> = uma instância concreta, com <b>estado</b> (valores dos atributos) e <b>comportamento</b> (métodos), descritos pela classe.</li>
+      <li>Objetos da mesma classe têm os mesmos atributos, mas <b>valores diferentes</b> (a altura de cada pessoa).</li>
+    </ul>
+<pre><code>Professor professor;                  // 1) só uma VARIÁVEL DE REFERÊNCIA (ainda aponta para nada)
+professor = new Professor();          // 2) new CONSTRÓI o objeto na memória; a referência passa a apontar para ele
+
+Professor outro = new Professor();    // declarar e construir numa linha só</code></pre>
+    <p>O operador <code>new</code> <b>constrói (instancia)</b> o objeto e devolve a referência. Depois, você usa o operador <b>ponto</b> para acessar atributos e métodos públicos: <code>professor.nome</code>, <code>professor.ensinar()</code>. Ao chamar um método via referência, ele roda sobre os valores <b>daquele</b> objeto.</p>
+    <p>Diferença para os primitivos (<code>byte</code>, <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code>, <code>char</code>, <code>boolean</code>): o primitivo guarda o <b>valor direto</b>; a variável de objeto guarda uma <b>referência</b>.</p>
+<pre><code class="plain">  Variáveis (referências)                 Memória (objetos)
+
+  p1  [ ref ]-----------+
+                        +---&gt;  Professor { nome = "Ana" }
+  p2  [ ref ]-----------+
+
+  p3  [ null ]   (não aponta para nenhum objeto)
+
+  int x [ 7 ]    (primitivo: o valor está na própria variável)</code></pre>
+<pre><code>Professor p1 = new Professor();
+p1.nome = "Ana";
+Professor p2 = p1;          // COPIA A REFERÊNCIA: p1 e p2 apontam para o MESMO objeto
+p2.nome = "Bia";            // muda o objeto, que é um só
+System.out.println(p1.nome);</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Bia</code></pre><p><code>p2 = p1</code> não cria um segundo professor: só copia o "endereço". Os dois controles remotos comandam o mesmo aparelho. Para ter dois professores independentes, seria preciso dois <code>new</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que atributos <code>String</code> ou de objeto começam valendo <code>null</code>, e <code>int</code> começa em 0?</span></summary><p>Atributos recebem valor padrão ao criar o objeto: 0 para numéricos, <code>false</code> para <code>boolean</code>, <code>null</code> para referências. <code>null</code> significa "ainda não aponta para nenhum objeto". Por isso o slide do GradeBook imprime <code>Initial course name is: null</code>. (Variáveis <i>locais</i> não têm valor padrão: usar uma sem inicializar é erro de compilação.)</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Usar uma referência <code>null</code> (<code>p3.nome</code>) compila, mas falha ao executar com <code>NullPointerException</code>. Declarar a variável não é criar o objeto.</p></div>
+
+    <!-- ===================== GRADEBOOK ===================== -->
+    <h2 id="gradebook">Exemplo guiado: GradeBook (diário de classe)</h2>
+    <p>Um conceito novo por vez. Cada classe <code>public</code> fica em seu próprio arquivo, e como as duas estão no mesmo package (o padrão), não precisa de <code>import</code> entre elas.</p>
+
+    <h3>Versão 1: só um método</h3>
+<pre><code>// Arquivo GradeBook.java
+public class GradeBook {
+    public void displayMessage() {                        // método de instância (sem static)
+        System.out.println("Welcome to the Grade Book!");
+    }
+}
+
+// Arquivo GradeBookTest.java  (o "driver": tem o main)
+public class GradeBookTest {
+    public static void main(String[] args) {
+        GradeBook meuDiario = new GradeBook();   // cria o objeto
+        meuDiario.displayMessage();              // chama o método pela referência, com o ponto
+    }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Welcome to the Grade Book!</code></pre></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>main</code> fica numa classe separada (o driver)?</span></summary><p>Porque o <code>main</code> é <code>static</code> e não tem objeto antes de começar: ele precisa dar o <code>new</code> para ter um <code>GradeBook</code> para usar. Separar o driver deixa a classe <code>GradeBook</code> limpa e reutilizável.</p></details>
+
+    <h3>Versão 2: com parâmetro</h3>
+<pre><code>public void displayMessage(String nomeCurso) {            // nomeCurso é o PARÂMETRO
+    System.out.printf("Welcome to the grade book for\n%s!\n", nomeCurso);   // println virou printf por causa do %s
+}
+// no driver:
+meuDiario.displayMessage("CS101 Introduction to Java");   // a String é o ARGUMENTO</code></pre>
+
+    <h3>Versão 3: atributo, getter, setter e construtor</h3>
+<pre><code>public class GradeBook {
+    private String courseName;                    // atributo PRIVADO (encapsulamento)
+
+    public GradeBook(String name) {               // construtor: mesmo nome da classe, sem retorno
+        courseName = name;
+    }
+    public void setCourseName(String name) {      // setter: altera
+        courseName = name;
+    }
+    public String getCourseName() {               // getter: consulta
+        return courseName;
+    }
+    public void displayMessage() {
+        System.out.printf("Welcome to the grade book for\n%s!\n", getCourseName());
+    }
+}</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p><b>Encapsulamento</b>: atributos <code>private</code>, métodos <code>public</code> (getters e setters) para acessar. Assim a classe controla como seus dados são lidos e alterados (por exemplo, recusando um valor inválido).</p></div>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: a versão do slide <i>sem</i> construtor próprio, com <code>GradeBook g = new GradeBook(); System.out.println("Initial course name is: " + g.getCourseName());</code></summary><pre><code class="plain">Initial course name is: null</code></pre><p>O atributo <code>courseName</code> é uma <code>String</code> (referência) e nasce <code>null</code>. Ninguém o inicializou ainda; é para isso que existe o construtor.</p></details>
+
+    <!-- ===================== ACESSO ===================== -->
+    <h2 id="acesso">Especificadores de acesso</h2>
+    <table>
+      <tr><th>Especificador</th><th>Quem enxerga o membro</th></tr>
+      <tr><td><code>public</code></td><td>todos os membros do programa</td></tr>
+      <tr><td><code>private</code></td><td>apenas internamente à classe</td></tr>
+      <tr><td><code>protected</code></td><td>a classe, as <b>subclasses</b> e as classes do <b>mesmo package</b></td></tr>
+      <tr><td>(nenhum) = <b>acesso de pacote</b></td><td>todas as classes do mesmo package, via referência a objeto</td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Numa casa: <code>public</code> é a sala (qualquer visita entra); <code>private</code> é o seu quarto trancado; acesso de pacote é o condomínio (só moradores do mesmo prédio entram); <code>protected</code> é o condomínio mais a família que herdou a chave (subclasses).</p></div>
+    <p><b>Diferença para C++</b>: em C++ os especificadores delimitam <i>regiões</i> (<code>private:</code> vale para tudo abaixo). Em Java são aplicados <b>membro a membro</b>: cada atributo e cada método leva o seu.</p>
+<pre><code>class Despertador {            // sem public: classe de pacote
+    boolean ligado;            // SEM modificador: acesso de pacote
+    private int volume;        // só a própria classe enxerga
+}
+
+// outra classe, MESMO package:
+Despertador d = new Despertador();
+d.ligado = true;               // compila? e d.volume = 5; ?</code></pre>
+    <details class="reveal"><summary>Responda antes de abrir: <span class="q">compila <code>d.ligado</code>? E <code>d.volume</code>?</span></summary><p><code>d.ligado</code> <b>compila</b>: sem modificador, o atributo tem acesso de pacote, e as duas classes estão no mesmo package (na prática se comporta como público dentro do package). <code>d.volume</code> <b>não compila</b>: <code>private</code> só é visível dentro de <code>Despertador</code>. É exatamente a pergunta do slide do Despertador.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>"Sem modificador" não é a mesma coisa que <code>public</code> nem que <code>private</code>. Vale só dentro do mesmo package. E <code>protected</code> também libera o mesmo package, não só as subclasses.</p></div>
+
+    <!-- ===================== ESCOPO ===================== -->
+    <h2 id="escopo">Escopo, parâmetros e argumentos</h2>
+    <ul>
+      <li><b>Variável local</b>: declarada dentro de um método ou bloco <code>{ }</code>; só existe ali.</li>
+      <li><b>Atributo</b>: declarado dentro da classe, fora dos métodos; vale para a classe inteira (o escopo é igual ao do C++).</li>
+      <li><b>Parâmetro</b>: a variável na <i>definição</i> do método. <b>Argumento</b>: o valor passado na <i>chamada</i>.</li>
+    </ul>
+<pre><code>public int dobro(int x) {          // x é o PARÂMETRO
+    int resultado = x * 2;         // resultado é local: só existe dentro do método
+    return resultado;
+}
+int r = dobro(21);                 // 21 é o ARGUMENTO
+// System.out.println(resultado);  // ERRO: resultado não existe aqui fora</code></pre>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Parâmetro é a vaga no formulário ("Nome: ____"). Argumento é o que você escreve nela ("Ana"). Cada chamada preenche o formulário de novo.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>resultado</code> some depois do método?</span></summary><p>Variável local nasce quando o bloco começa e morre quando ele termina. Seu escopo é o bloco onde foi declarada.</p></details>
+
+    <!-- ===================== PASSAGEM ===================== -->
+    <h2 id="passagem">Passagem de parâmetros: sempre por valor</h2>
+    <div class="box regra"><span class="tag">Regra de ouro</span><p><b>Em Java, todo argumento é passado por valor: o método recebe uma CÓPIA.</b> Para um primitivo, a cópia é o próprio valor. Para um objeto ou vetor, a cópia é a <b>referência</b> (o "endereço"), não o objeto inteiro.</p></div>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Você tira uma <b>cópia da chave</b> do seu apartamento e entrega ao pedreiro. Ele pode entrar no apartamento (a chave leva ao mesmo lugar) e mudar a decoração: você verá a mudança. Mas se ele <b>jogar a cópia fora e pegar outra chave</b> de outro apartamento, a sua chave original continua levando ao seu apartamento. Mudar o <i>conteúdo</i> é visível fora; <i>reatribuir</i> a referência não é.</p></div>
+<pre><code>public class Teste {
+    static void incrementa(int x) { x++; }                  // mexe numa cópia do int
+    static void zera(int[] v)     { v[0] = 0; }             // mexe no CONTEÚDO do vetor
+    static void trocaVetor(int[] v) { v = new int[]{9, 9}; } // REATRIBUI a cópia da referência
+
+    public static void main(String[] args) {
+        int n = 5;
+        incrementa(n);
+        System.out.println(n);
+
+        int[] a = {1, 2};
+        zera(a);
+        System.out.println(a[0] + " " + a[1]);
+
+        trocaVetor(a);
+        System.out.println(a[0] + " " + a[1]);
+    }
+}</code></pre>
+    <details class="reveal"><summary>Preveja as três linhas de saída antes de abrir</summary><pre><code class="plain">5
+0 2
+0 2</code></pre><p>1) <code>incrementa</code> alterou a cópia de <code>n</code>; o original continua 5. 2) <code>zera</code> recebeu uma cópia da referência para o <i>mesmo</i> vetor, então <code>v[0] = 0</code> alterou o vetor original. 3) <code>trocaVetor</code> apontou sua cópia da referência para um vetor novo; o <code>a</code> de fora continua apontando para o vetor antigo.</p></details>
+<pre><code class="plain">  Dentro de zera(a):                    Dentro de trocaVetor(a):
+
+  a [ ref ]----+                        a [ ref ]-----------&gt; { 0, 2 }   (original)
+  v [ ref ]----+---&gt; { 0, 2 }           v [ ref ]-----------&gt; { 9, 9 }   (v foi reapontado,
+                                                                        só a cópia mudou)
+  duas referências, um só vetor</code></pre>
+    <table>
+      <tr><th>O método faz...</th><th>Primitivo</th><th>Objeto ou vetor</th></tr>
+      <tr><td>altera o parâmetro (<code>x++</code>, <code>x = ...</code>)</td><td>Original <b>não</b> muda</td><td>Se <b>reatribui</b> (<code>p = new ...</code>): original não muda</td></tr>
+      <tr><td>altera o conteúdo (<code>p.nome = ...</code>, <code>v[0] = ...</code>)</td><td>(não se aplica)</td><td>Original <b>muda</b> (mesmo objeto)</td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova: o que os slides dizem</span><p>O deck "Introdução ao Java" diz exatamente isto: argumentos são <b>sempre por valor</b>; nos primitivos o valor é copiado e nos tipos de referência <b>a referência é copiada</b>. Já outros decks dizem que "primitivos vão por valor e objetos e vetores vão por referência" (vetores por desempenho) e que o programador não escolhe a forma. Os dois falam do mesmo <i>efeito</i>: mexer no objeto dentro do método afeta o original; mexer num primitivo, não. A redação mais precisa é a primeira. Na prova, use a redação da questão, mas saiba prever o resultado com o raciocínio da cópia da referência.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a "passagem por referência" dos outros slides não é bem verdadeira?</span></summary><p>Em uma passagem por referência de verdade, o método poderia trocar a variável do chamador (<code>v = new int[]{9,9}</code> mudaria o <code>a</code> de fora). Em Java isso não acontece: o método só tem uma cópia da referência. O que parece "por referência" é o fato de a cópia apontar para o mesmo objeto.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">faça <code>trocaVetor</code> mudar o vetor original para {9, 9} sem trocar de objeto.</span></summary><pre><code>static void trocaVetor(int[] v) {
+    v[0] = 9;      // altera o conteúdo do mesmo vetor
+    v[1] = 9;
+}</code></pre></details>
+
+    <!-- ===================== VARARGS ===================== -->
+    <h2 id="varargs">Varargs: número variável de argumentos</h2>
+    <p>Com <code>tipo... nome</code>, o método aceita quantos argumentos você quiser (inclusive nenhum). Dentro dele, o parâmetro é um <b>vetor</b>.</p>
+<pre><code>public static double media(double... numeros) {   // numeros é um double[]
+    double total = 0;
+    for (double d : numeros)                      // for-each percorre os argumentos
+        total += d;
+    return total / numeros.length;                // length: quantos foram passados
+}
+
+media(1.0, 2.0, 3.0, 4.0);       // 2.5
+media(10.0, 20.0);               // 15.0</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p>Só pode haver <b>um</b> varargs por método, e ele deve ser o <b>último</b> parâmetro. <code>void f(String s, int... n)</code> é válido; <code>void f(int... n, String s)</code> não compila.</p></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>O slide usa <code>printf("%lf", ...)</code>, que vem do C. Em Java o marcador correto é <code>%f</code> (<code>%lf</code> lança erro). E chamar <code>media()</code> sem argumentos dá <code>NaN</code> (0.0 / 0), porque o vetor tem tamanho 0.</p></div>
+
+    <!-- ===================== CONSTRUTORES ===================== -->
+    <h2 id="construtores">Construtores</h2>
+    <p>O construtor <b>inicializa o objeto no momento em que ele é criado</b>; o <code>new</code> é quem o chama.</p>
+    <div class="box regra"><span class="tag">Regra</span><ul>
+      <li>Tem o <b>mesmo nome da classe</b>.</li>
+      <li><b>Não tem tipo de retorno</b> (nem <code>void</code>) e não retorna nada.</li>
+      <li>Roda uma vez por <code>new</code>.</li>
+    </ul></div>
+
+    <h3>Construtor default</h3>
+    <p>Se você não escreve nenhum construtor, o compilador fornece um <b>default</b>, sem argumentos: os atributos ficam com seus valores padrão (0, false, null), e ele chama o construtor sem argumentos da superclasse. <b>Atenção:</b> assim que você escreve <i>qualquer</i> construtor, o compilador deixa de fornecer o default.</p>
+<pre><code>class Conta {
+    private String nome;
+    private double saldo;
+
+    public Conta(String nome) { this.nome = nome; }   // único construtor escrito
+}
+
+Conta c1 = new Conta("Ana");   // compila
+Conta c2 = new Conta();        // ???</code></pre>
+    <details class="reveal"><summary>Responda antes de abrir: <span class="q">a linha <code>new Conta()</code> compila?</span></summary><p>Não. Ao escrever <code>Conta(String)</code>, o default sem argumentos deixou de existir. Para voltar a permitir <code>new Conta()</code> é preciso escrevê-lo, como faz o exemplo <code>Conta</code> dos slides: <code>public Conta() { }</code>.</p></details>
+
+    <h3>Sobrecarga de construtores</h3>
+    <p>Pode haver vários construtores na mesma classe, desde que as <b>assinaturas</b> (lista de parâmetros) sejam diferentes: <code>Tempo()</code>, <code>Tempo(int)</code>, <code>Tempo(int, int)</code>, <code>Tempo(int, int, int)</code>. O <code>new</code> escolhe o que casa com os argumentos.</p>
+
+    <h3><code>this(...)</code>: construtores em cadeia (telescoping)</h3>
+    <p>Em vez de repetir código, cada construtor chama o mais completo:</p>
+<pre><code>public class Tempo2 {
+    private int h, m, s;
+
+    public Tempo2()             { this(0, 0, 0); }       // delega para o de 3 parâmetros
+    public Tempo2(int h)        { this(h, 0); }          // delega para o de 2
+    public Tempo2(int h, int m) { this(h, m, 0); }       // delega para o de 3
+    public Tempo2(int h, int m, int s) {                 // o único que realmente atribui
+        this.h = h; this.m = m; this.s = s;
+    }
+    public void imprime() { System.out.printf("%02d:%02d:%02d\n", h, m, s); }
+}
+
+new Tempo2(5).imprime();</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">05:00:00</code></pre><p>A cadeia é <code>Tempo2(5)</code> → <code>this(5, 0)</code> → <code>this(5, 0, 0)</code>, e só o último atribui. <code>%02d</code> escreve 2 dígitos completando com zero.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>A chamada <code>this(...)</code> deve ser a <b>primeira instrução</b> do construtor, e um construtor não pode chamar a si mesmo em círculo.</p></div>
+    <p>O construtor de cópia dos slides (<code>Hora(Hora h)</code>) usa o mesmo truque: <code>this(h.getH(), h.getM(), h.getS());</code> copia os valores de outro objeto.</p>
+
+    <h3>O "falso construtor"</h3>
+<pre><code>public class ConstrutorFalso {
+    public int ConstrutorFalso() {                  // TEM tipo de retorno: é um MÉTODO comum
+        System.out.println("Eu sou um método");
+        return 1;
+    }
+    public ConstrutorFalso() {                      // sem retorno: este é o construtor
+        System.out.println("Um objeto foi criado !");
+    }
+    public static void main(String[] args) {
+        new ConstrutorFalso();
+    }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Um objeto foi criado !</code></pre><p>O <code>new</code> só invoca o construtor de verdade. O método <code>int ConstrutorFalso()</code> compila (é permitido ter método com o nome da classe), mas é método: só roda se alguém chamá-lo.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Nome igual ao da classe <b>e</b> tipo de retorno (mesmo <code>void</code>) = método, não construtor. Se esse for o único "construtor" da classe, o <code>new</code> usa o default do compilador e o corpo nunca roda.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que os setters chamados dentro do construtor são marcados <code>final</code> nos slides?</span></summary><p>Para que uma subclasse não possa sobrescrevê-los. Chamar método sobrescrevível dentro do construtor é perigoso (veja o fim deste módulo).</p></details>
+
+    <h3>Exemplo: classe <code>Conta</code></h3>
+<pre><code>public class Conta {
+    private String nome;
+    private double saldo;
+
+    public Conta() { }                                   // construtor vazio, escrito à mão
+    public Conta(String nome, double saldo) {
+        this.nome = nome;
+        setSaldo(saldo);                                 // reaproveita a validação
+    }
+    public void setSaldo(double saldo) {
+        this.saldo = saldo &gt; 0 ? saldo : 0;              // ternário: negativo vira 0
+    }
+    public void deposita(double valor) {
+        if (valor &gt; 0) saldo += valor;                   // só aceita valor positivo
+    }
+    public void print() { System.out.printf("%s: %.2f\n", nome, saldo); }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída: <code>Conta c = new Conta("Ana", -50); c.deposita(30); c.deposita(-10); c.print();</code></summary><pre><code class="plain">Ana: 30.00</code></pre><p>O saldo inicial -50 foi barrado pelo ternário e virou 0. Depois, +30 é aceito e -10 é ignorado. Saldo 30. (Em computador com idioma português, o ponto sai como vírgula: <code>30,00</code>.)</p></details>
+
+    <!-- ===================== THIS ===================== -->
+    <h2 id="this">A palavra <code>this</code></h2>
+    <p><code>this</code> é uma referência ao <b>objeto atual</b> (aquele que está executando o método). Quatro usos:</p>
+    <ol>
+      <li><b>Diferenciar atributo de parâmetro</b> de mesmo nome: <code>this.nome = nome;</code></li>
+      <li><b>Chamar outro construtor</b> da classe: <code>this(0, 0, 0);</code></li>
+      <li><b>Devolver o próprio objeto</b> (encadeamento de métodos).</li>
+      <li><b>Passar o objeto atual</b> como argumento para outro método.</li>
+    </ol>
+<pre><code>public class Pessoa {
+    private String nome;
+    public Pessoa(String nome) {
+        nome = nome;               // BUG: atribui o parâmetro a ele mesmo
+    }
+    public String getNome() { return nome; }
+}
+System.out.println(new Pessoa("Ana").getNome());</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">null</code></pre><p>Dentro do construtor, <code>nome</code> sozinho é o <b>parâmetro</b> (ele "esconde" o atributo). A linha atribuiu o parâmetro a si mesmo e o atributo ficou <code>null</code>. Com <code>this.nome = nome;</code>, o lado esquerdo é o atributo do objeto e o direito é o parâmetro, e imprimiria <code>Ana</code>.</p></details>
+<pre><code>public class Contador {
+    private int valor;
+    public Contador soma(int n) {
+        valor += n;
+        return this;               // devolve o próprio objeto: permite encadear
+    }
+    public int getValor() { return valor; }
+}
+System.out.println(new Contador().soma(2).soma(3).getValor());   // 5</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o encadeamento <code>.soma(2).soma(3)</code> funciona?</span></summary><p>Cada <code>soma</code> devolve <code>this</code>, que é o mesmo objeto. O segundo <code>.soma(3)</code> é então chamado sobre ele de novo. Benefícios do <code>this</code>: clareza, encadeamento e reaproveitamento de código.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>this</code> não existe em métodos <code>static</code>: eles pertencem à classe, não a um objeto. Usar <code>this</code> ali é erro de compilação.</p></div>
+
+    <!-- ===================== STATIC FINAL ===================== -->
+    <h2 id="static-final">static e final</h2>
+    <h3><code>static</code>: pertence à classe</h3>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Numa sala de aula, cada aluno tem o seu caderno (atributo de instância). Mas o <b>quadro-negro</b> é um só e todos veem o mesmo (atributo <code>static</code>). Se alguém escreve nele, todos veem.</p></div>
+    <ul>
+      <li>Um membro <code>static</code> existe <b>uma única vez</b>; todos os objetos compartilham a mesma cópia.</li>
+      <li>Método <code>static</code> é chamado <b>sem criar objeto</b>: <code>Classe.metodo(args)</code> (boa prática: chamar pelo nome da classe). Se o método não depende do conteúdo de nenhum objeto, deve ser static.</li>
+      <li><b>Classe static</b>: classe declarada dentro de outra, usável sem instância da externa.</li>
+    </ul>
+<pre><code>class Aluno {
+    private static int total = 0;          // UM só, compartilhado
+    private String nome;                   // um por objeto
+    Aluno(String nome) {
+        this.nome = nome;
+        total++;                           // todo objeto novo incrementa o mesmo contador
+    }
+    static int getTotal() { return total; }
+}
+
+new Aluno("Ana");
+new Aluno("Bia");
+System.out.println(Aluno.getTotal());      // chamada pelo nome da classe</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">2</code></pre><p>Existem dois objetos <code>Aluno</code> mas apenas um <code>total</code>. Cada construtor fez <code>total++</code> na mesma variável: 0, 1, 2.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Método <code>static</code> não enxerga atributos de instância nem <code>this</code>: dentro de <code>getTotal()</code>, usar <code>nome</code> não compila (qual objeto? ele pode nem existir). O contrário é livre: método de instância pode usar membros static. O <code>main</code> é static, por isso para usar um método não-static é preciso dar <code>new</code> antes.</p></div>
+
+    <h3><code>final</code>: não muda</h3>
+    <table>
+      <tr><th>Onde</th><th>Efeito</th></tr>
+      <tr><td>Classe <code>final</code></td><td>não pode ser <b>estendida</b> (ninguém herda dela)</td></tr>
+      <tr><td>Método <code>final</code></td><td>não pode ser <b>sobrescrito</b> pelas subclasses</td></tr>
+      <tr><td>Atributo <code>final</code></td><td>recebe valor <b>uma única vez</b>: na declaração ou no construtor</td></tr>
+    </table>
+<pre><code>private static final int SEVEN = 7;         // constante da classe (static final, NOME_MAIÚSCULO)
+public static final double PI = 3.14159;     // como Math.PI (public final static)
+
+class Produto {
+    private final String codigo;              // atribuído uma vez no construtor
+    Produto(String c) { codigo = c; }
+    void muda() { codigo = "X"; }             // ERRO de compilação: final não pode ser reatribuído
+}</code></pre>
+    <p>Constantes combinam <code>static final</code> (um só valor, compartilhado, imutável) e nome em MAIÚSCULAS. As da classe <code>Math</code> são assim: <code>Math.PI</code> (3.14159265358979323846) e <code>Math.E</code> (2.7182818284590452354). O <code>enum</code>, que também aparece nos slides (<code>private enum Status {CONTINUE, WON, LOST};</code>), é assunto do módulo 3.</p>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que constante costuma ser <code>static final</code>, e não só <code>final</code>?</span></summary><p>Com só <code>final</code>, cada objeto teria a sua cópia do mesmo valor, desperdiçando memória. Com <code>static</code>, existe uma cópia só, acessível por <code>Classe.CONSTANTE</code> sem criar objeto.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova (extra, não está nos slides)</span><p><code>final</code> numa <i>referência</i> trava a referência, não o objeto: <code>final Aluno a = new Aluno("Ana"); a = new Aluno("Bia");</code> é erro, mas alterar o conteúdo do objeto apontado por <code>a</code> (se houver setters) é permitido.</p></div>
+
+    <!-- ===================== GC ===================== -->
+    <h2 id="gc">Destruição de objetos, <code>finalize</code> e coleta de lixo</h2>
+    <p>Em Java você <b>não destrói objetos</b>. A JVM faz <b>coleta de lixo</b> (<i>garbage collection</i>, GC) automática: um objeto sem nenhuma referência apontando para ele fica "marcado" e, quando o coletor roda, a memória é liberada. Isso torna o estouro de memória (comum em C/C++) bem menos provável.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>É um faxineiro que passa de tempos em tempos recolhendo o que ninguém mais usa. Você não sabe a hora em que ele passa, mas sabe que objetos esquecidos (sem referência) eventualmente vão embora.</p></div>
+    <p>Resposta à pergunta de reflexão do slide ("quando objetos deixam de existir e o que acontece com a memória cheia de objetos inúteis?"): deixam de existir quando <b>nada mais aponta para eles</b>, e o <b>GC</b> recupera a memória.</p>
+<pre><code>Aluno a = new Aluno("Ana");   // objeto 1, referenciado por a
+a = new Aluno("Bia");         // objeto 1 perdeu a única referência: virou lixo
+a = null;                     // objeto 2 também: elegível para coleta</code></pre>
+    <h3><code>finalize</code></h3>
+    <p>É um método herdado de <code>Object</code>, chamado pelo GC <b>antes</b> de liberar o objeto. Mas: raramente usado (dos cerca de 6500 códigos da API, uns 50 o usam), e <b>não há garantia</b> de que o GC rode antes do programa terminar. A aplicação <b>não deve depender dele</b> (nem para fechar arquivos): use outras técnicas de liberação de recursos.</p>
+<pre><code>public class Rec {
+    private static int n = 0;                       // quantos objetos Rec existem
+    public Rec() { n++; }
+    protected void finalize() throws Throwable {
+        try {
+            n--;
+            System.out.println("Finalizou um objeto");
+        } finally {
+            super.finalize();                       // chama o finalize da superclasse
+        }
+    }
+    public static int getN() { return n; }
+}
+
+// no main:
+System.out.println(Rec.getN());                     // contador inicial
+Rec r1 = new Rec(), r2 = new Rec(), r3 = new Rec();
+System.out.println(Rec.getN());
+r1 = null; r2 = null; r3 = null;                    // 3 objetos sem referência
+System.gc();                                        // PEDE ao GC que rode</code></pre>
+    <details class="reveal"><summary>Preveja as duas primeiras linhas e o que o slide mostra no final</summary><pre><code class="plain">0
+3</code></pre><p>Zero objetos no início, três depois dos <code>new</code>. No slide, o contador ainda aparece como 3 logo depois do <code>System.gc()</code>, e só depois saem três mensagens "Finalizou um objeto". Moral: <code>System.gc()</code> é apenas uma <b>sugestão</b>; a hora exata em que o GC age (ou se age) não é garantida.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que não é seguro fechar um arquivo ou liberar um recurso dentro do <code>finalize</code>?</span></summary><p>Porque você não sabe quando (nem se) ele será chamado. O arquivo poderia ficar aberto por muito tempo, ou para sempre se o programa terminar antes do GC. Nas versões recentes do Java, o <code>finalize</code> é inclusive marcado como obsoleto (<i>deprecated</i>).</p></details>
+
+    <!-- ===================== MATH RANDOM ===================== -->
+    <h2 id="math-random">Classe <code>Math</code> e números aleatórios</h2>
+    <p><code>Math</code> fica em <code>java.lang</code> (sem import) e seus métodos são todos <code>static</code>: chamam-se direto, <code>Math.sqrt(900.0)</code>, sem instanciar. Os argumentos podem ser constantes, variáveis ou expressões. As tabelas de métodos dos slides são imagem; os mais usados:</p>
+<pre><code>Math.sqrt(900.0)     // 30.0   raiz quadrada
+Math.pow(2, 3)       // 8.0    potência
+Math.abs(-5)         // 5      valor absoluto
+Math.max(3, 7)       // 7
+Math.ceil(2.1)       // 3.0    arredonda para cima
+Math.floor(2.9)      // 2.0    arredonda para baixo
+Math.round(2.5)      // 3      arredonda para o inteiro mais próximo
+Math.PI              // 3.14159265358979323846
+Math.E               // 2.7182818284590452354</code></pre>
+    <h3>Números aleatórios: duas formas</h3>
+    <table>
+      <tr><th>Forma</th><th>O que dá</th></tr>
+      <tr><td><code>Math.random()</code> (static)</td><td>real entre 0 (inclusive) e 1 (exclusivo)</td></tr>
+      <tr><td><code>Random</code> (<code>java.util</code>) <code>nextDouble()</code>, <code>nextFloat()</code></td><td>real entre 0 e 1</td></tr>
+      <tr><td><code>nextGaussian()</code></td><td>distribuição normal: média 0, desvio padrão 1</td></tr>
+      <tr><td><b><code>nextInt(int n)</code></b></td><td>inteiro em <b>[0, n[</b>: de 0 até n-1 (o <code>n</code> é exclusivo)</td></tr>
+    </table>
+<pre><code>import java.util.Random;
+
+Random r = new Random();                  // precisa de objeto
+int dado1 = r.nextInt(6) + 1;             // nextInt(6) vai de 0 a 5; +1 faz 1 a 6
+int dado2 = (int) (Math.random() * 6) + 1;   // mesma ideia com Math.random()
+
+// intervalo [min, max] com Math.random():
+int min = 10, max = 15;
+int x = (int) (Math.random() * (max - min + 1)) + min;   // inteiro de 10 a 15</code></pre>
+    <details class="reveal"><summary>Responda antes de abrir: <span class="q">quais valores <code>new Random().nextInt(6)</code> pode devolver? E <code>nextInt(6) + 1</code>?</span></summary><p><code>nextInt(6)</code>: 0, 1, 2, 3, 4 ou 5. Com <code>+ 1</code>: 1 a 6 (um dado). Nunca devolve o próprio 6 na primeira forma.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Sobre a fórmula do slide: ele mostra <code>(int)(Math.random() * (max - min + 1))</code>, que dá o <i>tamanho</i> do intervalo (valores de 0 a max-min). Para começar em <code>min</code>, <b>some <code>min</code></b> no final. E cuidado com parênteses: <code>(int) Math.random() * 6</code> faz o cast só do <code>Math.random()</code>, que vira 0, e o resultado é sempre 0.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>(int) Math.random() * 6</code> sempre dá 0?</span></summary><p>O cast tem precedência sobre a multiplicação: primeiro <code>(int) Math.random()</code> trunca um número entre 0 e 0.999... para 0; depois <code>0 * 6</code> é 0. O correto é envolver tudo: <code>(int) (Math.random() * 6)</code>.</p></details>
+    <p>Os slides também citam, só de passagem, <code>ArrayList</code> (lista dinâmica) e <code>HashMap</code> (pares chave-valor). Eles são assunto de outro módulo.</p>
+
+    <!-- ===================== HERANÇA ===================== -->
+    <h2 id="heranca">Gancho: herança e a armadilha do construtor</h2>
+    <p>O módulo 4 estuda herança em detalhe. Aqui só o necessário para reconhecer a sintaxe e a armadilha de prova.</p>
+    <ul>
+      <li>A <b>superclasse</b> (base) fornece membros; a <b>subclasse</b> herda. Palavra-chave: <code>extends</code>. Vantagens: reutilização de código, manutenção fácil, extensibilidade.</li>
+      <li><b>Toda classe Java deriva de <code>Object</code></b> (é daí que vêm <code>finalize</code> e <code>toString</code>).</li>
+      <li><b>Sobrecarga</b>: mesmo nome, assinaturas diferentes. <b>Sobrescrita</b> (<code>@Override</code>): a subclasse reimplementa um método da superclasse.</li>
+    </ul>
+<pre><code>class Pessoa { String nome; }
+class Aluno extends Pessoa { int matricula; }    // Aluno TEM nome (herdado) e matricula
+
+Aluno a = new Aluno();
+a.nome = "Ana";                                  // atributo herdado de Pessoa</code></pre>
+
+    <h3>Armadilha: chamar método sobrescrevível no construtor</h3>
+    <p>Quando você faz <code>new C()</code>, o construtor da superclasse <b>roda primeiro</b>. Se ele chama um método que a subclasse sobrescreveu, a versão da <b>subclasse</b> executa, antes de o construtor da subclasse (e as inicializações dos seus atributos) ter rodado.</p>
+<pre><code>class A {
+    A() {
+        System.out.println("Constructing A");
+        foo();                                   // chama um método que C sobrescreve
+    }
+    void foo() { System.out.println("Using A"); }
+}
+class C extends A {
+    private String msg = "pronto";
+    C() { System.out.println("Constructing C"); }
+    @Override void foo() { System.out.println("Using C: " + msg); }
+}
+// no main:
+new C();</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Constructing A
+Using C: null
+Constructing C</code></pre><p>Ordem: o construtor de <code>C</code> começa chamando <code>A()</code> primeiro. Dentro de <code>A()</code>, <code>foo()</code> resolve para a versão de <code>C</code>. Mas <code>msg</code> ainda não foi inicializado (isso só acontece depois que o construtor de <code>A</code> termina), então vale <code>null</code>. Só então o corpo de <code>C()</code> imprime "Constructing C". No slide, <code>A</code> é abstrata e <code>foo</code> só imprime "Using C": a saída é <code>Constructing A</code>, <code>Using C</code>, <code>Constructing C</code>, na mesma ordem.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Não chame, dentro do construtor, métodos que podem ser sobrescritos. Marque-os <code>final</code> (como os setters dos slides) ou <code>private</code>. O objeto da subclasse ainda não está pronto.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a subclasse enxerga <code>msg == null</code> se o atributo tem valor inicial "pronto"?</span></summary><p>Porque a ordem de criação é: (1) construtor da superclasse; (2) inicializadores e atributos da subclasse; (3) corpo do construtor da subclasse. O <code>foo()</code> foi chamado no passo 1, antes do passo 2.</p></details>
+
+    <!-- ===================== EXERCÍCIOS ===================== -->
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1. GradeBook em quatro passos</h3>
+    <p>(a) <code>displayMessage()</code> com mensagem fixa. (b) Com parâmetro <code>nomeCurso</code>. (c) Com atributo <code>courseName</code>, getter e setter. (d) Com construtor. Veja a seção do GradeBook acima: a versão (d) é a "Versão 3".</p>
+
+    <h3>2. Conta com Scanner</h3>
+    <p>Classe <code>Conta</code> com nome do cliente e saldo (construtor vazio e com parâmetros; <code>setSaldo</code> não aceita negativo; <code>deposita</code>; <code>print</code>). O driver lê nome e saldo com <code>Scanner</code>.</p>
+    <details class="reveal"><summary>Ver uma solução (driver)</summary><pre><code>import java.util.Scanner;
+
+public class ContaTest {
+    public static void main(String[] args) {
+        Scanner entrada = new Scanner(System.in);
+        System.out.print("Nome do cliente: ");
+        String nome = entrada.nextLine();           // nextLine: nome pode ter espaços
+        System.out.print("Saldo inicial: ");
+        double saldo = entrada.nextDouble();
+
+        Conta c = new Conta(nome, saldo);           // classe Conta da seção de construtores
+        c.deposita(100);
+        c.print();
+    }
+}</code></pre></details>
+
+    <h3>3. Tempo com construtores sobrecarregados</h3>
+    <p>Crie <code>Tempo</code> com os construtores <code>()</code>, <code>(h)</code>, <code>(h, m)</code>, <code>(h, m, s)</code>; depois reescreva em estilo telescoping.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><p>A versão telescoping é a classe <code>Tempo2</code> da seção de construtores: três construtores chamam <code>this(...)</code> e só o de 3 parâmetros atribui. Para validar a faixa (como a classe <code>Hora</code> dos slides), faça o setter rejeitar valores fora de 0 a 23 (horas) e 0 a 59 (minutos e segundos).</p></details>
+
+    <h3>4. Frequência de números aleatórios</h3>
+    <p>Gere 100000 números entre 1 e 6 (o texto do slide diz 10000, mas a saída mostrada é de cerca de 16 mil por valor, coerente com 100000) e conte quantas vezes saiu cada valor, comparando <code>Random</code> com <code>Math.random()</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>import java.util.Random;
+
+public class Frequencia {
+    public static void main(String[] args) {
+        int[] hist1 = new int[7];                          // posições 1 a 6 (a 0 fica sem uso)
+        int[] hist2 = new int[7];
+        Random r = new Random();
+        for (int i = 0; i &lt; 100000; i++) {
+            hist1[r.nextInt(6) + 1]++;                     // Random: 0..5, mais 1
+            hist2[(int) (Math.random() * 6) + 1]++;        // Math.random: [0,1) vezes 6, mais 1
+        }
+        for (int v = 1; v &lt;= 6; v++)
+            System.out.printf("%d: %d  %d\n", v, hist1[v], hist2[v]);
+    }
+}</code></pre><p>Cada valor deve aparecer perto de 16667 vezes (100000 / 6), com pequenas variações.</p></details>
+
+    <h3>5. Despertador: <code>d.ligado</code> compila?</h3>
+    <details class="reveal"><summary>Ver a resposta</summary><p>Sim, desde que a classe de teste esteja no mesmo package: o atributo <code>boolean ligado</code> sem modificador tem acesso de pacote. Se fosse <code>private</code>, não compilaria. (O boolean não inicializado vale <code>false</code>.)</p></details>
+
+    <h3>6. Média com varargs</h3>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>public static double media(double... numeros) {
+    double total = 0;
+    for (double d : numeros) total += d;
+    return total / numeros.length;
+}
+// uso: System.out.printf("%.2f\n", media(7.5, 8.0, 6.5, 9.0));   // 7.75</code></pre></details>
+
+    <p>O jogo <b>Craps</b> dos slides usa <code>enum</code>, por isso fica para o módulo 3.</p>
+
+    <!-- ===================== RESUMO ===================== -->
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li>Classe = atributos + métodos (a planta). Objeto = instância com estado e comportamento. <code>Professor p;</code> é só uma <b>variável de referência</b>; <code>new</code> constrói o objeto. Atributos não inicializados: 0, false ou <code>null</code>.</li>
+      <li><code>p2 = p1</code> copia a referência: os dois apontam para o mesmo objeto.</li>
+      <li>Encapsulamento: atributos <code>private</code>, getters e setters <code>public</code>.</li>
+      <li>Acesso: <code>public</code> (todos), <code>private</code> (só a classe), <code>protected</code> (classe, subclasses e mesmo package), sem modificador (mesmo package). Em Java vale membro a membro, não por regiões como em C++.</li>
+      <li>Parâmetro = definição do método; argumento = valor na chamada. Variável local só existe no bloco.</li>
+      <li><b>Java sempre passa por valor</b>: primitivo copia o valor; objeto/vetor copia a referência. Mexer no conteúdo afeta o original; reatribuir o parâmetro não. Alguns slides chamam isso de "por referência".</li>
+      <li>Varargs: <code>tipo... nome</code>, só um por método e sempre o último; dentro é um vetor.</li>
+      <li>Construtor: mesmo nome da classe, sem retorno, roda no <code>new</code>. Escrevendo qualquer um, o compilador não fornece mais o default. Sobrecarga com assinaturas diferentes; <code>this(...)</code> encadeia (primeira instrução).</li>
+      <li>Falso construtor: com tipo de retorno é método comum.</li>
+      <li><code>this</code>: objeto atual; <code>this.nome = nome</code>; encadeamento; passar o objeto. Não existe em método static.</li>
+      <li><code>static</code>: uma cópia da classe, acessada por <code>Classe.membro</code>. <code>final</code>: classe não estendida, método não sobrescrito, atributo atribuído uma vez. Constante: <code>static final</code> em MAIÚSCULAS.</li>
+      <li>GC automático: objeto sem referências é coletado. <code>finalize</code> raramente usado e sem garantia; <code>System.gc()</code> só sugere.</li>
+      <li><code>Math</code> (java.lang): métodos static. <code>Random.nextInt(n)</code> dá [0, n[; <code>(int)(Math.random() * (max - min + 1)) + min</code>.</li>
+      <li>Herança: <code>extends</code>, toda classe deriva de <code>Object</code>. Método sobrescrito chamado no construtor da superclasse executa a versão da subclasse antes de ela estar pronta.</li>
+    </ul></div>
+
+    <!-- ===================== QUIZ ===================== -->
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="classes-objetos"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/classes-objetos.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

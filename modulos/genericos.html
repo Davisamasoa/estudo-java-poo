@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genéricos · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="genericos" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 6</div>
+    <h1>Genéricos</h1>
+    <p class="lead">Escrever o código uma vez e usá-lo com Integer, Double, String ou qualquer outro tipo, sem copiar e colar. É a base de <code>List&lt;String&gt;</code>, <code>Map&lt;K, V&gt;</code> e de todo o módulo de coleções.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Explicar por que genéricos existem (evitar sobrecargas repetidas e aumentar a reusabilidade).</li>
+      <li>Escrever um método genérico, com a seção <code>&lt;T&gt;</code> antes do tipo de retorno.</li>
+      <li>Explicar o apagamento de tipos (erasure) e a diferença para os templates de C++.</li>
+      <li>Saber que o método específico tem precedência sobre o genérico.</li>
+      <li>Escrever e usar uma classe genérica, como <code>Stack&lt;E&gt;</code>.</li>
+      <li>Explicar por que tipos primitivos não servem de argumento de tipo, e como autoboxing/unboxing e as 8 wrappers resolvem isso.</li>
+      <li>Ler assinaturas com limite superior (<code>T extends Comparable&lt;T&gt;</code>) e curinga (<code>? extends E</code>).</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. Você precisa de um método que imprima os elementos de um vetor de Integer, de Double e de Character. Sem genéricos, o que você faria?</span></summary>
+      <p>Escreveria três métodos <code>printArray</code> sobrecarregados, um para cada tipo, todos com o corpo idêntico. Repetição pura. Genéricos resolvem isso com um único método.</p></details>
+    <details class="reveal"><summary><span class="q">2. Dá para criar <code>Stack&lt;int&gt;</code> em Java?</span></summary>
+      <p>Não. Parâmetros de tipo só aceitam tipos de <b>referência</b>. Para guardar inteiros, usa-se <code>Stack&lt;Integer&gt;</code>, e o Java converte <code>int</code> em <code>Integer</code> automaticamente (autoboxing).</p></details>
+
+    <h2 id="motivacao">Por que genéricos? A motivação</h2>
+    <p>Suponha que você queira imprimir os elementos de vetores de tipos diferentes. Sem genéricos, o código fica assim:</p>
+    <pre><code>public static void printArray(Integer[] inputArray) {
+  for (Integer element : inputArray) System.out.printf("%s ", element);
+  System.out.println();
+}
+public static void printArray(Double[] inputArray) {        // mesmo corpo!
+  for (Double element : inputArray) System.out.printf("%s ", element);
+  System.out.println();
+}
+public static void printArray(Character[] inputArray) {     // mesmo corpo outra vez!
+  for (Character element : inputArray) System.out.printf("%s ", element);
+  System.out.println();
+}</code></pre>
+    <p>Os três métodos diferem <b>apenas no tipo</b>. Isso é sobrecarga repetitiva: dá trabalho, é fácil esquecer de corrigir um deles, e cada novo tipo exige mais um método.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma <b>forma de bolo ajustável</b>. Em vez de comprar uma forma para cada sabor (cenoura, chocolate, fubá), você tem <b>uma</b> forma e coloca a massa que quiser. O código genérico é a forma; o tipo (<code>Integer</code>, <code>Double</code>...) é a massa que você escolhe na hora de usar.</p></div>
+    <p><b>Programação genérica</b> é criar modelos genéricos. Há dois usos:</p>
+    <ul>
+      <li><b>Métodos genéricos</b>: uma única declaração especifica um conjunto de métodos relacionados.</li>
+      <li><b>Classes genéricas</b>: uma única declaração especifica um conjunto de tipos relacionados.</li>
+    </ul>
+
+    <h2 id="metodo-generico">Método genérico</h2>
+    <p>Um método genérico começa com a <b>seção de parâmetro de tipo</b> entre <code>&lt; &gt;</code>, escrita <b>antes do tipo de retorno</b>. Pode haver um ou mais parâmetros de tipo, separados por vírgula.</p>
+    <pre><code>public static &lt;E&gt; void printArray(E[] inputArray) {   // &lt;E&gt;: "E é um tipo qualquer"
+  for (E element : inputArray)                       // elemento do tipo E
+    System.out.printf("%s ", element);               // %s chama toString() de qualquer objeto
+  System.out.println();
+}
+
+public static void main(String[] args) {
+  Integer[]   integerArray   = {1, 2, 3, 4, 5, 6};
+  Double[]    doubleArray    = {1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7};
+  Character[] characterArray = {'H', 'E', 'L', 'L', 'O'};
+
+  printArray(integerArray);     // E vira Integer (o compilador descobre sozinho)
+  printArray(doubleArray);      // E vira Double
+  printArray(characterArray);   // E vira Character
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+      <pre><code class="plain">1 2 3 4 5 6
+1.1 2.2 3.3 4.4 5.5 6.6 7.7
+H E L L O </code></pre>
+      <p>Um único método atende os três vetores. O compilador deduz o <code>E</code> pelo argumento passado.</p></details>
+    <h3>Anatomia da assinatura</h3>
+    <pre><code class="plain">public static  &lt;E&gt;   void   printArray(  E[] inputArray )
+   |      |     |      |        |        |       |
+ acesso static  tipo   retorno  nome    parâmetro nome
+                (vem ANTES do retorno)   do tipo E  do param.</code></pre>
+    <ul>
+      <li><code>&lt;E&gt;</code> <b>declara</b> o parâmetro de tipo. Sem isso, o compilador procuraria uma classe chamada <code>E</code> e daria erro.</li>
+      <li><code>E</code> pode ser usado como tipo de parâmetro, de retorno e de variáveis locais dentro do método.</li>
+      <li>Convenção: letras maiúsculas curtas. <code>E</code> (elemento), <code>T</code> (tipo), <code>K</code> e <code>V</code> (chave e valor).</li>
+      <li>Vários parâmetros: <code>public static &lt;K, V&gt; void mostrar(K chave, V valor)</code>.</li>
+    </ul>
+    <div class="box regra"><span class="tag">Regra</span><p>O parâmetro de tipo representa <b>somente tipos de referência</b>: nunca <code>int</code>, <code>double</code> ou <code>char</code>. Os dados precisam ser objetos de classes ou interfaces.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>printArray(new int[]{1,2,3})</code> não compila com o método genérico <code>printArray(E[])</code>?</span></summary>
+      <p>Porque <code>int[]</code> é um vetor de <b>primitivos</b>, e <code>E[]</code> só aceita vetores de <b>referências</b>. <code>int[]</code> não pode ser visto como <code>E[]</code> para nenhum <code>E</code>. A solução é usar <code>Integer[]</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>A seção <code>&lt;E&gt;</code> vem <b>antes</b> do tipo de retorno: <code>public static &lt;E&gt; void m(...)</code>. Escrever <code>public static void &lt;E&gt; m(...)</code> é erro de sintaxe.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">escreva um método genérico <code>primeiro</code> que devolve o primeiro elemento de um vetor</span></summary>
+      <pre><code>public static &lt;T&gt; T primeiro(T[] v) {   // T aparece no retorno também
+  return v[0];
+}
+
+String[] nomes = {"Ana", "Bia"};
+String s = primeiro(nomes);              // T = String, sem precisar de cast
+Integer[] nums = {7, 8};
+int n = primeiro(nums);                  // T = Integer; unboxing automático para int</code></pre></details>
+
+    <h2 id="erasure">Apagamento de tipos (erasure) e a diferença para C++</h2>
+    <p>Quando o compilador traduz o código para <b>bytecode</b>, ele <b>apaga</b> o parâmetro de tipo e o substitui por um tipo real. Por padrão, esse tipo é <code>Object</code>. É o <b>apagamento de tipos</b> (type erasure).</p>
+    <pre><code>// o que você escreve:
+public static &lt;E&gt; void printArray(E[] inputArray) { ... }
+
+// o que existe no bytecode (equivalente):
+public static void printArray(Object[] inputArray) { ... }</code></pre>
+    <p>Ou seja, só <b>uma</b> versão do método existe depois de compilado, e ela serve para todos os tipos. O compilador usa o <code>E</code> para <b>checar os tipos</b> durante a compilação, depois o descarta.</p>
+    <table>
+      <tr><th></th><th>Java (genéricos)</th><th>C++ (templates)</th></tr>
+      <tr><td>Quantas cópias do método existem?</td><td><b>Uma</b> só, com o tipo apagado para <code>Object</code></td><td><b>Uma cópia por tipo</b> usado (<code>printArray&lt;int&gt;</code>, <code>printArray&lt;double&gt;</code>...)</td></tr>
+      <tr><td>Aceita tipos primitivos?</td><td>Não, só referência</td><td>Sim (<code>int</code>, <code>double</code>...)</td></tr>
+      <tr><td>Quando o tipo existe?</td><td>Só em tempo de compilação</td><td>Gera código distinto para cada tipo</td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>C++ é uma <b>gráfica</b> que imprime um convite diferente para cada convidado, com o nome escrito. Java é um <b>convite em branco</b> ("Prezado(a) ________"): um só modelo impresso, e o nome só existe na sua cabeça (no compilador) na hora de preencher. Depois de impresso, o nome some.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Se o <code>E</code> some depois da compilação, qual é a utilidade dele?</span></summary>
+      <p>Garantir <b>segurança de tipos</b> antes de rodar. Com <code>Stack&lt;Double&gt;</code>, o compilador impede você de empilhar uma <code>String</code> e dispensa casts na hora de ler. Depois de provar que está tudo certo, ele pode apagar a informação sem risco.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Erasure transforma o parâmetro de tipo em <code>Object</code> por padrão. "Java gera uma cópia do método para cada tipo" é a descrição de <b>C++</b>, não de Java.</p></div>
+
+    <h2 id="precedencia">Sobrecarga e precedência do método específico</h2>
+    <p>Métodos genéricos podem ser <b>sobrecarregados</b> por outros métodos genéricos ou por métodos <b>específicos</b> (não genéricos), inclusive com parâmetros "iguais". Quando mais de um serve para a chamada, o <b>método específico tem precedência</b> sobre o genérico.</p>
+    <pre><code>public static void printArray(Integer[] a) {          // específico
+  System.out.println("especifico");
+}
+public static &lt;E&gt; void printArray(E[] a) {           // genérico
+  System.out.println("generico");
+}
+
+printArray(new Integer[]{1, 2});      // os dois servem; o específico vence
+printArray(new Double[]{1.1});        // só o genérico serve
+printArray(new String[]{"a"});        // só o genérico serve</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+      <pre><code class="plain">especifico
+generico
+generico</code></pre>
+      <p>Com <code>Integer[]</code> tanto <code>printArray(Integer[])</code> quanto <code>printArray(E[])</code> são aplicáveis, mas o Java escolhe o mais específico. Para <code>Double[]</code> e <code>String[]</code> só o genérico encaixa.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que faz sentido o específico ganhar?</span></summary>
+      <p>Porque quem escreveu o método para <code>Integer[]</code> o fez de propósito, talvez com um tratamento especial. Seria estranho o Java ignorar essa escolha deliberada em favor do modelo geral. O genérico fica como "plano de reserva" para os demais tipos.</p></details>
+
+    <h2 id="tipos-limitados">Extra: limite superior (<code>extends</code>)</h2>
+    <div class="box regra"><span class="tag">Extra, fora dos slides</span><p>Os slides só usam <code>&lt;E&gt;</code> sem restrição. Esta seção ajuda você a ler assinaturas que aparecerão em coleções.</p></div>
+    <p>Às vezes o método precisa chamar algo que só alguns tipos têm. Por exemplo, comparar. Para isso se impõe um <b>limite superior</b>: <code>&lt;T extends Comparable&lt;T&gt;&gt;</code> significa "T é qualquer tipo que sabe se comparar com outro T".</p>
+    <pre><code>public static &lt;T extends Comparable&lt;T&gt;&gt; T maximo(T a, T b) {
+  return a.compareTo(b) &gt; 0 ? a : b;   // só é possível porque T tem compareTo
+}
+
+maximo(3, 7);                 // 7        (T = Integer, que é Comparable)
+maximo("banana", "abacaxi");  // "banana" (T = String, também Comparable)
+maximo(new Object(), new Object());   // ERRO: Object não é Comparable</code></pre>
+    <ul>
+      <li>Sem o limite, <code>a.compareTo(b)</code> não compilaria: o compilador só sabe que <code>T</code> é "algum objeto".</li>
+      <li>Com limite, o apagamento troca <code>T</code> pelo <b>limite</b> (<code>Comparable</code>) em vez de <code>Object</code>. Sem limite, o padrão é <code>Object</code>.</li>
+      <li>Aqui <code>extends</code> vale também para interfaces (não se escreve <code>implements</code>).</li>
+    </ul>
+
+    <h2 id="classe-generica">Classes genéricas</h2>
+    <p>Algumas estruturas, como uma <b>pilha</b>, funcionam do mesmo jeito qualquer que seja o tipo dos elementos. Com uma <b>classe genérica</b> (ou parametrizada), você escreve a pilha uma vez e, ao <b>instanciar</b>, escolhe o tipo. Isso aumenta a <b>reusabilidade</b>.</p>
+    <ul>
+      <li>O parâmetro de tipo vem logo depois do nome da classe: <code>public class Stack&lt;E&gt;</code>.</li>
+      <li>Pode haver <b>mais de um</b> parâmetro, separados por vírgula: <code>class Par&lt;A, B&gt;</code>.</li>
+      <li>Como nos métodos, só <b>tipos de referência</b>. Para primitivos usa-se autoboxing (próxima seção).</li>
+    </ul>
+    <pre><code>public class Par&lt;A, B&gt; {          // dois parâmetros de tipo
+  private A primeiro;
+  private B segundo;
+  public Par(A primeiro, B segundo) { this.primeiro = primeiro; this.segundo = segundo; }
+  public A getPrimeiro() { return primeiro; }
+  public B getSegundo()  { return segundo; }
+}
+
+Par&lt;String, Integer&gt; p = new Par&lt;String, Integer&gt;("idade", 20);
+String chave = p.getPrimeiro();      // sem cast: o compilador sabe que é String
+int valor = p.getSegundo();          // Integer vira int (unboxing)</code></pre>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma <b>caixa etiquetável</b>. A caixa é a mesma, mas ao comprar você cola a etiqueta "Caixa de Livros" ou "Caixa de Brinquedos". O compilador é o fiscal que impede você de colocar um brinquedo na caixa de livros.</p></div>
+    <p>Nota: nas versões modernas de Java dá para escrever <code>new Par&lt;&gt;("idade", 20)</code> (operador diamante), e o compilador completa os tipos. Os slides usam a forma completa <code>new Stack&lt;Double&gt;(5)</code>, e as duas são aceitas.</p>
+
+    <h2 id="wrappers">Primitivos, autoboxing, unboxing e as 8 wrappers</h2>
+    <p>Como parâmetros de tipo só aceitam referências, <code>Stack&lt;int&gt;</code> é <b>erro de compilação</b>. Para cada primitivo existe uma <b>classe empacotadora</b> (wrapper), todas no pacote <code>java.lang</code>:</p>
+    <table>
+      <tr><th>Primitivo</th><th>Wrapper</th></tr>
+      <tr><td><code>byte</code></td><td><code>Byte</code></td></tr>
+      <tr><td><code>short</code></td><td><code>Short</code></td></tr>
+      <tr><td><code>int</code></td><td><code>Integer</code></td></tr>
+      <tr><td><code>long</code></td><td><code>Long</code></td></tr>
+      <tr><td><code>float</code></td><td><code>Float</code></td></tr>
+      <tr><td><code>double</code></td><td><code>Double</code></td></tr>
+      <tr><td><code>char</code></td><td><code>Character</code></td></tr>
+      <tr><td><code>boolean</code></td><td><code>Boolean</code></td></tr>
+    </table>
+    <p>Atenção aos dois nomes que fogem do padrão: <code>int → Integer</code> e <code>char → Character</code>. Os outros seis só trocam a primeira letra para maiúscula.</p>
+    <ul>
+      <li><b>Autoboxing</b>: atribuir um primitivo a uma variável da classe empacotadora; a conversão é <b>implícita</b> (<code>int → Integer</code>).</li>
+      <li><b>Auto-unboxing</b> (unboxing): o inverso (<code>Integer → int</code>).</li>
+    </ul>
+    <pre><code>Integer a = 5;               // autoboxing: int 5 vira objeto Integer
+int b = a;                   // unboxing: Integer vira int
+Stack&lt;Integer&gt; s = new Stack&lt;Integer&gt;(5);
+s.push(10);                  // 10 (int) é empacotado em Integer automaticamente
+int topo = s.pop();          // Integer devolvido é desempacotado para int
+Double d = 3.5;              // autoboxing de double
+Character c = 'x';           // autoboxing de char
+// Stack&lt;int&gt; x;            // ERRO: tipo primitivo não pode ser argumento de tipo</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>Stack&lt;int&gt;</code> não existe, se o autoboxing converte <code>int</code> em <code>Integer</code>?</span></summary>
+      <p>O autoboxing converte <b>valores</b> (<code>5</code> vira <code>Integer</code>), mas o argumento de tipo é um <b>nome de tipo</b>, e esse tem que ser uma classe. Você escreve <code>Stack&lt;Integer&gt;</code> e, dali em diante, pode passar <code>int</code> para <code>push</code>; a conversão acontece sozinha.</p></details>
+    <details class="reveal"><summary>Preveja: <span class="q"><code>Double d = 3;</code> compila?</span></summary>
+      <pre><code class="plain">não compila</code></pre>
+      <p>O autoboxing converte <code>int</code> apenas para <code>Integer</code>, não para <code>Double</code>. O literal <code>3</code> é <code>int</code>, e a conversão <code>int → double → Double</code> não acontece em um passo. Escreva <code>Double d = 3.0;</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Wrappers: <code>int → Integer</code>, <code>char → Character</code> (não <code>Int</code> nem <code>Char</code>). São oito: Byte, Short, Integer, Long, Float, Double, Character, Boolean. Todas em <code>java.lang</code> (não precisa importar).</p></div>
+    <div class="box regra"><span class="tag">Extra, fora dos slides</span><p>Cuidado com o unboxing de <code>null</code>: <code>Integer x = null; int y = x;</code> lança <code>NullPointerException</code>, porque não há inteiro para desempacotar. E compare wrappers com <code>.equals(...)</code>, não com <code>==</code> (que compara referências).</p></div>
+
+    <h2 id="stack-generica">A pilha genérica Stack&lt;E&gt; com exceções próprias</h2>
+    <p>O exemplo final do professor junta tudo: uma classe genérica, métodos genéricos que a usam e as exceções personalizadas do módulo anterior. Vamos por partes, um conceito por vez.</p>
+    <h3>Parte 1: as duas exceções</h3>
+    <pre><code>public class FullStackException extends RuntimeException {
+  public FullStackException()               { this("Stack is full"); }
+  public FullStackException(String message) { super(message); }
+}
+
+public class EmptyStackException extends RuntimeException {
+  public EmptyStackException()               { this("Stack is empty"); }
+  public EmptyStackException(String message) { super(message); }
+}</code></pre>
+    <p>São <code>RuntimeException</code>, logo não verificadas: <code>push</code> e <code>pop</code> não precisam declarar <code>throws</code>.</p>
+
+    <h3>Parte 2: a classe genérica</h3>
+    <pre><code>public class Stack&lt;E&gt; {                          // E = tipo dos elementos
+  private final int size;                      // capacidade da pilha
+  private int top;                             // índice do topo (-1 = vazia)
+  private E[] elements;                        // vetor de E
+
+  public Stack(int s) {
+    size = s &gt; 0 ? s : 10;                     // se s não for positivo, capacidade padrão 10
+    top = -1;                                  // pilha começa vazia
+    elements = (E[]) new Object[size];         // cast: não se cria "new E[size]"
+  }
+
+  public void push(E pushValue) {
+    if (top == size - 1)                       // topo no último índice: cheia
+      throw new FullStackException("Stack is full, cannot push " + pushValue);
+    elements[++top] = pushValue;               // incrementa top e depois guarda
+  }
+
+  public E pop() {
+    if (top == -1)                             // nada para remover
+      throw new EmptyStackException("Stack is empty, cannot pop");
+    return elements[top--];                    // devolve o do topo e depois decrementa top
+  }
+}</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>new E[size]</code> não pode ser usado, e o que é <code>(E[]) new Object[size]</code>?</span></summary>
+      <p>Por causa do <b>apagamento</b>: em tempo de execução o <code>E</code> não existe, então o Java não sabe que tipo de vetor criar para <code>E[]</code> e proíbe <code>new E[size]</code> (erro de "generic array creation"). A saída é criar um <code>Object[]</code> e fazer o <b>cast</b> para <code>E[]</code>. O compilador emite um aviso de <i>unchecked cast</i> (aviso, não erro), mas é seguro aqui porque o vetor é privado e só guarda <code>E</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">O que significam <code>elements[++top]</code> e <code>elements[top--]</code>?</span></summary>
+      <p><code>++top</code> (pré-incremento) soma 1 a <code>top</code> <b>antes</b> de usar o valor: o primeiro push guarda em <code>elements[0]</code> (top vai de -1 para 0). <code>top--</code> (pós-decremento) usa o valor atual de <code>top</code> e <b>depois</b> subtrai 1: o pop devolve o elemento do topo e deixa <code>top</code> apontando para o novo topo.</p></details>
+
+    <h3>Rastreando a pilha (capacidade 5)</h3>
+    <pre><code class="plain">estado inicial:   top = -1       [ _ ][ _ ][ _ ][ _ ][ _ ]
+push(1.1)         top =  0       [1.1][ _ ][ _ ][ _ ][ _ ]
+push(2.2)         top =  1       [1.1][2.2][ _ ][ _ ][ _ ]
+...
+push(5.5)         top =  4       [1.1][2.2][3.3][4.4][5.5]   &lt;- top == size - 1: CHEIA
+push(6.6)         top == 4  ==>  FullStackException
+pop() -> 5.5      top =  3
+...
+pop() -> 1.1      top = -1       &lt;- vazia
+pop()             top == -1 ==>  EmptyStackException</code></pre>
+
+    <h3>Parte 3: métodos genéricos que usam a classe genérica</h3>
+    <pre><code>public class StackTest {
+  private Double[]  doubleElements  = {1.1, 2.2, 3.3, 4.4, 5.5, 6.6};   // 6 elementos
+  private Integer[] integerElements = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+  private Stack&lt;Double&gt;  doubleStack  = new Stack&lt;Double&gt;(5);        // capacidade 5
+  private Stack&lt;Integer&gt; integerStack = new Stack&lt;Integer&gt;(10);      // capacidade 10
+
+  public void testStacks() {
+    testPush("doubleStack", doubleStack, doubleElements);
+    testPop("doubleStack", doubleStack);
+    testPush("integerStack", integerStack, integerElements);
+    testPop("integerStack", integerStack);
+  }
+
+  public &lt;T&gt; void testPush(String name, Stack&lt;T&gt; stack, T[] elements) {   // método genérico
+    try {
+      System.out.printf("%nPushing elements onto %s%n", name);
+      for (T element : elements) {
+        System.out.printf("%s ", element);
+        stack.push(element);                       // pode lançar FullStackException
+      }
+    } catch (FullStackException fullStackException) {
+      System.out.println();
+      fullStackException.printStackTrace();
+    }
+  }
+
+  public &lt;T&gt; void testPop(String name, Stack&lt;T&gt; stack) {
+    try {
+      System.out.printf("%nPopping elements from %s%n", name);
+      T popValue;
+      while (true) {                               // laço "infinito"...
+        popValue = stack.pop();                    // ...que termina quando pop lançar EmptyStackException
+        System.out.printf("%s ", popValue);
+      }
+    } catch (EmptyStackException emptyStackException) {
+      System.out.println();
+      emptyStackException.printStackTrace();
+    }
+  }
+
+  public static void main(String[] args) {
+    new StackTest().testStacks();
+  }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída da primeira dupla (doubleStack) antes de abrir</summary>
+      <pre><code class="plain">Pushing elements onto doubleStack
+1.1 2.2 3.3 4.4 5.5 6.6
+FullStackException: Stack is full, cannot push 6.6
+	at Stack.push(Stack.java:...)
+	at StackTest.testPush(StackTest.java:...)
+	...
+
+Popping elements from doubleStack
+5.5 4.4 3.3 2.2 1.1
+EmptyStackException: Stack is empty, cannot pop
+	at Stack.pop(Stack.java:...)
+	...</code></pre>
+      <p>A pilha de 5 aceita os cinco primeiros doubles. No sexto, <code>push</code> lança <code>FullStackException</code> (o <code>6.6</code> já foi impresso, mas não entrou). O pop devolve em ordem inversa (LIFO) e, quando a pilha esvazia, o <code>EmptyStackException</code> encerra o <code>while(true)</code>. A stack trace vai para <code>System.err</code>, então pode aparecer em outra posição no terminal.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>doubleElements</code> é <code>Double[]</code> e não <code>double[]</code> no teste?</span></summary>
+      <p>Porque <code>testPush</code> recebe <code>T[]</code>, e <code>T</code> só pode ser tipo de referência. Um <code>double[]</code> não casa com <code>T[]</code>. Já a inicialização <code>Double[] v = {1.1, 2.2}</code> funciona porque cada literal sofre autoboxing para <code>Double</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>testPush</code> e <code>testPop</code> são <b>métodos genéricos</b> (<code>&lt;T&gt;</code> antes do <code>void</code>) que <b>usam</b> uma <b>classe genérica</b> (<code>Stack&lt;T&gt;</code>). São coisas diferentes: o <code>&lt;T&gt;</code> do método é declarado no método; o <code>&lt;E&gt;</code> de <code>Stack</code> é declarado na classe. Outros detalhes cobrados: capacidade padrão 10 (<code>s &gt; 0 ? s : 10</code>) e o cast <code>(E[]) new Object[size]</code>.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">escreva um método <code>peek</code> que devolve o topo sem remover, lançando <code>EmptyStackException</code> se vazia</span></summary>
+      <pre><code>public E peek() {
+  if (top == -1)
+    throw new EmptyStackException("Stack is empty, cannot peek");
+  return elements[top];          // não mexe em top: só espia
+}</code></pre></details>
+
+    <h2 id="curinga">Extra: o curinga <code>?</code></h2>
+    <div class="box regra"><span class="tag">Extra, fora dos slides</span><p>Você vai encontrá-lo em assinaturas da API de coleções, como <code>addAll(Collection&lt;? extends E&gt; c)</code>. Aqui só o suficiente para ler.</p></div>
+    <p>Intuição: <code>List&lt;Integer&gt;</code> <b>não</b> é uma <code>List&lt;Number&gt;</code>, mesmo que <code>Integer</code> seja subclasse de <code>Number</code>. O <b>curinga</b> <code>?</code> serve para dizer "uma lista de algum tipo, ainda sem saber qual":</p>
+    <table>
+      <tr><th>Escrita</th><th>Significa</th><th>Exemplo de uso</th></tr>
+      <tr><td><code>List&lt;?&gt;</code></td><td>Lista de qualquer tipo</td><td>Imprimir os elementos sem saber o tipo</td></tr>
+      <tr><td><code>List&lt;? extends Number&gt;</code></td><td>Lista de Number <b>ou de uma subclasse</b> (Integer, Double...)</td><td>Somar valores: <code>double soma(List&lt;? extends Number&gt; l)</code> aceita <code>List&lt;Integer&gt;</code></td></tr>
+    </table>
+    <p>Em <code>Collection&lt;? extends E&gt;</code>: "uma coleção de E ou de qualquer subtipo de E". Por isso você pode usar <code>addAll</code> de uma lista de <code>Integer</code> em uma <code>List&lt;Number&gt;</code>.</p>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <p>Os slides deste tópico não trazem lista formal: o material é o exemplo resolvido (<code>printArray</code> e a pilha genérica). Os exercícios abaixo retomam esses exemplos.</p>
+    <h3>Exercício 1: do repetido para o genérico</h3>
+    <p>Suponha dois métodos repetidos, <code>contar(Integer[])</code> e <code>contar(Double[])</code>, que percorrem o vetor e devolvem a quantidade de elementos. Escreva um único método genérico <code>contar</code> que sirva para qualquer vetor de referências.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <pre><code>public static &lt;E&gt; int contar(E[] v) {
+  int n = 0;
+  for (E e : v) n++;       // ou simplesmente: return v.length;
+  return n;
+}
+// contar(new Integer[]{1,2,3}) devolve 3; contar(new String[]{"a"}) devolve 1.</code></pre></details>
+    <h3>Exercício 2: teste a pilha com Strings</h3>
+    <p>Crie uma <code>Stack&lt;String&gt;</code> de capacidade 3, empilhe "a", "b", "c", "d" e desempilhe tudo, capturando as exceções.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <pre><code>Stack&lt;String&gt; s = new Stack&lt;String&gt;(3);
+String[] dados = {"a", "b", "c", "d"};
+try {
+  for (String x : dados) s.push(x);        // o "d" estoura FullStackException
+} catch (FullStackException e) {
+  System.out.println(e.getMessage());      // Stack is full, cannot push d
+}
+try {
+  while (true) System.out.print(s.pop() + " ");   // c b a
+} catch (EmptyStackException e) {
+  System.out.println("\n" + e.getMessage());      // Stack is empty, cannot pop
+}</code></pre></details>
+    <h3>Exercício 3: verdadeiro ou falso</h3>
+    <p>Julgue: (a) <code>Stack&lt;char&gt;</code> compila. (b) <code>Stack&lt;Character&gt;</code> aceita <code>s.push('x')</code>. (c) Java cria uma cópia de <code>printArray</code> por tipo, como C++.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+      <p>(a) Falso: primitivo não pode ser argumento de tipo. (b) Verdadeiro: autoboxing de <code>char</code> para <code>Character</code>. (c) Falso: Java usa apagamento de tipos e mantém uma única versão (com <code>Object</code>); a cópia por tipo é de C++.</p></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><b>Motivação</b>: evitar várias sobrecargas idênticas que só mudam o tipo; genéricos aumentam a <b>reusabilidade</b>.</li>
+      <li><b>Método genérico</b>: seção <code>&lt;E&gt;</code> entre os sinais de menor e maior, <b>antes do tipo de retorno</b>; um ou mais parâmetros separados por vírgula. Uma declaração define um conjunto de métodos relacionados.</li>
+      <li><b>Classe genérica</b>: uma declaração define um conjunto de tipos relacionados (<code>Stack&lt;E&gt;</code>); o tipo é escolhido ao instanciar; pode ter mais de um parâmetro de tipo.</li>
+      <li>Parâmetros de tipo aceitam <b>só tipos de referência</b>, nunca <code>int</code>, <code>double</code>, <code>char</code>.</li>
+      <li><b>Apagamento (erasure)</b>: no bytecode o parâmetro de tipo vira <code>Object</code> (ou o limite superior). Existe <b>uma só</b> versão. <b>C++</b> cria <b>uma cópia por tipo</b>.</li>
+      <li>Genéricos podem ser sobrecarregados por outros genéricos ou por métodos específicos; o <b>específico tem precedência</b>.</li>
+      <li><b>Autoboxing</b>: primitivo para wrapper, implícito (<code>int → Integer</code>). <b>Unboxing</b>: o inverso.</li>
+      <li><b>8 wrappers</b> em <code>java.lang</code>: Byte, Short, Integer, Long, Float, Double, Character, Boolean.</li>
+      <li>Em <code>Stack&lt;E&gt;</code>: não se cria <code>new E[size]</code>; usa-se <code>(E[]) new Object[size]</code>; capacidade padrão 10 (<code>s &gt; 0 ? s : 10</code>); <code>top</code> começa em -1.</li>
+      <li><code>push</code> lança <code>FullStackException</code> se <code>top == size - 1</code>; <code>pop</code> lança <code>EmptyStackException</code> se <code>top == -1</code>. Ambas estendem <code>RuntimeException</code> (não verificadas).</li>
+      <li><code>testPush</code> e <code>testPop</code> são <b>métodos genéricos</b> (<code>&lt;T&gt;</code>) que usam uma <b>classe genérica</b>.</li>
+      <li>Extra: <code>&lt;T extends Comparable&lt;T&gt;&gt;</code> limita o tipo e o apagamento usa o limite; <code>? extends E</code> significa "E ou subtipo de E".</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="genericos"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/genericos.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

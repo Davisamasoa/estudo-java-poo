@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundamentos de Java · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="fundamentos" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 1</div>
+    <h1>Fundamentos de Java</h1>
+    <p class="lead">Antes de falar de objetos, você precisa dominar o terreno: como o Java roda, como se escreve um programa, e as ferramentas básicas (tipos, operadores, laços, vetores, Strings e leitura de dados) que aparecem em toda questão de prova.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Contar a história do Java e explicar por que ele é portável (<code>javac</code>, bytecode, JVM, JAR).</li>
+      <li>Escrever o primeiro programa e justificar cada palavra de <code>public static void main(String[] args)</code>.</li>
+      <li>Usar <code>print</code>, <code>println</code>, <code>printf</code> e escapes, sem cair na pegadinha da concatenação.</li>
+      <li>Organizar código com <code>package</code> e <code>import</code> e saber o que é uma API.</li>
+      <li>Escolher tipos primitivos, fazer conversão implícita e cast, e prever promoção de tipos.</li>
+      <li>Usar <code>if</code>, <code>switch</code>, <code>while</code>, <code>do-while</code>, <code>for</code> e for-each, vetores, matrizes e Strings.</li>
+      <li>Ler dados com <code>Scanner</code>, <code>JOptionPane</code> e <code>BufferedReader</code>.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. O comando <code>javac Ola.java</code> gera qual arquivo, e quem o executa depois?</span></summary><p>Gera <code>Ola.class</code>, que contém <b>bytecode</b>. Quem executa é a <b>JVM</b>, com o comando <code>java Ola</code>.</p></details>
+    <details class="reveal"><summary><span class="q">2. Com <code>int y = 5;</code>, o que imprime <code>System.out.println("y+2 = " + y + 2);</code>?</span></summary><p>Imprime <code>y+2 = 52</code>. A concatenação acontece da esquerda para a direita: primeiro vira o texto <code>"y+2 = 5"</code>, depois cola o <code>2</code> como texto. Para somar de verdade: <code>"y+2 = " + (y + 2)</code> imprime <code>y+2 = 7</code>.</p></details>
+
+    <!-- ===================== HISTÓRIA ===================== -->
+    <h2 id="historia">História e características do Java</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Pense no Java como um livro escrito numa "língua universal" (o bytecode). Em cada país (Windows, Linux, macOS) existe um tradutor local (a JVM). O autor escreve uma vez; qualquer país lê. Esse é o lema <b>WORA</b>: <i>Write Once, Run Anywhere</i> (escreva uma vez, rode em qualquer lugar).</p></div>
+
+    <h3>Linha do tempo (cai em prova)</h3>
+    <table>
+      <tr><th>Quando</th><th>O que aconteceu</th></tr>
+      <tr><td>1991</td><td>Projeto <b>Green</b>, da Sun Microsystems: pesquisa sobre dispositivos eletrônicos inteligentes para o consumidor (convergência entre computadores e eletrodomésticos). Mentores: Patrick Naughton, Mike Sheridan e <b>James Gosling</b>.</td></tr>
+      <tr><td>Nomes</td><td>Primeiro <b>GreenTalk</b> (baseada em C++, orientada a objetos), depois <b>Oak</b> (o carvalho visto da janela de Gosling). Como "Oak" já estava registrado, virou <b>Java</b> (o café da Ilha de Java, Indonésia).</td></tr>
+      <tr><td>Star Seven</td><td>Controle remoto com tela sensível ao toque para TV a cabo; o mascote <b>Duke</b> ensinava o usuário. Fracasso comercial (à frente da época, custo alto), mas a linguagem foi reaproveitada.</td></tr>
+      <tr><td>1994</td><td>Estouro da internet. O Green Team passa a pensar em aplicações para a web (chave: <b>interação</b>) e cria o navegador <b>WebRunner</b>.</td></tr>
+      <tr><td>23/05/1995</td><td>Anúncio oficial do Java (o <b>JDK 1.0</b> sai em janeiro de 1996). Sucesso rápido com os <b>Applets</b> (programinhas que rodam no navegador por plug-in, sem instalação).</td></tr>
+      <tr><td>1998</td><td>Java 2, em três edições: <b>J2SE</b> (desktop), <b>J2ME</b> (embarcados e móveis), <b>J2EE</b> (empresarial).</td></tr>
+      <tr><td>2004</td><td>Java 5: <b>Generics</b>, <b>Annotations</b>, <b>AutoBoxing</b>.</td></tr>
+      <tr><td>2014</td><td>Java 8: <b>Lambda Expressions</b> e <b>Streams API</b>.</td></tr>
+      <tr><td>Hoje</td><td>Mantido pela Oracle. Usos: web, mobile (Android), corporativo (enterprise) e IoT.</td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o Star Seven "fracassou" e mesmo assim o Java deu certo?</span></summary><p>O produto era caro e estava à frente do seu tempo, então quase ninguém comprou. Mas a <i>linguagem</i> era independente do aparelho. Quando a internet explodiu (1994), ela serviu para um problema novo: programas que rodam em computadores diferentes. O valor estava na linguagem portável, não no controle remoto.</p></details>
+
+    <h3>Características principais</h3>
+    <ul>
+      <li><b>Orientada a objetos</b> e <b>fortemente tipada</b> (todo dado tem tipo declarado).</li>
+      <li><b>Portabilidade</b> (WORA), graças à JVM.</li>
+      <li>Recursos de <b>rede</b> (HTTP, FTP), <b>segurança</b> (execução via rede com restrições) e robustez.</li>
+      <li>Sintaxe parecida com C/C++.</li>
+      <li><b>Internacionalização</b>: Unicode nativo.</li>
+      <li>Muitas <b>APIs</b> e frameworks; suporte a programação distribuída, paralela e <b>multitarefa</b> (threads).</li>
+      <li><b>Gerenciamento automático de memória</b> (Garbage Collector).</li>
+      <li><b>Carga dinâmica de código</b>: classes são carregadas sob demanda.</li>
+    </ul>
+
+    <h3>Java x C/C++</h3>
+    <table>
+      <tr><th>Ponto</th><th>C/C++</th><th>Java</th></tr>
+      <tr><td>Memória</td><td>Você libera (<code>free</code>, <code>delete</code>)</td><td>Garbage Collector automático</td></tr>
+      <tr><td>Ponteiros</td><td>Manipulação direta</td><td>Sem ponteiros (só referências)</td></tr>
+      <tr><td>Resultado da compilação</td><td>Código de máquina de um SO</td><td>Bytecode (roda em qualquer JVM)</td></tr>
+      <tr><td>Especificadores de acesso</td><td>Delimitam regiões da classe</td><td>Aplicados membro a membro</td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>"Java é compilado ou interpretado?" Os dois. O <code>javac</code> compila para bytecode; a JVM interpreta (e otimiza) esse bytecode. Responder só "interpretado" ou só "compilado" é meia resposta.</p></div>
+
+    <!-- ===================== COMPILAÇÃO ===================== -->
+    <h2 id="compilacao">Compilação, bytecode, JVM e JAR</h2>
+    <p>O caminho de um programa, do teclado até a tela:</p>
+<pre><code class="plain">Ola.java  --javac-->  Ola.class  --java-->  JVM executa
+(código-fonte)        (bytecode)             (Windows, Linux, macOS...)
+                          |
+                          +--> opcional: empacotar em Ola.jar para distribuir</code></pre>
+    <ol>
+      <li>Você escreve o código-fonte (<code>.java</code>), com classes e métodos.</li>
+      <li>O compilador <code>javac</code> gera o <b>bytecode</b> (<code>.class</code>).</li>
+      <li>A <b>JVM</b> (<i>Java Virtual Machine</i>) carrega os <code>.class</code> na memória e executa.</li>
+      <li>Para distribuir, você pode empacotar vários <code>.class</code> em um único <b>JAR</b> (<code>.jar</code>).</li>
+    </ol>
+<pre><code class="plain">javac HelloWorld.java    # compila: gera HelloWorld.class
+java HelloWorld          # executa: SEM a extensão .class</code></pre>
+    <p><b>Bytecode</b> é um código intermediário: nem é texto Java, nem é código de máquina de um computador específico. Vantagens citadas nos slides: <b>segurança</b> reforçada, <b>independência de plataforma</b> e <b>desempenho</b> melhor com as otimizações da JVM. "Qualquer sistema que inclua uma JVM executa qualquer código Java."</p>
+    <div class="box regra"><span class="tag">Regra</span><p><code>javac</code> recebe o <b>arquivo</b> (<code>HelloWorld.java</code>, com extensão). <code>java</code> recebe o <b>nome da classe</b> (<code>HelloWorld</code>, sem extensão). Trocar isso é o erro mais comum de quem está começando.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o bytecode ajuda na segurança e na portabilidade?</span></summary><p>Portabilidade: o mesmo <code>.class</code> serve para qualquer sistema, porque o que muda é só a JVM instalada. Segurança: o programa roda "dentro" da JVM, que controla o que ele pode fazer (importante quando o código chega pela rede).</p></details>
+
+    <h3>IDEs</h3>
+    <p>IDE = editor + compilador + depurador no mesmo lugar. Exemplos dos slides: <b>Eclipse</b> (gratuita, com plugins), <b>IntelliJ IDEA</b> (Community gratuita, Ultimate paga) e <b>NetBeans</b> (oficial da Oracle). Vantagens: autocompletar, depuração integrada, gestão de projetos. Para compilar: escrever, salvar o <code>.java</code> e usar Build/Run.</p>
+
+    <!-- ===================== PRIMEIRO PROGRAMA ===================== -->
+    <h2 id="primeiro-programa">Primeiro programa e regras do <code>main</code></h2>
+<pre><code>public class HelloWorld {                           // classe public: o arquivo DEVE ser HelloWorld.java
+    // Método principal: ponto de entrada
+    public static void main(String[] args) {        // assinatura que a JVM procura
+        System.out.println("Hello, World!");        // imprime e pula de linha
+    }
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Hello, World!</code></pre><p>O texto entre aspas é impresso; o <code>ln</code> de <code>println</code> (line) quebra a linha no final.</p></details>
+
+    <h3>Cada palavra do <code>main</code></h3>
+    <table>
+      <tr><th>Palavra</th><th>Significado</th></tr>
+      <tr><td><code>public</code></td><td>Acessível de qualquer lugar, inclusive pela JVM (que está "fora" da sua classe).</td></tr>
+      <tr><td><code>static</code></td><td>Pertence à classe, não a um objeto. A JVM chama o <code>main</code> <b>sem criar instância</b>.</td></tr>
+      <tr><td><code>void</code></td><td>Não retorna nada.</td></tr>
+      <tr><td><code>main</code></td><td>Nome especial: ponto de entrada do programa.</td></tr>
+      <tr><td><code>String[] args</code></td><td>Argumentos da linha de comando (<code>java Prog a b</code> dá <code>args = {"a","b"}</code>).</td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O <code>main</code> é a porta da frente de um prédio. A JVM não conhece o prédio por dentro; ela só sabe procurar uma porta com exatamente esse formato. Se você mudar a porta (por exemplo <code>Main</code> com M maiúsculo, ou sem <code>static</code>), ela não acha e o programa não inicia.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>main</code> precisa ser <code>static</code>?</span></summary><p>Quando o programa começa, ainda não existe nenhum objeto. Se o <code>main</code> exigisse um objeto, quem criaria esse objeto? Sendo <code>static</code>, ele pertence à classe e pode ser chamado antes de qualquer <code>new</code>.</p></details>
+
+    <div class="box regra"><span class="tag">Regras de classe e arquivo</span><ul>
+      <li>Todo programa tem <b>pelo menos uma classe</b> escrita pelo programador. Java é <b>case-sensitive</b> (<code>Main</code> e <code>main</code> são nomes diferentes).</li>
+      <li>Classe <code>public</code> fica em arquivo com <b>o mesmo nome</b>: <code>MinhaClasse.java</code>.</li>
+      <li><b>Duas classes <code>public</code> no mesmo arquivo é erro de sintaxe.</b> (Classes sem <code>public</code> podem dividir o arquivo.)</li>
+      <li>O <code>main</code> fica obrigatoriamente dentro de uma classe e a assinatura é invariável. Os slides mostram também a forma <code>String args[]</code>, que é equivalente.</li>
+      <li>Boa prática: <code>main</code> com lógica mínima, delegando para outras classes.</li>
+    </ul></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Arquivo <code>Banco.java</code> contendo <code>public class Conta { }</code> não compila: o nome da classe public deve ser igual ao do arquivo. Já um arquivo com <code>public class A</code> e <code>public class B</code> também não compila, qualquer que seja o nome do arquivo.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">faça o programa imprimir seu nome em uma linha e seu curso em outra, usando um único <code>println</code>.</span></summary><pre><code>System.out.println("Ana\nCiência da Computação");  // \n quebra a linha dentro do texto</code></pre></details>
+
+    <!-- ===================== CONVENÇÕES ===================== -->
+    <h2 id="convencoes">Convenções de nomes</h2>
+    <p>Não são obrigações do compilador, mas toda prova e todo código profissional seguem.</p>
+    <table>
+      <tr><th>O quê</th><th>Padrão</th><th>Exemplo</th></tr>
+      <tr><td>Classes e interfaces</td><td>CamelCase, inicial <b>maiúscula</b></td><td><code>MinhaClasse</code>, <code>GradeBook</code></td></tr>
+      <tr><td>Métodos e variáveis</td><td>inicial <b>minúscula</b></td><td><code>meuMetodo()</code>, <code>nomeCurso</code></td></tr>
+      <tr><td>Constantes</td><td>MAIÚSCULAS com <code>_</code></td><td><code>MINHA_CONSTANTE</code>, <code>TAMANHO_MAXIMO</code></td></tr>
+    </table>
+    <p>Palavras reservadas (<code>class</code>, <code>int</code>, <code>static</code>, <code>public</code>, <code>void</code>, <code>if</code>, <code>new</code> e outras) não podem ser usadas como nome de variável, método ou classe.</p>
+
+    <!-- ===================== SAÍDA ===================== -->
+    <h2 id="saida">Saída no console</h2>
+    <p><code>System.out</code> é o objeto de saída padrão. Dois métodos básicos: <code>println</code> imprime e <b>quebra a linha</b>; <code>print</code> imprime e <b>fica na mesma linha</b>.</p>
+<pre><code>System.out.print("A");          // A (sem pular linha)
+System.out.print("B");          // B continua na mesma linha
+System.out.println("C");        // C e agora pula linha
+System.out.println("D\tE");     // \t = tabulação horizontal
+System.out.println("F\nG");     // \n = nova linha dentro do texto</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">ABC
+D       E
+F
+G</code></pre><p><code>print</code> A e B não pulam linha, então saem juntos com o C. O <code>\t</code> vira um espaço largo (tab). O <code>\n</code> divide F e G em duas linhas.</p></details>
+
+    <h3>Escapes</h3>
+    <table>
+      <tr><th>Sequência</th><th>Efeito</th></tr>
+      <tr><td><code>\n</code></td><td>nova linha</td></tr>
+      <tr><td><code>\t</code></td><td>tabulação horizontal</td></tr>
+      <tr><td><code>\r</code></td><td>retorno de carro (volta ao início da linha)</td></tr>
+      <tr><td><code>\\</code></td><td>uma barra invertida</td></tr>
+      <tr><td><code>\"</code></td><td>aspas duplas dentro do texto</td></tr>
+    </table>
+
+    <h3><code>printf</code>: saída formatada</h3>
+    <p>Existe desde o Java SE 5.0 e é parecido com o do C/C++. Você escreve um modelo com marcadores e passa os valores depois, na ordem.</p>
+    <table>
+      <tr><th>Marcador</th><th>Imprime</th></tr>
+      <tr><td><code>%d</code></td><td>inteiro</td></tr>
+      <tr><td><code>%f</code></td><td>ponto flutuante (6 casas por padrão)</td></tr>
+      <tr><td><code>%s</code></td><td>String</td></tr>
+      <tr><td><code>%x</code></td><td>hexadecimal</td></tr>
+    </table>
+<pre><code>String nome = "Ana";
+int idade = 20;
+double nota = 8.5;
+System.out.printf("%s tem %d anos\n", nome, idade);   // um marcador por valor, na ordem
+System.out.printf("Nota: %f\n", nota);                 // %f mostra 6 casas
+System.out.printf("Nota: %.1f\n", nota);               // %.1f limita a 1 casa (extra, muito usado)
+System.out.printf("%x\n", 255);                        // 255 em hexadecimal</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Ana tem 20 anos
+Nota: 8.500000
+Nota: 8.5
+ff</code></pre><p>Se o Java do seu computador estiver configurado para português do Brasil, o ponto decimal sai como vírgula (<code>8,500000</code>). Em <code>printf</code>, a quebra de linha não é automática: por isso o <code>\n</code> no fim.</p></details>
+
+    <h3>O erro clássico da concatenação</h3>
+<pre><code>int y = 5;
+System.out.println("y+2 = " + y + 2);      // lê da esquerda p/ direita: texto + 5 -> texto; texto + 2 -> texto
+System.out.println("y+2 = " + (y + 2));    // parênteses forçam a soma primeiro
+System.out.println(y + 2 + " = y+2");      // aqui 5 + 2 acontece antes de aparecer qualquer texto</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">y+2 = 52
+y+2 = 7
+7 = y+2</code></pre><p>O operador <code>+</code> soma quando os dois lados são números e concatena quando um dos lados é String. Como a expressão é avaliada da esquerda para a direita, o primeiro <code>+</code> do primeiro exemplo já é entre String e int.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Esse exemplo (<code>"y+2 = " + y + 2</code> imprime <code>y+2 = 52</code>) é um dos preferidos de prova. Regra de bolso: assim que aparecer uma String à esquerda, tudo que vier depois é colado como texto, a menos que esteja entre parênteses.</p></div>
+
+    <!-- ===================== PACKAGES ===================== -->
+    <h2 id="packages">Packages e <code>import</code></h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um package é uma pasta de um armário de arquivos. Dois funcionários podem ter o mesmo nome se estiverem em departamentos diferentes. Do mesmo jeito, duas classes de mesmo nome podem existir em packages diferentes sem conflito.</p></div>
+    <p>Package organiza as classes de forma lógica e modular, agrupa as relacionadas e <b>evita conflito de nomes</b>. A declaração <code>package</code> deve ser a <b>primeira linha</b> do arquivo, antes de qualquer <code>import</code>.</p>
+<pre><code>package com.escola.modelo;        // 1) primeira linha do arquivo
+
+import java.util.Scanner;         // 2) import específico: só o Scanner
+import java.util.*;               // curinga: todas as classes de java.util
+
+public class Teste { }</code></pre>
+    <p>Três maneiras de usar uma classe de outro package:</p>
+<pre><code>import java.util.Scanner;
+Scanner a = new Scanner(System.in);                       // com import
+
+java.util.Scanner b = new java.util.Scanner(System.in);   // sem import: nome completo</code></pre>
+    <table>
+      <tr><th>Situação</th><th>Precisa de <code>import</code>?</th></tr>
+      <tr><td>Classe no <b>mesmo</b> package</td><td>Não</td></tr>
+      <tr><td>Classe em package <b>diferente</b></td><td>Sim (ou nome completo)</td></tr>
+      <tr><td>Classe do <code>java.lang</code> (<code>System</code>, <code>String</code>, <code>Math</code>)</td><td>Não, é importado automaticamente</td></tr>
+      <tr><td>Classes sem <code>package</code></td><td>Ficam no <b>package padrão</b>; por isso <code>GradeBook</code> e seu driver se enxergam sem import</td></tr>
+    </table>
+    <p>Os imports se dividem em <b>núcleo</b> (nomes começando em <code>java</code>, como <code>java.util</code>) e <b>extensões</b> (<code>javax</code>, como <code>javax.swing</code>). O slide não recomenda o curinga <code>*</code> em projetos grandes (pode aumentar o tempo de compilação); prefira imports específicos.</p>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>System.out.println</code> funciona sem nenhum <code>import</code>?</span></summary><p>Porque <code>System</code> está no package <code>java.lang</code>, que o Java importa automaticamente em todo arquivo. O mesmo vale para <code>String</code> e <code>Math</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Usar <code>Scanner</code> sem <code>import java.util.Scanner;</code> (e sem nome completo) dá erro de compilação: "cannot find symbol". Já <code>Math.sqrt(4)</code> sem import funciona.</p></div>
+
+    <!-- ===================== APIs ===================== -->
+    <h2 id="apis">APIs</h2>
+    <p>API (<i>Application Programming Interface</i>) é uma biblioteca de classes pronta, fornecida pelo compilador ou por terceiros. A especificação de todos os packages, classes, interfaces, exceções e erros está na documentação da Oracle: você não precisa decorar métodos, precisa saber procurar.</p>
+    <table>
+      <tr><th>Package</th><th>Para quê</th></tr>
+      <tr><td><code>java.lang</code></td><td>Básico: <code>String</code>, <code>Math</code>, <code>System</code> (importado automaticamente)</td></tr>
+      <tr><td><code>java.util</code></td><td>Coleções, data e hora, internacionalização, utilitários (<code>Scanner</code>, <code>Random</code>)</td></tr>
+      <tr><td><code>java.io</code></td><td>Entrada/saída e arquivos</td></tr>
+      <tr><td><code>java.net</code></td><td>Rede</td></tr>
+      <tr><td><code>java.awt</code> e <code>javax.swing</code></td><td>Interface gráfica</td></tr>
+      <tr><td><code>java.math</code></td><td>Precisão arbitrária (números enormes)</td></tr>
+      <tr><td><code>java.rmi</code></td><td>Programação distribuída</td></tr>
+      <tr><td><code>java.sql</code></td><td>Banco de dados</td></tr>
+    </table>
+    <details class="reveal"><summary>Teste-se: <span class="q">em qual package ficam <code>Scanner</code>, <code>JOptionPane</code> e <code>Math</code>?</span></summary><p><code>Scanner</code> em <code>java.util</code>; <code>JOptionPane</code> em <code>javax.swing</code>; <code>Math</code> em <code>java.lang</code> (sem import).</p></details>
+
+    <!-- ===================== TIPOS ===================== -->
+    <h2 id="tipos">Tipos de dados, conversão e promoção</h2>
+    <p>Existem dois grupos de tipos:</p>
+    <ul>
+      <li><b>Primitivos</b>: básicos, pré-definidos. Guardam o <i>valor</i> direto na variável.</li>
+      <li><b>Referenciados</b>: guardam uma <i>referência</i> a um objeto ou vetor. Exemplos: classes (<code>String</code>, <code>Integer</code>), interfaces e arrays.</li>
+    </ul>
+    <p>A tabela dos primitivos nos slides é uma imagem; os valores abaixo são os padrões da linguagem.</p>
+    <table>
+      <tr><th>Tipo</th><th>Tamanho</th><th>O que guarda</th></tr>
+      <tr><td><code>byte</code></td><td>8 bits</td><td>inteiro pequeno (-128 a 127)</td></tr>
+      <tr><td><code>short</code></td><td>16 bits</td><td>inteiro (-32768 a 32767)</td></tr>
+      <tr><td><code>int</code></td><td>32 bits</td><td>inteiro (cerca de ±2,1 bilhões); o padrão para inteiros</td></tr>
+      <tr><td><code>long</code></td><td>64 bits</td><td>inteiro grande (literal com <code>L</code>: <code>3000000000L</code>)</td></tr>
+      <tr><td><code>float</code></td><td>32 bits</td><td>decimal (literal com <code>f</code>: <code>3.5f</code>)</td></tr>
+      <tr><td><code>double</code></td><td>64 bits</td><td>decimal; o padrão para decimais (<code>3.5</code>)</td></tr>
+      <tr><td><code>char</code></td><td>16 bits</td><td>um caractere Unicode, entre aspas simples (<code>'A'</code>)</td></tr>
+      <tr><td><code>boolean</code></td><td>-</td><td><code>true</code> ou <code>false</code></td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>float f = 3.5;</code> não compila: <code>3.5</code> é <code>double</code>, e colocar um double (64 bits) num float (32 bits) perde informação. Escreva <code>3.5f</code>. Do mesmo modo, <code>String</code> começa com S maiúsculo porque é classe; <code>int</code> é primitivo.</p></div>
+
+    <h3>Conversão implícita e explícita (cast)</h3>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Despejar água de um copo pequeno num balde grande sempre funciona (conversão implícita). Despejar o balde num copo pequeno pode transbordar: você precisa avisar que aceita o risco, e isso é o <b>cast</b>.</p></div>
+<pre><code>int i = 10;
+long l = i;              // implícita: menor -> maior, automática
+double d = 3.99;
+int j = (int) d;         // explícita (cast): maior -> menor, você assume o risco
+int k = (int) -3.99;     // cast TRUNCA, não arredonda
+int m = 'A' + 1;         // char é promovido a int na conta</code></pre>
+    <details class="reveal"><summary>Preveja os valores antes de abrir</summary><pre><code class="plain">l = 10
+j = 3
+k = -3
+m = 66</code></pre><p>O cast corta a parte decimal (3.99 vira 3 e -3.99 vira -3), nunca arredonda. O caractere <code>'A'</code> vale 65 na tabela Unicode, então <code>'A' + 1</code> é 66.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Menor para maior: implícita, automática. Maior para menor: <b>só com cast</b>, e pode haver perda (truncamento). Os slides exemplificam com <code>raizQuadrada((int) valorDouble);</code>.</p></div>
+
+    <h3>Promoção de tipos</h3>
+    <p>Em uma expressão com tipos diferentes, cada valor é <b>promovido ao tipo mais abrangente</b> antes da conta. Também vale para argumentos de método: <code>Math.sqrt</code> espera <code>double</code>, mas aceita <code>int</code>, porque a conversão para double é automática e sem perda. O caminho inverso (do tipo mais "alto" para o mais "baixo") <b>não é automático</b>.</p>
+<pre><code>double a = 7 / 2;        // int / int = int (3), e só depois vira 3.0
+double b = 7 / 2.0;      // int / double: o 7 é promovido a double -> 3.5
+double c = Math.sqrt(16); // 16 (int) promovido a 16.0 -> 4.0
+int  e = 5 / 2;          // 2 (divisão inteira)
+int  r = 5 % 2;          // 1 (resto)</code></pre>
+    <details class="reveal"><summary>Preveja <code>a</code>, <code>b</code> e <code>c</code> antes de abrir</summary><pre><code class="plain">a = 3.0
+b = 3.5
+c = 4.0</code></pre><p>Em <code>7 / 2</code> os dois operandos são int, então a divisão é inteira e dá 3. A conversão para double só acontece depois, ao guardar em <code>a</code>. Em <code>7 / 2.0</code> um dos lados já é double, então o outro é promovido antes da divisão.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>int x = 3.7;</code> e <code>int y = 5L;</code> não compilam (double e long para int exigem cast). Já <code>long z = 5;</code> e <code>double w = 5;</code> compilam. Em expressões, <code>byte</code>, <code>short</code> e <code>char</code> viram <code>int</code>: por isso <code>byte b = 1; b = b + 1;</code> dá erro (resultado é int), mas <code>b += 1;</code> funciona.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">faça <code>double media = (5 + 8) / 2;</code> resultar em 6.5.</span></summary><pre><code>double media = (5 + 8) / 2.0;   // um operando double força a divisão decimal
+// ou: double media = (double) (5 + 8) / 2;</code></pre></details>
+
+    <!-- ===================== OPERADORES ===================== -->
+    <h2 id="operadores">Operadores</h2>
+    <p>As tabelas de operadores dos slides são imagens; as categorias são:</p>
+    <table>
+      <tr><th>Categoria</th><th>Operadores</th><th>Exemplo</th></tr>
+      <tr><td>Aritméticos</td><td><code>+ - * / %</code></td><td><code>a % b</code> (resto)</td></tr>
+      <tr><td>Relacionais</td><td><code>== != &lt; &gt; &lt;= &gt;=</code></td><td><code>idade &gt;= 18</code></td></tr>
+      <tr><td>Lógicos</td><td><code>&amp;&amp; || !</code></td><td><code>a &gt; 0 &amp;&amp; a &lt; 10</code></td></tr>
+      <tr><td>Atribuição</td><td><code>= += -= *= /= %=</code></td><td><code>x += 3</code> (x = x + 3)</td></tr>
+      <tr><td>Incremento/decremento</td><td><code>++ --</code></td><td><code>i++</code>, <code>--i</code></td></tr>
+      <tr><td>Bitwise (bit a bit)</td><td><code>&amp; | ^ ~ &lt;&lt; &gt;&gt;</code></td><td><code>x &amp; 1</code></td></tr>
+      <tr><td>Ternário</td><td><code>condição ? valor1 : valor2</code></td><td><code>maior = a &gt; b ? a : b</code></td></tr>
+    </table>
+    <p>Os slides listam as semelhanças com C/C++: comentários, relacionais, atribuições simplificadas, <code>++</code>/<code>--</code>, lógicos, <code>if</code>, <code>if-else</code>, ternário <code>?:</code>, aninhamentos, <code>switch-case</code>, <code>while</code>, <code>do-while</code> e <code>for</code>. Se você sabe C, a sintaxe é a mesma.</p>
+<pre><code>int a = 5;
+int b = a++ + ++a;      // a++ vale 5 (e a passa a 6); ++a vira 7 e vale 7
+int maior = (a &gt; b) ? a : b;
+int resto = -7 % 3;     // o sinal do resto acompanha o dividendo</code></pre>
+    <details class="reveal"><summary>Preveja <code>a</code>, <code>b</code>, <code>maior</code> e <code>resto</code> antes de abrir</summary><pre><code class="plain">a = 7
+b = 12
+maior = 12
+resto = -1</code></pre><p><code>a++</code> entrega o valor <i>antes</i> de incrementar (5); <code>++a</code> incrementa <i>antes</i> de entregar (7). Soma: 5 + 7 = 12, e <code>a</code> termina em 7. Como 7 &lt; 12, o ternário escolhe <code>b</code>. E -7 % 3 dá -1 em Java.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Multiplicação, divisão e resto vêm antes de soma e subtração; parênteses mandam em tudo. Operadores lógicos <code>&amp;&amp;</code> e <code>||</code> são "de curto-circuito": se o resultado já está decidido pelo lado esquerdo, o direito nem é avaliado. Os slides usam também o <code>&amp;</code> simples em condições (<code>hora &gt; 0 &amp; hora &lt; 24</code>), que avalia os dois lados sempre.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>x != 0 &amp;&amp; 10 / x &gt; 1</code> nunca divide por zero?</span></summary><p>Se <code>x</code> for 0, o lado esquerdo é falso e o <code>&amp;&amp;</code> já sabe que o resultado é falso: não avalia o lado direito, então a divisão por zero não acontece. Com <code>&amp;</code> simples os dois lados seriam avaliados.</p></details>
+
+    <!-- ===================== CONTROLE ===================== -->
+    <h2 id="controle">Controle de fluxo</h2>
+    <h3><code>if</code>, <code>else if</code>, <code>else</code></h3>
+<pre><code>int nota = 7;
+if (nota &gt;= 7) {
+    System.out.println("Aprovado");
+} else if (nota &gt;= 5) {
+    System.out.println("Recuperação");
+} else {
+    System.out.println("Reprovado");
+}</code></pre>
+
+    <h3><code>switch</code></h3>
+    <p>Compara uma variável com vários casos. Use <code>break</code> para não "cair" nos casos seguintes. O <code>default</code> é opcional e roda se nenhum caso casar.</p>
+<pre><code>int n = 2;
+switch (n) {
+    case 1: System.out.println("um");
+    case 2: System.out.println("dois");      // entra aqui
+    case 3: System.out.println("três");      // sem break: continua caindo
+            break;                           // para aqui
+    default: System.out.println("outro");
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">dois
+três</code></pre><p>O <code>n</code> vale 2, então o Java entra em <code>case 2</code>. Como não há <code>break</code> nele, a execução continua no <code>case 3</code> (efeito "fall-through"), onde o <code>break</code> finalmente interrompe. O <code>default</code> não roda.</p></details>
+    <p>Em Java moderno existe a <b>switch expression</b>, que não precisa de <code>break</code> e devolve valor (os slides citam <code>case A, B -&gt; valor;</code> e <code>yield</code>):</p>
+<pre><code>String tipo = switch (dia) {
+    case 1, 7 -&gt; "fim de semana";
+    default   -&gt; "dia útil";
+};</code></pre>
+
+    <h3>Laços</h3>
+    <table>
+      <tr><th>Laço</th><th>Quando usar</th><th>Detalhe</th></tr>
+      <tr><td><code>while</code></td><td>repetir enquanto uma condição for verdadeira</td><td>testa <b>antes</b>; pode executar 0 vezes</td></tr>
+      <tr><td><code>do-while</code></td><td>idem, mas precisa rodar ao menos uma vez</td><td>testa <b>depois</b>; executa <b>pelo menos uma vez</b></td></tr>
+      <tr><td><code>for</code></td><td>número de repetições conhecido</td><td>inicialização; condição; atualização</td></tr>
+      <tr><td>for-each (<code>for aprimorado</code>)</td><td>percorrer todo um vetor ou coleção</td><td>sem índice, sem erro de limite</td></tr>
+    </table>
+<pre><code>int i = 10;
+do {
+    System.out.println("i=" + i);   // roda uma vez antes de testar
+    i++;
+} while (i &lt; 5);                    // 11 &lt; 5 é falso: para
+
+while (i &lt; 5) {                     // mesma condição, testando antes
+    System.out.println("nunca");    // não executa nenhuma vez
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">i=10</code></pre><p>O <code>do-while</code> executa o corpo uma vez e só depois testa a condição. O <code>while</code> testa primeiro: como 11 não é menor que 5, não entra.</p></details>
+
+    <h3><code>break</code> e <code>continue</code></h3>
+    <p><code>break</code> encerra o laço inteiro; <code>continue</code> pula só o restante da volta atual e vai para a próxima iteração.</p>
+<pre><code>for (int k = 1; k &lt;= 6; k++) {
+    if (k == 2) continue;      // pula o 2 e volta ao for
+    if (k == 5) break;         // ao chegar no 5, sai do laço
+    System.out.print(k + " ");
+}</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">1 3 4 </code></pre><p>k=1 imprime; k=2 é pulado pelo <code>continue</code>; k=3 e k=4 imprimem; k=5 aciona o <code>break</code> e o laço acaba (o 6 nunca é visto).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Esquecer o <code>break</code> no <code>switch</code> não é erro de compilação: o programa roda e imprime coisas a mais. E <code>do-while</code> termina com <code>;</code> depois do <code>while (...)</code>.</p></div>
+
+    <!-- ===================== VETORES ===================== -->
+    <h2 id="vetores">Vetores (arrays) e matrizes</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um vetor é um prédio de apartamentos do mesmo tipo, numerados a partir do <b>térreo (0)</b>. Um prédio de 12 andares tem os números 0 a 11. Pedir o andar 12 é pedir um andar que não existe.</p></div>
+<pre><code>int c[];                    // declara a variável (ainda não existe vetor)
+c = new int[12];            // cria o vetor de 12 posições e associa à variável
+int TAMANHO = 12;
+int d[] = new int[TAMANHO]; // declaração e criação juntas
+int vet[] = {1, 2, 5, 10, 15, 20, 32};   // criação com valores iniciais
+
+for (int i = 0; i &lt; vet.length; i++)    // length: atributo, SEM parênteses
+    System.out.printf("%d ", vet[i]);
+
+for (int x : vet)                       // for aprimorado: x recebe cada elemento
+    System.out.printf("%d\n", x);</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><ul>
+      <li>O primeiro índice é <b>0</b>; o último é <code>length - 1</code>.</li>
+      <li><code>vet.length</code> é <b>atributo</b> (sem parênteses). Já <code>String</code> usa <code>s.length()</code>, <b>método</b>.</li>
+      <li>Índice negativo ou maior ou igual ao tamanho: erro em <b>tempo de execução</b> (<code>ArrayIndexOutOfBoundsException</code>). Um slide cita <code>IndexOutOfBoundsException</code>, que é a superclasse dela.</li>
+      <li>Valores iniciais de um vetor novo: <code>0</code> (int), <code>0.0</code> (double), <code>false</code> (boolean), <code>null</code> (objetos).</li>
+    </ul></div>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <code>int[] v = new int[3]; System.out.println(v[0] + " " + v.length); v[3] = 9;</code></summary><p>Imprime <code>0 3</code> (valor inicial 0, tamanho 3). A linha seguinte compila, mas lança <code>ArrayIndexOutOfBoundsException</code> ao executar: os índices válidos são 0, 1 e 2.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o for aprimorado evita o erro de limite?</span></summary><p>Porque quem controla a contagem é o próprio laço, a partir do conteúdo do vetor. Você não escreve índice, então não há como passar do fim. Limitação: o <code>x</code> é uma cópia do elemento; mudar <code>x</code> dentro do laço não altera o vetor.</p></details>
+
+    <h3>Matrizes (vetor de vetores)</h3>
+    <p>Uma matriz em Java é um vetor cujos elementos são outros vetores. Por isso as linhas podem ter <b>tamanhos diferentes</b>.</p>
+<pre><code>int a[][] = { {1, 2}, {3, 4, 5} };    // linhas de tamanhos diferentes
+int b[][] = new int[3][4];            // 3 linhas, 4 colunas, tudo 0
+int c[][] = new int[2][];             // cria só as 2 linhas (cada uma ainda null)
+c[0] = new int[5];                    // agora a linha 0 tem 5 colunas
+c[1] = new int[3];                    // e a linha 1 tem 3
+
+int[][] tabuleiro = new int[8][8];</code></pre>
+    <details class="reveal"><summary>Preveja antes de abrir: com <code>a</code> acima, quanto valem <code>a.length</code>, <code>a[1].length</code>, <code>a[0][1]</code> e <code>a[1][2]</code>?</summary><pre><code class="plain">2   3   2   5</code></pre><p><code>a.length</code> conta linhas (2). <code>a[1]</code> é a segunda linha, <code>{3,4,5}</code>, com 3 elementos. <code>a[0][1]</code> é o segundo da primeira linha (2) e <code>a[1][2]</code> é o terceiro da segunda (5).</p></details>
+    <p>Exemplo do slide, matriz triangular criada dinamicamente:</p>
+<pre><code>int[][] dinamico = new int[10][];
+for (int i = 0; i &lt; dinamico.length; i++)
+    dinamico[i] = new int[i + 1];      // linha i ganha i+1 colunas</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>length</code> sem parênteses para vetor, com parênteses para String: <code>v.length</code> e <code>s.length()</code>. Trocar os dois é erro de compilação. E lembre: o vetor nasce com tamanho fixo; não cresce (para isso existe <code>ArrayList</code>, em outro módulo).</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">some todos os elementos de <code>vet</code> usando for-each.</span></summary><pre><code>int soma = 0;
+for (int x : vet) {
+    soma += x;          // acumula cada elemento
+}
+System.out.println(soma);   // 1+2+5+10+15+20+32 = 85</code></pre></details>
+
+    <!-- ===================== STRINGS ===================== -->
+    <h2 id="strings">Strings</h2>
+    <p><code>String</code> (com <b>S maiúsculo</b>) é uma <b>classe</b> do package <code>java.lang</code>, então não precisa de import. Os slides contam 83 métodos (Java SE 19), mais de 15 construtores e o operador <code>+</code> sobrecarregado para concatenar.</p>
+<pre><code>String s1 = "Java";                 // literal
+String s2 = new String("Java");     // com new (cria outro objeto)</code></pre>
+    <h3>Métodos mais usados</h3>
+<pre><code>String s = "Java";
+s.length();            // 4
+s.charAt(0);           // 'J'  (índice começa em 0)
+s.toUpperCase();       // "JAVA"
+s.toLowerCase();       // "java"
+s.substring(1, 3);     // "av": do índice 1 até ANTES do 3
+s.concat("!");         // "Java!"
+s + "!";               // "Java!" (operador +)
+"a,b,c".split(",");    // vetor {"a", "b", "c"}</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>No <code>substring(inicio, fim)</code> o fim é <b>exclusivo</b>. E String é <b>imutável</b>: <code>s.toUpperCase();</code> sozinho não muda <code>s</code>, devolve outra String. Para guardar: <code>s = s.toUpperCase();</code>.</p></div>
+
+    <h3>Comparação: <code>equals</code> x <code>==</code></h3>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Duas folhas de papel com o mesmo texto escrito são "iguais no conteúdo" (<code>equals</code>), mas continuam sendo duas folhas diferentes. O <code>==</code> pergunta: "é exatamente a mesma folha?" (mesma referência).</p></div>
+<pre><code>String a = new String("oi");
+String b = new String("oi");
+System.out.println(a == b);              // compara as referências
+System.out.println(a.equals(b));         // compara o conteúdo
+System.out.println("OI".equalsIgnoreCase(a));  // ignora maiúsculas/minúsculas</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">false
+true
+true</code></pre><p><code>new String(...)</code> criou dois objetos distintos: referências diferentes, <code>==</code> dá <code>false</code>. O conteúdo é o mesmo, então <code>equals</code> dá <code>true</code>. E <code>equalsIgnoreCase</code> trata "OI" e "oi" como iguais.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Para comparar texto, use <code>equals</code> ou <code>equalsIgnoreCase</code>. <code>==</code> compara a <b>referência</b>. Com literais iguais (<code>"oi" == "oi"</code>) o resultado costuma ser <code>true</code> porque o Java reaproveita o mesmo objeto, mas confiar nisso é um bug esperando para acontecer.</p></div>
+
+    <h3>Formatação</h3>
+<pre><code>String hora = String.format("%02d:%02d:%02d", 7, 5, 9);   // %02d = 2 dígitos, completa com zero
+System.out.println(hora);</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">07:05:09</code></pre><p><code>String.format</code> usa os mesmos marcadores do <code>printf</code>, mas em vez de imprimir devolve a String pronta. É assim que a classe <code>Hora</code> dos slides monta o horário.</p></details>
+
+    <!-- ===================== ENTRADA ===================== -->
+    <h2 id="entrada">Entrada de dados</h2>
+    <h3><code>Scanner</code></h3>
+    <p>Vive em <code>java.util</code>. Você cria um objeto indicando a origem dos dados; <code>System.in</code> é a entrada padrão (teclado).</p>
+<pre><code>import java.util.Scanner;                         // 1) importar
+
+public class Soma {
+    public static void main(String[] args) {
+        Scanner entrada = new Scanner(System.in); // 2) criar, apontando para o teclado
+        System.out.print("Primeiro inteiro: ");
+        int numero1 = entrada.nextInt();          // 3) ler um int
+        System.out.print("Segundo inteiro: ");
+        int numero2 = entrada.nextInt();
+        System.out.printf("Soma: %d\n", numero1 + numero2);
+    }
+}</code></pre>
+    <table>
+      <tr><th>Método</th><th>Lê</th></tr>
+      <tr><td><code>next()</code></td><td>uma palavra (token), até o espaço</td></tr>
+      <tr><td><code>nextByte()</code>, <code>nextInt()</code>, <code>nextDouble()</code>, <code>nextFloat()</code></td><td>o valor do tipo correspondente</td></tr>
+      <tr><td><code>nextLine()</code></td><td>a <b>linha inteira, com espaços</b> (usado, por exemplo, para o nome do curso)</td></tr>
+      <tr><td><code>hasNext()</code>, <code>hasNextInt()</code></td><td>não leem: dizem se há algo a ler (evitam exceções)</td></tr>
+    </table>
+    <p>Exemplo do slide: um <code>Scanner</code> sobre a String <code>"Hello World! \n 23"</code>.</p>
+<pre><code>Scanner sc = new Scanner("Hello World! \n 23");
+System.out.println(sc.hasNext());      // há algo a ler?
+System.out.println(sc.nextLine());     // lê a primeira linha inteira
+System.out.println(sc.hasNextInt());   // o que sobrou começa com um inteiro?</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">true
+Hello World!
+true</code></pre><p>Há texto, então <code>hasNext()</code> é true. <code>nextLine()</code> consome tudo até a quebra de linha, incluindo o espaço no meio. Sobra <code>" 23"</code>, que começa com inteiro: <code>hasNextInt()</code> é true.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova (dica extra, não está nos slides)</span><p>Depois de <code>nextInt()</code>, a quebra de linha que você digitou (Enter) continua no buffer. Um <code>nextLine()</code> logo em seguida lê essa sobra e devolve texto vazio. Solução: dar um <code>nextLine()</code> "descartando" antes de ler o texto de verdade.</p></div>
+
+    <h3><code>JOptionPane</code></h3>
+    <p>Pacote <code>javax.swing</code>: caixas de diálogo, interface mais amigável que o terminal.</p>
+<pre><code>import javax.swing.JOptionPane;
+
+public class SomaGrafica {
+    public static void main(String[] args) {
+        String s1 = JOptionPane.showInputDialog("Enter first integer");   // SEMPRE devolve String
+        String s2 = JOptionPane.showInputDialog("Enter second integer");
+        int n1 = Integer.parseInt(s1);          // converte String -> int
+        int n2 = Integer.parseInt(s2);
+        int sum = n1 + n2;
+        JOptionPane.showMessageDialog(null, "The sum is " + sum, "Results", JOptionPane.PLAIN_MESSAGE);
+        System.exit(0);                         // necessário em aplicações gráficas para terminar
+    }
+}</code></pre>
+    <ul>
+      <li><code>showMessageDialog(null, "texto")</code> mostra uma mensagem; <code>null</code> centraliza a janela na tela.</li>
+      <li><code>showInputDialog("pergunta")</code> pede um texto e <b>sempre devolve String</b>. Para número, use <code>Integer.parseInt(...)</code>.</li>
+      <li>Constantes como <code>JOptionPane.PLAIN_MESSAGE</code> definem o tipo da caixa (a tabela completa é imagem nos slides).</li>
+      <li><code>System.exit(0)</code> encerra o programa, porque a janela gráfica mantém a JVM viva.</li>
+    </ul>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>"The sum is " + sum</code> funciona se <code>sum</code> é int?</span></summary><p>O <code>+</code> com uma String de um dos lados concatena e converte o outro lado em texto automaticamente.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>int n = JOptionPane.showInputDialog("...");</code> não compila: o método devolve <code>String</code>. E <code>"2" + "3"</code> dá <code>"23"</code>, não 5: se esquecer o <code>parseInt</code> e somar as Strings, o resultado é concatenação.</p></div>
+
+    <h3><code>BufferedReader</code> e arquivos</h3>
+    <p>Alternativa ao <code>Scanner</code>: leitura com buffer, mais eficiente. Pertence a <code>java.io</code>.</p>
+<pre><code>import java.io.*;
+
+BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+String linha = br.readLine();     // lê uma linha de texto (pode lançar IOException)
+int n = Integer.parseInt(linha);  // texto -> int</code></pre>
+    <p>O <code>readLine()</code> exige tratar <code>IOException</code> (assunto do módulo de exceções). Para arquivos, os slides citam <code>File</code> (representa o arquivo), <code>FileReader</code>/<code>FileWriter</code> (caracteres) e <code>BufferedReader</code>/<code>BufferedWriter</code> (eficientes).</p>
+    <table>
+      <tr><th>Quero ler...</th><th>Use</th></tr>
+      <tr><td>do teclado, simples</td><td><code>Scanner</code></td></tr>
+      <tr><td>com janelinha</td><td><code>JOptionPane.showInputDialog</code></td></tr>
+      <tr><td>do teclado ou arquivo, com eficiência</td><td><code>BufferedReader</code></td></tr>
+    </table>
+
+    <!-- ===================== EXERCÍCIOS ===================== -->
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1. Adição com Scanner</h3>
+    <p>Leia dois inteiros do teclado e imprima a soma.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>import java.util.Scanner;
+
+public class Adicao {
+    public static void main(String[] args) {
+        Scanner entrada = new Scanner(System.in);
+        System.out.print("Digite o primeiro inteiro: ");
+        int numero1 = entrada.nextInt();
+        System.out.print("Digite o segundo inteiro: ");
+        int numero2 = entrada.nextInt();
+        int soma = numero1 + numero2;
+        System.out.printf("A soma é %d\n", soma);
+    }
+}</code></pre></details>
+    <h3>2. Adição com JOptionPane</h3>
+    <p>Mesmo problema, usando caixas de diálogo. Lembre do <code>parseInt</code> e do <code>System.exit(0)</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>import javax.swing.JOptionPane;
+
+public class AdicaoGrafica {
+    public static void main(String[] args) {
+        String primeiro = JOptionPane.showInputDialog("Digite o primeiro inteiro");
+        String segundo = JOptionPane.showInputDialog("Digite o segundo inteiro");
+        int soma = Integer.parseInt(primeiro) + Integer.parseInt(segundo);
+        JOptionPane.showMessageDialog(null, "A soma é " + soma, "Resultado", JOptionPane.PLAIN_MESSAGE);
+        System.exit(0);
+    }
+}</code></pre></details>
+    <h3>3. Imprimir um vetor com <code>for</code> e com for-each</h3>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>int[] vet = {1, 2, 5, 10, 15, 20, 32};
+
+for (int i = 0; i &lt; vet.length; i++) {   // com índice
+    System.out.printf("%d ", vet[i]);
+}
+System.out.println();
+for (int valor : vet) {                   // sem índice
+    System.out.printf("%d ", valor);
+}</code></pre></details>
+    <h3>4. Matriz triangular dinâmica</h3>
+    <p>Crie uma matriz em que a linha <code>i</code> tenha <code>i + 1</code> colunas, preencha cada linha com 1, 2, 3... e imprima.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>int[][] t = new int[4][];                  // 4 linhas, colunas ainda indefinidas
+for (int i = 0; i &lt; t.length; i++) {
+    t[i] = new int[i + 1];                 // linha i com i+1 colunas
+    for (int j = 0; j &lt; t[i].length; j++) {
+        t[i][j] = j + 1;
+        System.out.print(t[i][j] + " ");
+    }
+    System.out.println();                  // pula linha ao fim de cada linha da matriz
+}</code></pre><p>Saída:</p><pre><code class="plain">1
+1 2
+1 2 3
+1 2 3 4 </code></pre></details>
+
+    <!-- ===================== RESUMO ===================== -->
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li>Java: Projeto Green (1991, Sun, James Gosling). Nomes: GreenTalk, Oak, Java. Anúncio em 23/05/1995; JDK 1.0 em janeiro de 1996. Java 5: generics, annotations, autoboxing. Java 8: lambdas e streams.</li>
+      <li>Pipeline: <code>.java</code> → <code>javac</code> → <code>.class</code> (bytecode) → <code>java</code> (JVM). JAR empacota. WORA: o que muda por sistema é só a JVM.</li>
+      <li>Diferenças de C/C++: GC automático, sem ponteiros, bytecode, especificadores de acesso membro a membro.</li>
+      <li><code>public static void main(String[] args)</code>: invariável. <code>static</code>: roda sem objeto. Classe <code>public</code> = nome do arquivo; só uma public por arquivo. Java é case-sensitive.</li>
+      <li>Nomes: Classe em CamelCase, método/variável em camelCase, CONSTANTE_MAIUSCULA.</li>
+      <li><code>println</code> quebra linha, <code>print</code> não. Escapes: <code>\n \t \r \\ \"</code>. <code>printf</code>: <code>%d %f %s %x</code>. <code>"a" + y + 2</code> concatena (52), <code>(y + 2)</code> soma (7).</li>
+      <li><code>package</code> na primeira linha; <code>import</code> para outro package; <code>java.lang</code> é automático; mesmo package não precisa de import.</li>
+      <li>Primitivos: byte, short, int, long, float, double, char, boolean. Implícita: menor para maior. Cast: maior para menor, trunca. <code>7/2</code> é 3; <code>7/2.0</code> é 3.5.</li>
+      <li><code>switch</code> sem <code>break</code> cai nos próximos casos. <code>do-while</code> roda ao menos uma vez. <code>break</code> sai do laço; <code>continue</code> vai para a próxima volta.</li>
+      <li>Vetor: índice de 0 a <code>length - 1</code>; <code>v.length</code> sem parênteses; fora do limite lança <code>ArrayIndexOutOfBoundsException</code>; matriz pode ter linhas de tamanhos diferentes.</li>
+      <li>String: <code>s.length()</code>, <code>charAt</code>, <code>substring(ini, fim)</code> (fim exclusivo), <code>equals</code> compara conteúdo, <code>==</code> compara referência.</li>
+      <li>Entrada: <code>Scanner(System.in)</code> com <code>nextInt</code>, <code>nextDouble</code>, <code>nextLine</code> (linha com espaços), <code>hasNextInt</code>. <code>JOptionPane.showInputDialog</code> devolve String (use <code>parseInt</code>) e exige <code>System.exit(0)</code>. <code>BufferedReader</code> é a opção eficiente.</li>
+    </ul></div>
+
+    <!-- ===================== QUIZ ===================== -->
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="fundamentos"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/fundamentos.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

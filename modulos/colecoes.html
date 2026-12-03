@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coleções · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="colecoes" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 7</div>
+    <h1>Coleções</h1>
+    <p class="lead">Quase todo programa real guarda "muitas coisas" (contas, alunos, produtos). O Collections Framework entrega as estruturas prontas para isso, e a prova adora perguntar qual escolher e o que cada método faz.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Desenhar a hierarquia <code>Collection</code>, <code>List</code>, <code>Set</code>, <code>Queue</code> e <code>Map</code> e dizer quem implementa o quê.</li>
+      <li>Diferenciar <code>Collection</code> de <code>Collections</code> e <code>Arrays</code> de <code>Collections</code>.</li>
+      <li>Usar os métodos de <code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>, <code>Stack</code>, <code>Queue</code> e <code>PriorityQueue</code>.</li>
+      <li>Percorrer com <code>Iterator</code> e <code>ListIterator</code> sem cair em <code>ConcurrentModificationException</code>.</li>
+      <li>Comparar <code>Arrays.asList</code>, <code>List.of</code> e <code>toArray</code>.</li>
+      <li>Prever a ordem de saída de <code>HashSet</code>, <code>LinkedHashSet</code> e <code>TreeSet</code>.</li>
+      <li>Usar <code>Map</code>, <code>Map.Entry</code>, <code>entrySet</code>, <code>keySet</code> e <code>values</code>.</li>
+      <li>Ordenar com <code>Comparable</code> e <code>Comparator</code> (<code>comparing</code>, <code>thenComparing</code>).</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. Uma lista de 3 elementos. Você cria um <code>Iterator</code> e, depois, chama <code>lista.add(...)</code>. O que acontece quando você usa o iterador?</span></summary><p>Lança <code>ConcurrentModificationException</code>. O iterador "enxerga" a lista como ela estava quando foi criado; se a lista muda por fora, ele fica inválido. Você vai ver o porquê na seção de <code>Iterator</code>.</p></details>
+    <details class="reveal"><summary><span class="q">2. Numa fila vazia, <code>remove()</code> e <code>poll()</code> fazem a mesma coisa?</span></summary><p>Não. <code>remove()</code> lança <code>NoSuchElementException</code>; <code>poll()</code> devolve <code>null</code>. Em fila com elementos os dois são iguais.</p></details>
+
+    <h2 id="hierarquia">O que é uma coleção e a hierarquia</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um vetor é uma gaveta de tamanho fixo. Uma coleção é um conjunto de recipientes inteligentes: uma fila de banco (<code>Queue</code>), uma lista de chamada (<code>List</code>), um álbum de figurinhas sem repetidas (<code>Set</code>), uma agenda de nome e telefone (<code>Map</code>). Cada um tem as regras do seu uso, e todos crescem sozinhos.</p></div>
+    <p>Definição do professor: <b>uma coleção é um objeto que mantém referências a outros objetos</b>. Por isso ela só guarda objetos, nunca primitivos de verdade: ao fazer <code>lista.add(5)</code> o Java faz <i>autoboxing</i> e guarda um <code>Integer</code>.</p>
+    <p>Tudo fica no pacote <code>java.util</code>. As <b>interfaces</b> declaram as operações; as <b>classes</b> são as implementações prontas. A interface-raiz é <code>Collection</code>: ela tem as operações sobre a coleção inteira (<i>bulk operations</i>: adicionar vários, esvaziar, comparar) e as que devolvem iteradores. Ela é muito usada como tipo de parâmetro para permitir <b>processamento polimórfico</b>: um método que recebe <code>Collection&lt;String&gt;</code> aceita lista, conjunto ou fila.</p>
+<pre><code class="plain">Collection
+ |-- List       ArrayList, LinkedList, Vector (Stack estende Vector)
+ |-- Set        HashSet, LinkedHashSet
+ |    `-- SortedSet     TreeSet
+ `-- Queue      LinkedList, PriorityQueue, ArrayBlockingQueue
+      `-- Deque        ArrayDeque, LinkedList
+
+Map  (hierarquia separada: NÃO estende Collection)
+ |-- HashMap, LinkedHashMap, Hashtable
+ `-- SortedMap          TreeMap</code></pre>
+    <table>
+      <tr><th>Interface</th><th>Ideia</th><th>Implementações</th></tr>
+      <tr><td><code>List</code></td><td>sequência com posições, aceita repetidos</td><td><code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code></td></tr>
+      <tr><td><code>Set</code></td><td>conjunto, sem repetidos</td><td><code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code></td></tr>
+      <tr><td><code>Queue</code></td><td>fila (sai primeiro quem está no início)</td><td><code>LinkedList</code>, <code>PriorityQueue</code>, <code>ArrayBlockingQueue</code></td></tr>
+      <tr><td><code>Deque</code></td><td>fila de duas pontas</td><td><code>ArrayDeque</code>, <code>LinkedList</code></td></tr>
+      <tr><td><code>Map</code></td><td>pares chave e valor, chave única</td><td><code>HashMap</code>, <code>LinkedHashMap</code>, <code>TreeMap</code>, <code>Hashtable</code></td></tr>
+      <tr><td><code>SortedSet</code> / <code>SortedMap</code></td><td>mantêm tudo ordenado</td><td><code>TreeSet</code> / <code>TreeMap</code></td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>Map</code> não faz parte de <code>Collection</code>?</span></summary><p>Porque uma <code>Collection</code> guarda <i>elementos soltos</i> (<code>add(e)</code>), enquanto o <code>Map</code> guarda <i>pares</i> (<code>put(chave, valor)</code>). As operações são diferentes, então o <code>Map</code> tem hierarquia própria. Para percorrer um mapa você "converte" em coleções com <code>keySet()</code>, <code>values()</code> e <code>entrySet()</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Os slides dizem que <code>Collection</code> é a raiz das coleções. Tecnicamente ela estende <code>Iterable</code> (por isso funciona com for-each), mas a prova quer a ideia dos slides: <code>Collection</code> é a interface-raiz, e <code>Map</code> fica de fora.</p></div>
+
+    <h2 id="collection-x-collections">Collection x Collections x Arrays</h2>
+    <table>
+      <tr><th>Nome</th><th>O que é</th><th>Serve para</th></tr>
+      <tr><td><code>Collection</code></td><td>interface (raiz da hierarquia)</td><td>tipo comum de listas, conjuntos e filas</td></tr>
+      <tr><td><code>Collections</code> (com s)</td><td>classe utilitária com métodos <code>static</code></td><td>manipular <b>coleções</b>: <code>sort, reverse, shuffle, binarySearch, min, max, copy</code></td></tr>
+      <tr><td><code>Arrays</code></td><td>classe utilitária com métodos <code>static</code></td><td>manipular <b>vetores</b>: <code>sort, binarySearch, equals, fill, toString</code></td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>Vetor (<code>int[]</code>, <code>String[]</code>) usa <code>Arrays</code>. Lista, conjunto ou fila usa <code>Collections</code>. <code>Collection</code> sem "s" é a interface, não tem métodos <code>static</code> para ordenar.</p></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>Collections.sort(vetor)</code> não compila: <code>Collections</code> só entende coleções. Para vetor, <code>Arrays.sort(vetor)</code>.</p></div>
+
+    <h2 id="arrays">A classe Arrays (para vetores)</h2>
+    <p>Todos os métodos são <code>static</code>, então você chama pela classe, sem <code>new</code>.</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>Arrays.sort(v)</code></td><td>ordena em ordem crescente</td></tr>
+      <tr><td><code>Arrays.binarySearch(v, x)</code></td><td>busca binária (o vetor precisa estar ordenado); devolve a posição, ou valor negativo se não achou</td></tr>
+      <tr><td><code>Arrays.equals(a, b)</code></td><td>compara o <b>conteúdo</b> de dois vetores</td></tr>
+      <tr><td><code>Arrays.fill(v, x)</code></td><td>preenche tudo com <code>x</code></td></tr>
+      <tr><td><code>Arrays.toString(v)</code></td><td>texto legível <code>[1, 2, 3]</code></td></tr>
+      <tr><td><code>System.arraycopy(src, iSrc, dest, iDest, n)</code></td><td>copia <code>n</code> elementos (é da classe <code>System</code>, não de <code>Arrays</code>)</td></tr>
+    </table>
+<pre><code>int[] a = {5, 2, 9, 1};
+Arrays.sort(a);                               // a vira [1, 2, 5, 9]
+System.out.println(Arrays.toString(a));       // [1, 2, 5, 9]
+
+int achou  = Arrays.binarySearch(a, 5);       // 2 (está na posição 2)
+int perdeu = Arrays.binarySearch(a, 7);       // -4 (não existe; negativo)
+
+int[] b = new int[a.length];
+System.arraycopy(a, 0, b, 0, a.length);       // copia a inteiro para b
+System.out.println(a == b);                   // false (referências diferentes)
+System.out.println(Arrays.equals(a, b));      // true  (mesmo conteúdo)
+
+int[] c = new int[3];
+Arrays.fill(c, 7);                            // [7, 7, 7]
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">as 3 últimas linhas: <code>a == b</code>, <code>Arrays.equals(a, b)</code> e <code>achou &gt;= 0</code></span></summary><pre><code class="plain">false
+true
+true</code></pre><p><code>==</code> compara se são o <b>mesmo vetor na memória</b> (não são, <code>b</code> é uma cópia). <code>Arrays.equals</code> compara elemento por elemento. E <code>achou</code> vale 2, que é maior ou igual a zero.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o slide testa <code>location &gt;= 0</code> após o <code>binarySearch</code>?</span></summary><p>Quando não encontra, o método devolve <code>-(ponto de inserção) - 1</code>, sempre negativo. No exemplo, 7 entraria na posição 3, logo devolve <code>-3 - 1 = -4</code>. Então "maior ou igual a zero" significa "achou".</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Para ordenar em ordem <b>decrescente</b> o slide anota <code>Collections.reverseOrder()</code>. Isso só funciona com vetor de <b>objetos</b>: <code>Arrays.sort(Integer[] v, Collections.reverseOrder())</code>. Com <code>int[]</code> não compila, porque primitivo não aceita comparador.</p></div>
+
+    <h2 id="list">List e ArrayList</h2>
+    <p><code>List</code> é uma sequência com posições (índice começando em 0) que aceita repetidos. Implementações: <code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>. Segundo os slides, <code>ArrayList</code> se comporta como <code>Vector</code>, mas <b>não é sincronizado</b> e por isso é <b>mais rápido</b>. Dá para usá-la para montar pilhas, filas, árvores e deques.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p><code>ArrayList</code> é um prédio de apartamentos numerados em fila: ir direto ao apartamento 7 é instantâneo (<code>get(7)</code>), mas abrir uma vaga no meio obriga todo mundo depois dele a se mudar uma casa. <code>LinkedList</code> é um trem de vagões: encaixar um vagão no meio é fácil, mas achar o vagão 7 exige contar a partir da ponta.</p></div>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>boolean add(E e)</code></td><td>adiciona no <b>final</b></td></tr>
+      <tr><td><code>void add(int i, E e)</code></td><td>insere na posição <code>i</code> (empurra os seguintes)</td></tr>
+      <tr><td><code>E get(int i)</code></td><td>lê o elemento da posição <code>i</code></td></tr>
+      <tr><td><code>E set(int i, E e)</code></td><td>substitui e <b>devolve o antigo</b></td></tr>
+      <tr><td><code>E remove(int i)</code></td><td>remove pela posição, devolve o removido</td></tr>
+      <tr><td><code>boolean remove(Object o)</code></td><td>remove a <b>primeira ocorrência</b> do objeto</td></tr>
+      <tr><td><code>int size()</code>, <code>boolean isEmpty()</code></td><td>tamanho e "está vazia?"</td></tr>
+      <tr><td><code>boolean contains(Object o)</code></td><td>tem esse elemento?</td></tr>
+      <tr><td><code>int indexOf(Object o)</code>, <code>lastIndexOf(Object o)</code></td><td>posição da primeira e da última ocorrência (<code>-1</code> se não tem)</td></tr>
+      <tr><td><code>boolean addAll(Collection c)</code> e <code>addAll(int i, Collection c)</code></td><td>adiciona todos no final, ou a partir da posição <code>i</code></td></tr>
+      <tr><td><code>void clear()</code></td><td>esvazia</td></tr>
+      <tr><td><code>Object clone()</code></td><td>cópia <b>rasa</b> (os elementos continuam sendo os mesmos objetos)</td></tr>
+      <tr><td><code>Object[] toArray()</code></td><td>converte em vetor</td></tr>
+      <tr><td><code>Iterator&lt;E&gt; iterator()</code></td><td>devolve um iterador</td></tr>
+    </table>
+<pre><code>List&lt;String&gt; l = new ArrayList&lt;&gt;();
+l.add("A");               // [A]
+l.add("C");               // [A, C]
+l.add(1, "B");            // [A, B, C]   B entrou na posição 1
+String antigo = l.set(0, "Z");   // antigo = "A";  l = [Z, B, C]
+l.remove(1);              // remove pela POSIÇÃO: tira "B";  l = [Z, C]
+l.remove("C");            // remove pelo OBJETO: l = [Z]
+System.out.println(l.size() + " " + l.isEmpty());   // 1 false
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>List&lt;String&gt; x = new ArrayList&lt;&gt;(List.of("A","B","A")); println(x.indexOf("A") + " " + x.lastIndexOf("A") + " " + x.indexOf("Z"));</code></span></summary><pre><code class="plain">0 2 -1</code></pre><p>Primeira ocorrência de "A" na posição 0, última na 2, e "Z" não existe, então <code>-1</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Em <code>List&lt;Integer&gt; n</code>, <code>n.remove(1)</code> remove o elemento da <b>posição</b> 1 (versão <code>int</code>). Para remover o <b>valor</b> 1 use <code>n.remove(Integer.valueOf(1))</code>. O Java escolhe a versão pelo tipo do argumento: <code>int</code> vira posição, <code>Object</code> vira valor.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q"><code>clone()</code> faz cópia rasa: o que isso muda na prática?</span></summary><p>A lista copiada é nova, mas aponta para <b>os mesmos objetos</b>. Se a lista guarda <code>Conta</code> e você muda o saldo de uma conta pela cópia, a conta original também muda (é o mesmo objeto). Adicionar ou remover na cópia, porém, não afeta a lista original.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">como inserir "X" no início de uma <code>List&lt;String&gt; l</code> e depois acrescentar todos os elementos de outra lista <code>outra</code> no final?</span></summary><pre><code>l.add(0, "X");        // insere na posição 0
+l.addAll(outra);      // addAll sem índice: vai para o final
+</code></pre></details>
+
+    <h2 id="iterator">Iterator e ConcurrentModificationException</h2>
+    <p>Um <code>Iterator</code> é um "marcador de leitura" que percorre uma coleção um elemento por vez. Só tem três métodos:</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>boolean hasNext()</code></td><td>ainda existe elemento a percorrer?</td></tr>
+      <tr><td><code>E next()</code></td><td>devolve o próximo e avança</td></tr>
+      <tr><td><code>void remove()</code></td><td>remove o <b>último elemento lido</b> por <code>next()</code>; só pode ser chamado <b>uma vez após cada</b> <code>next()</code></td></tr>
+    </table>
+    <p>Exemplo do slide (<code>CollectionTest</code>): remover de uma coleção todos os elementos que também estão em outra.</p>
+<pre><code>private void removeColorMethod(Collection&lt;String&gt; collection1,
+                               Collection&lt;String&gt; collection2) {
+    Iterator&lt;String&gt; iterator = collection1.iterator();   // 1) cria o iterador
+    while (iterator.hasNext())                            // 2) enquanto houver próximo
+        if (collection2.contains(iterator.next()))        // 3) lê o próximo e testa
+            iterator.remove();                            // 4) remove o que acabou de ler
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>collection1 = [MAGENTA, RED, WHITE, BLUE, CYAN]</code> e <code>collection2 = [RED, WHITE, BLUE]</code>. Como fica <code>collection1</code>?</span></summary><pre><code class="plain">[MAGENTA, CYAN]</code></pre><p>RED, WHITE e BLUE estão nas duas, então saem de <code>collection1</code>. Sobram MAGENTA e CYAN.</p></details>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O iterador é como um guia de museu com a planta do museu da hora em que ele começou o passeio. Se alguém trocar as obras de lugar por fora (<code>lista.add</code>, <code>lista.remove</code>), o guia se perde e para o passeio: <code>ConcurrentModificationException</code>. Se quem mexer for o próprio guia (<code>iterator.remove()</code>), ele atualiza a planta e segue tranquilo.</p></div>
+    <div class="box regra"><span class="tag">Regra</span><p>Se a coleção for alterada por um método <b>dela mesma</b> depois de criado o iterador, o iterador fica inválido, e usá-lo lança <code>ConcurrentModificationException</code>. Alterar pelo <code>iterator.remove()</code> é seguro.</p></div>
+<pre><code>// ERRADO: iterador criado ANTES de popular a lista
+ArrayList&lt;String&gt; arr = new ArrayList&lt;String&gt;();
+Iterator&lt;String&gt; it = arr.iterator();
+arr.add("bom");
+arr.add("dia");
+while (it.hasNext())
+    System.out.println(it.next());   // ConcurrentModificationException (no next())
+
+// CERTO: criar o iterador DEPOIS de popular
+Iterator&lt;String&gt; it2 = arr.iterator();
+while (it2.hasNext())
+    System.out.println(it2.next()); // bom, dia
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>List&lt;String&gt; v = new ArrayList&lt;&gt;(List.of("a","b","c")); for (String s : v) if (s.equals("a")) v.remove(s);</code></span></summary><p>Lança <code>ConcurrentModificationException</code>. O for-each usa um iterador por baixo; ao remover pela lista, o iterador fica inválido e o próximo <code>next()</code> falha.</p><p>Versão correta: <code>Iterator&lt;String&gt; it = v.iterator(); while (it.hasNext()) if (it.next().equals("a")) it.remove();</code> (ou <code>v.removeIf(s -&gt; s.equals("a"))</code>, que é o atalho moderno).</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>iterator.remove()</code> funciona e <code>lista.remove()</code> não, no meio de um laço?</span></summary><p>O iterador guarda uma "contagem de modificações" da lista. Quando você mexe por fora, a contagem da lista muda e a do iterador fica desatualizada, então ele reclama. Quando o próprio iterador remove, ele atualiza as duas contagens juntas.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>iterator.remove()</code> sem um <code>next()</code> antes, ou duas vezes seguidas após o mesmo <code>next()</code>, lança <code>IllegalStateException</code>. E um caso curioso: no for-each de um <code>ArrayList</code>, remover justo o <b>penúltimo</b> elemento não lança nada (o laço simplesmente termina). Não conte com isso: é sorte, não segurança.</p></div>
+
+    <h2 id="linkedlist">LinkedList e ListIterator</h2>
+    <p><code>LinkedList</code> implementa <code>List</code>, <code>Queue</code> e <code>Deque</code>. Além dos métodos de <code>List</code>, tem os das pontas: <code>addFirst</code>, <code>addLast</code>, <code>getFirst</code>, <code>getLast</code>, <code>removeFirst</code>, <code>removeLast</code>.</p>
+    <p><code>ListIterator</code> é um iterador <b>bidirecional</b>: anda para frente <i>e</i> para trás, e ainda insere e substitui.</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>hasNext()</code> / <code>next()</code></td><td>para frente</td></tr>
+      <tr><td><code>hasPrevious()</code> / <code>previous()</code></td><td>para trás</td></tr>
+      <tr><td><code>remove()</code></td><td>remove o último elemento retornado por <code>next()</code> ou <code>previous()</code> (uma vez por chamada)</td></tr>
+      <tr><td><code>set(E e)</code></td><td>substitui o último retornado; só vale se nem <code>remove()</code> nem <code>add()</code> foram chamados depois do último <code>next/previous</code></td></tr>
+      <tr><td><code>add(E e)</code></td><td>insere na posição do cursor: antes do próximo elemento de <code>next()</code> (ou depois do próximo de <code>previous()</code>)</td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O cursor do <code>ListIterator</code> é o cursor piscando num texto: ele fica <i>entre</i> dois caracteres. <code>next()</code> passa por cima do caractere à direita; <code>previous()</code> passa por cima do da esquerda; <code>add</code> digita um caractere na posição do cursor.</p></div>
+<pre><code>LinkedList&lt;String&gt; lista = new LinkedList&lt;&gt;(List.of("Maçã", "Banana", "Laranja", "Uva"));
+
+ListIterator&lt;String&gt; it = lista.listIterator();
+while (it.hasNext()) {
+    if (it.next().equals("Banana"))
+        it.add("Kiwi");                // insere logo depois de Banana
+}
+// lista: [Maçã, Banana, Kiwi, Laranja, Uva]
+
+it = lista.listIterator(lista.size());   // começa no FIM
+while (it.hasPrevious())
+    System.out.println(it.previous());   // Uva, Laranja, Kiwi, Banana, Maçã
+
+ListIterator&lt;String&gt; it2 = lista.listIterator();
+it2.next();                  // lê "Maçã"
+it2.set("Abacaxi");          // substitui "Maçã":  [Abacaxi, Banana, Kiwi, Laranja, Uva]
+it2.next();                  // lê "Banana"
+it2.remove();                // remove "Banana":   [Abacaxi, Kiwi, Laranja, Uva]
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">depois do trecho acima, qual o conteúdo de <code>lista</code>?</span></summary><pre><code class="plain">[Abacaxi, Kiwi, Laranja, Uva]</code></pre><p>Maçã virou Abacaxi (<code>set</code>) e Banana foi removida (<code>remove</code>), ambos via iterador.</p></details>
+    <p><b>Exercício do slide:</b> comparar inserção, remoção, substituição e leitura em <code>LinkedList</code> pelos métodos da lista e pelos do iterador.</p>
+    <table>
+      <tr><th>Operação</th><th>Pela lista</th><th>Pelo <code>ListIterator</code></th></tr>
+      <tr><td>inserir</td><td><code>lista.add(i, x)</code></td><td><code>it.add(x)</code></td></tr>
+      <tr><td>remover</td><td><code>lista.remove(i)</code></td><td><code>it.remove()</code></td></tr>
+      <tr><td>substituir</td><td><code>lista.set(i, x)</code></td><td><code>it.set(x)</code></td></tr>
+      <tr><td>ler</td><td><code>lista.get(i)</code></td><td><code>it.next()</code></td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Atenção: se você chamar <code>lista.add</code> ou <code>lista.remove</code> no meio do uso de um iterador, vale a mesma regra de antes (<code>ConcurrentModificationException</code>). Só <code>lista.set(i, x)</code> é inofensivo, porque troca um elemento sem mudar o tamanho. Faça cada experimento do exercício com um iterador novo.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Num <code>LinkedList</code>, por que usar o iterador costuma ser melhor do que um laço com <code>get(i)</code>?</span></summary><p>Numa lista encadeada, <code>get(i)</code> precisa andar de vagão em vagão desde a ponta até o índice <code>i</code>. Num laço isso se repete a cada volta. O iterador guarda onde está e só dá o próximo passo.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">com um <code>ListIterator</code>, como trocar todo elemento igual a "Uva" por "Pera"?</span></summary><pre><code>ListIterator&lt;String&gt; it = lista.listIterator();
+while (it.hasNext()) {
+    if (it.next().equals("Uva"))
+        it.set("Pera");      // substitui o último lido
+}
+</code></pre></details>
+
+    <h2 id="aslist">Arrays.asList x toArray x List.of</h2>
+    <p>Três formas de passar entre vetor e lista. Elas se comportam de jeitos bem diferentes.</p>
+    <h3>Arrays.asList: uma "janela" para o vetor</h3>
+    <p><code>Arrays.asList(vetor)</code> mostra o vetor como uma <code>List</code> <b>sem copiar</b>. O tamanho é fixo: o único método que modifica é <code>set</code>. <code>add</code> e <code>remove</code> lançam <code>UnsupportedOperationException</code>.</p>
+<pre><code>String[] colors = {"black", "blue", "yellow"};
+
+List&lt;String&gt; links2 = Arrays.asList(colors);   // janela sobre o vetor
+links2.set(2, "gray");                         // OK  -> [black, blue, gray]
+links2.add("red");                             // UnsupportedOperationException
+
+// copiando para uma LinkedList, aí pode tudo:
+LinkedList&lt;String&gt; links = new LinkedList&lt;String&gt;(Arrays.asList(colors));
+links.addLast("red");      // [black, blue, yellow, red]
+links.add("pink");         // [black, blue, yellow, red, pink]
+links.add(3, "green");     // [black, blue, yellow, green, red, pink]
+links.addFirst("cyan");    // [cyan, black, blue, yellow, green, red, pink]
+
+colors = links.toArray(new String[links.size()]);   // volta para vetor
+for (String c : colors) System.out.print(c + " ");  // cyan black blue yellow green red pink
+</code></pre>
+    <p><code>toArray</code> converte coleção em vetor. A versão <code>toArray()</code> devolve <code>Object[]</code>; a versão <code>toArray(new String[n])</code> devolve o vetor com o tipo certo (a "forma moderna" usa <code>toArray(new String[0])</code>).</p>
+    <h3>List.of: lista imutável (Java 9+)</h3>
+<pre><code>List&lt;String&gt; disciplinas = List.of("POO", "ED", "BD");
+disciplinas.add("IA");        // Erro (UnsupportedOperationException)
+disciplinas.remove(0);        // Erro
+disciplinas.set(0, "IA");     // Erro
+List.of("A", null);           // Erro: não aceita null (NullPointerException)
+</code></pre>
+    <table>
+      <tr><th>Característica</th><th><code>List.of()</code></th><th><code>Arrays.asList()</code></th></tr>
+      <tr><td>Desde</td><td>Java 9</td><td>Java 1.2</td></tr>
+      <tr><td><code>add()</code></td><td>Não</td><td>Não</td></tr>
+      <tr><td><code>remove()</code></td><td>Não</td><td>Não</td></tr>
+      <tr><td><code>set()</code></td><td>Não</td><td><b>Sim</b></td></tr>
+      <tr><td>Aceita <code>null</code></td><td>Não</td><td><b>Sim</b></td></tr>
+      <tr><td>Imutável</td><td>Sim</td><td>Não (só o tamanho é fixo)</td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p><code>List.of</code> é um documento impresso e lacrado: dá para ler, mas nada muda. <code>Arrays.asList</code> é uma etiqueta colada sobre uma prateleira existente: dá para trocar o produto de lugar (<code>set</code>), mas não dá para aumentar ou diminuir a prateleira (<code>add/remove</code>).</p></div>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>String[] v = {"a","b"}; List&lt;String&gt; l = Arrays.asList(v); l.set(0, "X"); System.out.println(v[0]);</code></span></summary><pre><code class="plain">X</code></pre><p>Como <code>Arrays.asList</code> não copia, a lista e o vetor compartilham os mesmos dados. Mexer na lista mexe no vetor. Já a <code>LinkedList</code> criada com <code>new LinkedList&lt;&gt;(Arrays.asList(v))</code> é uma cópia independente.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>new LinkedList&lt;String&gt;(Arrays.asList(colors))</code> permite <code>add</code>, se <code>asList</code> não permite?</span></summary><p>Porque o <code>add</code> é chamado na <code>LinkedList</code>, que é uma lista nova e comum. O <code>Arrays.asList</code> só serviu de fonte para copiar os elementos.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>String[] s = (String[]) lista.toArray();</code> compila mas lança <code>ClassCastException</code>, porque <code>toArray()</code> sem argumento devolve <code>Object[]</code>. Use <code>lista.toArray(new String[0])</code>.</p></div>
+
+    <h2 id="vector-stack">Vector e Stack</h2>
+    <p><code>Vector</code> é parecido com um vetor que cresce sozinho. Diferença para o <code>ArrayList</code>: o <code>Vector</code> é <b>sincronizado</b> (seguro para várias threads, por isso mais lento).</p>
+    <p>Dois números que a prova adora confundir: <code>size()</code> é quantos elementos há; <code>capacity()</code> é quantos cabem antes de crescer. A capacidade inicial é 10.</p>
+<pre><code>Vector&lt;String&gt; v = new Vector&lt;&gt;();
+System.out.println(v.capacity() + " " + v.size());    // 10 0
+v.add("red");
+v.add("white");
+v.add("blue");
+System.out.println(v.firstElement());                 // red
+System.out.println(v.lastElement());                  // blue
+v.remove("red");                                      // remove pelo objeto
+System.out.println(v.size() + " " + v.capacity());    // 2 10
+Vector&lt;String&gt; vazio = new Vector&lt;&gt;();
+vazio.firstElement();       // NoSuchElementException (por isso o slide usa try/catch)
+</code></pre>
+    <p>Outros métodos usados nos slides: <code>contains</code>, <code>indexOf</code>, <code>isEmpty</code>.</p>
+    <h3>Stack (pilha)</h3>
+    <p>A classe <code>Stack</code> <b>estende</b> <code>Vector</code>. Regra da pilha: o último que entra é o primeiro que sai (LIFO).</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Pilha de livros na mesa: você só põe e só tira pelo topo. Para pegar o livro do fundo, precisa desempilhar os de cima.</p></div>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>E push(E item)</code></td><td>põe no topo</td></tr>
+      <tr><td><code>E pop()</code></td><td>tira do topo e devolve</td></tr>
+      <tr><td><code>E peek()</code></td><td>só olha o topo, sem tirar</td></tr>
+      <tr><td><code>boolean empty()</code></td><td>está vazia? (note: <code>empty</code>, não <code>isEmpty</code>, embora este também exista por herdar de Vector)</td></tr>
+      <tr><td><code>int search(Object o)</code></td><td>distância do objeto até o <b>topo</b>, contando a partir de 1; <code>-1</code> se não achar</td></tr>
+    </table>
+<pre><code>Stack&lt;String&gt; pilha = new Stack&lt;&gt;();
+pilha.push("Livro 1");
+pilha.push("Livro 2");
+pilha.push("Livro 3");            // [Livro 1, Livro 2, Livro 3]  (topo = Livro 3)
+System.out.println(pilha.peek()); // Livro 3 (continua na pilha)
+System.out.println(pilha.pop());  // Livro 3 (saiu)
+System.out.println(pilha.search("Livro 1"));  // 2
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">por que <code>search("Livro 1")</code> deu 2 e não 0?</span></summary><p>Depois do <code>pop</code> a pilha é [Livro 1, Livro 2], com Livro 2 no topo. O topo está a distância 1; o Livro 1 está a distância 2. A contagem começa em 1 e vai do topo para baixo (não é índice de vetor).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Em pilha vazia, <code>pop()</code> e <code>peek()</code> lançam <code>EmptyStackException</code>. Como <code>Stack</code> guarda objetos, <code>pilha.push(5)</code> faz autoboxing para <code>Integer</code>.</p></div>
+
+    <h2 id="queue">Queue e PriorityQueue</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Fila de banco: entra no fim, sai pelo início (FIFO). A <code>PriorityQueue</code> é a fila preferencial: não importa quando você chegou, quem tem mais prioridade passa na frente.</p></div>
+    <p><code>Queue</code> estende <code>Collection</code>. Os métodos vêm em duplas: uma que lança exceção quando dá problema e outra que devolve um valor especial.</p>
+    <table>
+      <tr><th>Operação</th><th>Lança exceção</th><th>Devolve valor especial</th></tr>
+      <tr><td>inserir</td><td><code>add(e)</code></td><td><code>offer(e)</code> (devolve <code>false</code> se não coube)</td></tr>
+      <tr><td>remover o início</td><td><code>remove()</code> (<code>NoSuchElementException</code> se vazia)</td><td><code>poll()</code> (devolve <code>null</code> se vazia)</td></tr>
+      <tr><td>olhar o início (sem remover)</td><td><code>element()</code> (<code>NoSuchElementException</code> se vazia)</td><td><code>peek()</code> (devolve <code>null</code> se vazia)</td></tr>
+    </table>
+    <p>Também existem <code>clear()</code> e <code>size()</code>. <code>remove()</code> e <code>poll()</code> são iguais em circunstâncias normais; a diferença está na <b>fila vazia</b>.</p>
+<pre><code>Queue&lt;String&gt; days = new LinkedList&lt;&gt;();
+days.add("Monday"); days.add("Tuesday"); days.add("Wednesday");
+days.add("Thursday"); days.add("Friday");
+
+System.out.println(days.peek());     // Monday (não remove)
+System.out.println(days.remove());   // Monday
+System.out.println(days.remove());   // Tuesday
+System.out.println(days.remove());   // Wednesday
+System.out.println(days.remove());   // Thursday
+System.out.println(days.poll());     // Friday (a fila ficou vazia)
+System.out.println(days.poll());     // null    (poll em fila vazia)
+System.out.println(days.remove());   // NoSuchElementException (remove em fila vazia)
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que existem os dois métodos, <code>remove()</code> e <code>poll()</code>?</span></summary><p>Dependem do estilo de tratamento de erro. Com <code>remove()</code>, fila vazia é considerada uma falha de lógica e a exceção avisa na hora. Com <code>poll()</code>, "fila vazia" é um caso normal e você testa o <code>null</code> (por exemplo, num laço que consome tarefas até acabar).</p></details>
+    <h3>PriorityQueue</h3>
+    <p>Implementa <code>Queue</code> e ordena os elementos pela ordem natural (<code>compareTo</code> de <code>Comparable</code>) <b>ou</b> por um <code>Comparator</code> que você passa no construtor. Quem sai primeiro é o de maior prioridade (por padrão, o <b>menor</b> valor).</p>
+<pre><code>PriorityQueue&lt;Integer&gt; fila = new PriorityQueue&lt;&gt;();     // ordem natural: menor primeiro
+fila.add(30); fila.add(10); fila.add(50); fila.add(20); fila.add(40);
+
+System.out.println(fila);          // [10, 20, 50, 30, 40]   (ordem INTERNA, não ordenada)
+System.out.println(fila.peek());   // 10
+while (!fila.isEmpty())
+    System.out.print(fila.poll() + " ");     // 10 20 30 40 50
+
+PriorityQueue&lt;Integer&gt; f2 = new PriorityQueue&lt;&gt;(Comparator.reverseOrder());
+f2.addAll(List.of(30, 10, 50, 20, 40));
+while (!f2.isEmpty())
+    System.out.print(f2.poll() + " ");       // 50 40 30 20 10
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>System.out.println(fila)</code> mostra <code>[10, 20, 50, 30, 40]</code>, que não está ordenado?</span></summary><p>Por dentro a <code>PriorityQueue</code> guarda os elementos num "heap", que só garante que o <b>primeiro</b> é o menor. Os demais ficam numa ordem parcial. Quem entrega a ordem completa são as chamadas sucessivas de <code>poll()</code>. O <code>toString</code>, o for-each e o iterador mostram a ordem interna.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se os elementos de uma <code>PriorityQueue</code> não são <code>Comparable</code> e você não passa <code>Comparator</code>, dá <code>ClassCastException</code> ao inserir. E "ordenada" vale para a <b>remoção</b>, não para a impressão.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">como fazer uma <code>PriorityQueue&lt;String&gt;</code> que entrega primeiro a palavra <b>mais curta</b>?</span></summary><pre><code>PriorityQueue&lt;String&gt; p = new PriorityQueue&lt;&gt;(Comparator.comparingInt(String::length));
+p.add("banana"); p.add("fig"); p.add("apple");
+System.out.println(p.poll());   // fig
+</code></pre></details>
+
+    <h2 id="set">Set: conjuntos sem repetidos</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um <code>Set</code> é o álbum de figurinhas: se você já tem a figurinha, colar outra igual não muda nada. As três implementações diferem em <i>como as figurinhas ficam organizadas</i>: <code>HashSet</code> joga numa caixa sem ordem; <code>LinkedHashSet</code> alinha na ordem em que você colou; <code>TreeSet</code> organiza em ordem crescente.</p></div>
+    <table>
+      <tr><th>Implementação</th><th>Estrutura</th><th>Ordem na saída</th></tr>
+      <tr><td><code>HashSet</code></td><td>tabela hash</td><td><b>sem garantia</b></td></tr>
+      <tr><td><code>LinkedHashSet</code></td><td>tabela hash com lista encadeada</td><td><b>ordem de inserção</b></td></tr>
+      <tr><td><code>TreeSet</code></td><td>árvore</td><td><b>ordenada</b> (natural via <code>Comparable</code> ou por <code>Comparator</code>)</td></tr>
+    </table>
+    <p><code>SortedSet</code> é a interface dos conjuntos que se mantêm ordenados; <code>TreeSet</code> a implementa. Métodos úteis dela: <code>first()</code>, <code>last()</code>.</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>add(obj)</code></td><td>adiciona se <b>não repetido</b> (devolve <code>false</code> se já existia)</td></tr>
+      <tr><td><code>addAll(c)</code></td><td>adiciona todos (união)</td></tr>
+      <tr><td><code>remove(obj)</code>, <code>removeAll(c)</code></td><td>remove um, ou todos os que estão em <code>c</code></td></tr>
+      <tr><td><code>contains(obj)</code>, <code>containsAll(c)</code></td><td>tem esse elemento? / tem todos de <code>c</code>?</td></tr>
+      <tr><td><code>toArray()</code>, <code>iterator()</code></td><td>converte em vetor / devolve iterador</td></tr>
+    </table>
+    <h3>Remover repetidos de uma lista</h3>
+<pre><code>String[] colors = {"red", "white", "blue", "red", "white", "tan"};
+List&lt;String&gt; list = Arrays.asList(colors);
+Set&lt;String&gt; set = new HashSet&lt;String&gt;(list);   // construtor a partir de Collection: elimina repetidos
+for (String s : set)
+    System.out.printf("%s ", s);               // red, white, blue, tan, mas em ORDEM IMPREVISÍVEL
+</code></pre>
+    <h3>Exemplo Dog: a mesma coleção em três ordens</h3>
+<pre><code>class Dog implements Comparable&lt;Dog&gt; {
+    int size;
+    Dog(int s) { size = s; }
+    @Override public int compareTo(Dog o) { return size - o.size; }   // ordem natural: por tamanho
+    @Override public String toString() { return "Dog(" + size + ")"; }
+}
+
+// inserindo Dog(2), Dog(1), Dog(3), Dog(5), Dog(4) nesta ordem em cada Set:
+HashSet&lt;Dog&gt;       h = new HashSet&lt;&gt;();         // Dog(2) Dog(4) Dog(3) Dog(1) Dog(5)  (sem garantia)
+LinkedHashSet&lt;Dog&gt; l = new LinkedHashSet&lt;&gt;();   // Dog(2) Dog(1) Dog(3) Dog(5) Dog(4)  (inserção)
+TreeSet&lt;Dog&gt;       t = new TreeSet&lt;&gt;();         // Dog(1) Dog(2) Dog(3) Dog(4) Dog(5)  (compareTo)
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">se o <code>TreeSet</code> fosse criado sem <code>Dog</code> implementar <code>Comparable</code> e sem <code>Comparator</code>, o que acontece ao fazer <code>t.add(new Dog(2))</code>?</span></summary><p>Lança <code>ClassCastException</code> em execução: o <code>TreeSet</code> precisa saber comparar os elementos e não tem como. É por isso que <code>Dog</code> implementa <code>Comparable&lt;Dog&gt;</code> no slide. (Alternativa: <code>new TreeSet&lt;&gt;(comparador)</code>.)</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">No <code>HashSet</code> a ordem não tem garantia. Isso quer dizer "aleatória"?</span></summary><p>Não é sorteio: a posição vem do código hash do elemento, então é repetível para o mesmo programa. Mas não é a ordem que você inseriu nem a ordem crescente. Por isso a prova diz "sem ordem previsível": você não pode depender dela.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Hash = sem ordem. LinkedHash = ordem de inserção. Tree = ordenado (exige <code>Comparable</code> ou <code>Comparator</code>).</p></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Cada conjunto decide "repetido" de um jeito: <code>HashSet</code> e <code>LinkedHashSet</code> usam <code>equals</code> e <code>hashCode</code>; o <code>TreeSet</code> considera repetidos dois elementos cujo <code>compareTo</code> dá <code>0</code>. Na classe <code>Dog</code> acima, dois cães de tamanho 3 ficam <b>os dois</b> no <code>HashSet</code> (não há <code>equals</code>) mas só <b>um</b> no <code>TreeSet</code> (<code>compareTo</code> dá 0).</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">como obter, sem repetidos e em ordem alfabética, as palavras de <code>List&lt;String&gt; palavras</code>?</span></summary><pre><code>Set&lt;String&gt; ordenado = new TreeSet&lt;&gt;(palavras);   // tira repetidos e ordena (String é Comparable)
+</code></pre></details>
+
+    <h2 id="map">Map: pares chave e valor</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma agenda de contatos: você procura pelo <b>nome</b> (chave) e recebe o <b>telefone</b> (valor). Não existem dois contatos com o mesmo nome (chave única), mas dois nomes diferentes podem ter o mesmo telefone (valores repetidos).</p></div>
+    <table>
+      <tr><th>Implementação</th><th>Característica</th></tr>
+      <tr><td><code>HashMap</code></td><td>tabela hash, sem ordem garantida</td></tr>
+      <tr><td><code>LinkedHashMap</code></td><td>tabela hash, preserva ordem de inserção</td></tr>
+      <tr><td><code>TreeMap</code></td><td>árvore, chaves ordenadas (<code>SortedMap</code>)</td></tr>
+      <tr><td><code>Hashtable</code></td><td>tabela hash sincronizada (a mais antiga)</td></tr>
+    </table>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>V put(K k, V v)</code></td><td>associa; se a chave já existe, <b>substitui</b> o valor (devolve o antigo, ou <code>null</code>)</td></tr>
+      <tr><td><code>V get(Object k)</code></td><td>valor da chave (<code>null</code> se não existe)</td></tr>
+      <tr><td><code>boolean containsKey(Object k)</code>, <code>containsValue(Object v)</code></td><td>existe essa chave? esse valor?</td></tr>
+      <tr><td><code>V remove(Object k)</code></td><td>remove o par dessa chave</td></tr>
+      <tr><td><code>V replace(K k, V v)</code></td><td>troca o valor <b>só se a chave já estiver mapeada</b></td></tr>
+      <tr><td><code>boolean replace(K k, V antigo, V novo)</code></td><td>troca só se o valor atual for <code>antigo</code></td></tr>
+      <tr><td><code>void putAll(Map m)</code></td><td>copia todos os pares de outro mapa</td></tr>
+      <tr><td><code>Set&lt;K&gt; keySet()</code></td><td>conjunto das chaves</td></tr>
+      <tr><td><code>Collection&lt;V&gt; values()</code></td><td>coleção dos valores</td></tr>
+      <tr><td><code>Set&lt;Map.Entry&lt;K,V&gt;&gt; entrySet()</code></td><td>conjunto dos pares (uma <b>vista</b> do mapa)</td></tr>
+      <tr><td><code>int size()</code>, <code>boolean isEmpty()</code></td><td>quantidade de pares / vazio?</td></tr>
+    </table>
+    <p><code>Map.Entry&lt;K,V&gt;</code> representa um par: <code>getKey()</code> e <code>getValue()</code>. É a "linha" da agenda.</p>
+<pre><code>Map&lt;Integer, String&gt; map = new HashMap&lt;&gt;();
+map.put(1, "Java");
+map.put(2, "Python");
+map.put(3, "C++");
+map.put(2, "Go");                      // chave 2 já existia: troca o valor (devolve "Python")
+System.out.println(map.get(2));        // Go
+System.out.println(map.get(9));        // null
+map.replace(9, "Rust");                // chave 9 não existe: nada acontece
+System.out.println(map.size());        // 3
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>put</code> com chave repetida <b>não</b> cria um segundo par e <b>não</b> dá erro: apenas troca o valor. Já <code>replace</code> com chave inexistente não faz nada (e <code>put</code> criaria o par).</p></div>
+    <h3>Formas de percorrer um Map</h3>
+    <p>Um <code>Map</code> não é <code>Iterable</code>, então não dá para fazer for-each direto nele. Você escolhe uma "vista":</p>
+<pre><code>// 1) entrySet() com for-each: a forma mais completa (chave E valor)
+for (Map.Entry&lt;Integer, String&gt; entry : map.entrySet())
+    System.out.println("Key: " + entry.getKey() + ", Value: " + entry.getValue());
+
+// 2) entrySet() com Iterator explícito
+Iterator&lt;Map.Entry&lt;Integer, String&gt;&gt; it = map.entrySet().iterator();
+while (it.hasNext()) {
+    Map.Entry&lt;Integer, String&gt; e = it.next();
+    System.out.println(e.getKey() + " = " + e.getValue());
+}
+
+// 3) keySet() + get(chave): só as chaves (e busca o valor depois)
+for (Integer chave : map.keySet()) {
+    String valor = map.get(chave);
+}
+
+// 4) values(): só os valores
+for (String valor : map.values())
+    System.out.println(valor);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">com <code>map = {1=Java, 2=Python, 3=C++}</code> (<code>HashMap</code>), o que imprime o método 1?</span></summary><pre><code class="plain">Key: 1, Value: Java
+Key: 2, Value: Python
+Key: 3, Value: C++</code></pre><p>Com chaves <code>Integer</code> pequenas o <code>HashMap</code> costuma listar em ordem crescente, mas isso é coincidência de implementação, não garantia. Se você precisa de ordem, use <code>TreeMap</code> (por chave) ou <code>LinkedHashMap</code> (por inserção).</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>entrySet()</code> costuma ser melhor do que <code>keySet()</code> + <code>get()</code>?</span></summary><p>Com <code>keySet()</code> você busca no mapa <b>de novo</b> a cada chave para obter o valor. O <code>entrySet()</code> já entrega o par pronto (<code>getKey()</code> e <code>getValue()</code>), sem nova busca.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p><code>entrySet()</code>, <code>keySet()</code> e <code>values()</code> são <b>vistas</b>: refletem o mapa. Remover algo da vista remove do mapa (por exemplo, <code>iterator.remove()</code> num iterador de <code>entrySet()</code> apaga o par). Mas <b>adicionar</b> pela vista de chaves ou valores não é permitido.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">como imprimir as chaves de um <code>HashMap&lt;String,Integer&gt;</code> em ordem alfabética?</span></summary><pre><code>for (String k : new TreeSet&lt;&gt;(map.keySet()))     // copia as chaves para um TreeSet
+    System.out.println(k + " " + map.get(k));
+// ou: new TreeMap&lt;&gt;(map)  (cria um mapa ordenado pelas chaves)
+</code></pre></details>
+
+    <h2 id="algoritmos">Algoritmos da classe Collections</h2>
+    <p>O framework traz algoritmos prontos e de alta performance. Alguns operam em <code>List</code>, outros em qualquer <code>Collection</code>, e todos são <b>polimórficos</b> (funcionam com qualquer implementação).</p>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>Collections.sort(lista)</code></td><td>ordena (ordem natural; exige <code>Comparable</code>)</td></tr>
+      <tr><td><code>Collections.sort(lista, comp)</code></td><td>ordena com um <code>Comparator</code></td></tr>
+      <tr><td><code>Collections.reverse(lista)</code></td><td>inverte a ordem atual</td></tr>
+      <tr><td><code>Collections.shuffle(lista)</code></td><td>embaralha</td></tr>
+      <tr><td><code>Collections.binarySearch(lista, x)</code></td><td>busca binária (lista <b>já ordenada</b>)</td></tr>
+      <tr><td><code>Collections.min(c)</code>, <code>max(c)</code></td><td>menor e maior elemento</td></tr>
+      <tr><td><code>Collections.copy(destino, origem)</code></td><td>copia elementos para uma lista que <b>já tem tamanho suficiente</b></td></tr>
+      <tr><td><code>Collections.reverseOrder()</code></td><td>comparador de ordem inversa</td></tr>
+    </table>
+<pre><code>List&lt;Integer&gt; n = new ArrayList&lt;&gt;(List.of(5, 3, 8, 1));
+Collections.sort(n);                         // [1, 3, 5, 8]
+Collections.reverse(n);                      // [8, 5, 3, 1]
+Collections.sort(n, Collections.reverseOrder());   // [8, 5, 3, 1] (decrescente direto)
+Collections.sort(n);                         // [1, 3, 5, 8]
+System.out.println(Collections.binarySearch(n, 5));   // 2
+System.out.println(Collections.min(n) + " " + Collections.max(n));  // 1 8
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>List&lt;String&gt; o = new ArrayList&lt;&gt;(List.of("a","b","c")); List&lt;String&gt; d = new ArrayList&lt;&gt;(); Collections.copy(d, o);</code></span></summary><p>Lança <code>IndexOutOfBoundsException</code>: <code>copy</code> não aumenta o destino; ele precisa já ter <code>size()</code> maior ou igual ao da origem. Aqui <code>d</code> está vazia (tamanho 0, mesmo que a "capacidade" fosse maior).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>Collections.sort(lista)</code> só compila se os elementos forem <code>Comparable</code>. Para uma lista de <code>Conta</code> sem <code>Comparable</code>, você precisa passar um <code>Comparator</code>. E a busca binária só dá resposta certa em lista ordenada.</p></div>
+
+    <h2 id="comparator">Comparable x Comparator</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p><code>Comparable</code> é o jeito "natural" de a classe se comparar: o aluno que já nasce com um número de matrícula. <code>Comparator</code> é um árbitro externo: hoje ele ordena a turma por nota, amanhã por nome, sem mudar o aluno.</p></div>
+    <table>
+      <tr><th></th><th><code>Comparable&lt;T&gt;</code></th><th><code>Comparator&lt;T&gt;</code></th></tr>
+      <tr><td>Quem implementa</td><td>a própria classe dos objetos</td><td>uma classe separada (ou lambda) </td></tr>
+      <tr><td>Método</td><td><code>int compareTo(T o)</code></td><td><code>int compare(T o1, T o2)</code></td></tr>
+      <tr><td>Compara</td><td><code>this</code> com <code>o</code></td><td><code>o1</code> com <code>o2</code></td></tr>
+      <tr><td>Quantas ordens</td><td>uma só: a <b>ordem natural</b></td><td>quantas você quiser</td></tr>
+      <tr><td>Uso</td><td><code>Collections.sort(lista)</code>, <code>TreeSet</code>, <code>PriorityQueue</code></td><td><code>Collections.sort(lista, comp)</code>, <code>lista.sort(comp)</code></td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>O valor devolvido por <code>compare</code> e <code>compareTo</code>: <b>negativo</b> se o primeiro for menor, <b>zero</b> se iguais, <b>positivo</b> se o primeiro for maior.</p></div>
+    <h3>Comparable na classe Conta</h3>
+<pre><code>public class Conta implements Comparable&lt;Conta&gt; {
+    private int num;
+    private String nome;
+    private double saldo;
+    // construtor, getNum(), getNome(), getSaldo() e toString() omitidos
+
+    @Override
+    public int compareTo(Conta o) {
+        if (this.num &lt; o.num) return -1;
+        if (this.num &gt; o.num) return 1;
+        return 0;                          // ordem natural: pelo número da conta
+    }
+}
+</code></pre>
+    <h3>Comparator: classe anônima, lambda e comparing</h3>
+<pre><code>// 1) classe anônima (como no slide)
+Comparator&lt;Conta&gt; porNome = new Comparator&lt;Conta&gt;() {
+    public int compare(Conta c1, Conta c2) {
+        return c1.getNome().compareTo(c2.getNome());   // String já é Comparable
+    }
+};
+Collections.sort(contas, porNome);
+
+// 2) a mesma coisa com lambda (módulo seguinte)
+Collections.sort(contas, (c1, c2) -&gt; c1.getNome().compareTo(c2.getNome()));
+
+// 3) com Comparator.comparing (a forma mais curta)
+contas.sort(Comparator.comparing(Conta::getNome));
+</code></pre>
+    <table>
+      <tr><th>Método de <code>Comparator</code></th><th>O que faz</th></tr>
+      <tr><td><code>compare(o1, o2)</code></td><td>método abstrato: a lógica principal</td></tr>
+      <tr><td><code>Comparator.comparing(Function)</code></td><td><b>static</b>: cria um comparador a partir de uma "chave": <code>comparing(User::getName)</code></td></tr>
+      <tr><td><code>comparingInt / comparingLong / comparingDouble</code></td><td>igual, mas para chave primitiva: evita o custo de boxing</td></tr>
+      <tr><td><code>thenComparing(Comparator)</code></td><td>critério de desempate; só vale quando o anterior deu <code>0</code></td></tr>
+      <tr><td><code>reversed()</code></td><td>inverte a ordem do comparador</td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que usar <code>comparingDouble(Conta::getSaldo)</code> em vez de <code>comparing(Conta::getSaldo)</code>?</span></summary><p>O <code>getSaldo()</code> devolve <code>double</code> (primitivo). Com <code>comparing</code>, cada saldo seria embrulhado num <code>Double</code> (boxing) antes de comparar. <code>comparingDouble</code> compara direto o primitivo, sem criar objetos.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Evite <code>return a.num - b.num;</code> com valores grandes: a subtração pode estourar o <code>int</code> e inverter o sinal. Prefira <code>Integer.compare(a.num, b.num)</code> (e <code>Double.compare</code> para <code>double</code>). O <code>Dog</code> do slide usa a subtração porque os tamanhos são pequenos.</p></div>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1) Ordenar Contas (por código, nome, saldo e nome + código)</h3>
+    <p>Dados do exercício (num, nome, saldo): <code>(266, Marco, 500.45)</code>, <code>(290, Pedro, 1909)</code>, <code>(19, Pedro, 15097)</code>, <code>(101, Andre, 200)</code>. Ordenar (1) por código usando <code>Comparable</code>, (2) por nome, (3) por saldo, (4) por nome e, em empate, por código.</p>
+<pre><code>List&lt;Conta&gt; contas = new ArrayList&lt;&gt;();
+contas.add(new Conta(266, "Marco", 500.45));
+contas.add(new Conta(290, "Pedro", 1909));
+contas.add(new Conta(19,  "Pedro", 15097));
+contas.add(new Conta(101, "Andre", 200));
+
+Collections.sort(contas);                                   // (1) ordem natural: por num
+contas.sort(Comparator.comparing(Conta::getNome));          // (2) por nome
+contas.sort(Comparator.comparingDouble(Conta::getSaldo));   // (3) por saldo
+contas.sort(Comparator.comparing(Conta::getNome)
+                      .thenComparing(Conta::getNum));       // (4) nome e depois num
+</code></pre>
+    <details class="reveal"><summary>Ver uma solução <span class="q">saídas de cada ordenação (formato <code>num nome saldo</code>)</span></summary><pre><code class="plain">(1) por num:
+19 Pedro 15097.0
+101 Andre 200.0
+266 Marco 500.45
+290 Pedro 1909.0
+
+(2) só por nome (sort estável: Pedro 290 mantém-se antes de Pedro 19):
+101 Andre 200.0
+266 Marco 500.45
+290 Pedro 1909.0
+19 Pedro 15097.0
+
+(3) por saldo:
+101 Andre 200.0
+266 Marco 500.45
+290 Pedro 1909.0
+19 Pedro 15097.0
+
+(4) por nome, depois num:
+101 Andre 200.0
+266 Marco 500.45
+19 Pedro 15097.0
+290 Pedro 1909.0</code></pre><p>Dica de prova: ordenando só por nome, os dois "Pedro" ficam na ordem em que estavam (o <code>sort</code> é <b>estável</b>), então o 290 vem antes do 19. Com <code>thenComparing</code> o desempate pelo número coloca o 19 primeiro.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>thenComparing</code> só entra quando o primeiro critério empata?</span></summary><p>Porque ele é o desempate: o comparador composto chama o primeiro; se o resultado não for <code>0</code>, devolve esse resultado; só se der <code>0</code> chama o segundo.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">ordenar por saldo do <b>maior para o menor</b></span></summary><pre><code>contas.sort(Comparator.comparingDouble(Conta::getSaldo).reversed());
+</code></pre></details>
+
+    <h3>2) Remover repetidos de uma lista com HashSet</h3>
+<pre><code>List&lt;String&gt; list = Arrays.asList(colors);
+Set&lt;String&gt; set = new HashSet&lt;String&gt;(list);   // construtor a partir de Collection
+for (String s : set) System.out.printf("%s ", s);  // sem ordem previsível
+</code></pre>
+    <p>(Veja a seção <a href="#set">Set</a>.)</p>
+
+    <h3>3) Percorrer um mapa de duas formas</h3>
+    <p>Já mostradas na seção <a href="#map">Map</a>: for-each sobre <code>entrySet()</code> e <code>Iterator</code> sobre <code>entrySet().iterator()</code>.</p>
+
+    <h3>4) WordTypeCount: contar palavras com HashMap</h3>
+    <p>Lê um texto, quebra em palavras com <code>StringTokenizer</code> (separa por espaços), passa para minúsculas e conta quantas vezes cada uma aparece.</p>
+<pre><code>import java.util.*;
+
+public class WordTypeCount {
+    public static void main(String[] args) {
+        String entrada = "To be or not to be";
+        Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;();
+        StringTokenizer tokenizer = new StringTokenizer(entrada);   // separa por espaços
+
+        while (tokenizer.hasMoreTokens()) {                 // ainda tem palavra?
+            String word = tokenizer.nextToken().toLowerCase();
+            if (map.containsKey(word)) {                    // já vimos esta palavra
+                int count = map.get(word);
+                map.put(word, count + 1);                   // put com chave existente SUBSTITUI
+            } else {
+                map.put(word, 1);                           // primeira vez
+            }
+        }
+
+        Set&lt;String&gt; sortedKeys = new TreeSet&lt;String&gt;(map.keySet());   // chaves em ordem
+        System.out.printf("%-10s %10s%n", "Palavra", "Total");
+        for (String key : sortedKeys)
+            System.out.printf("%-10s %10d%n", key, map.get(key));
+        System.out.println("size = " + map.size() + ", vazio? " + map.isEmpty());
+    }
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">o que o programa imprime?</span></summary><pre><code class="plain">Palavra         Total
+be                  2
+not                 1
+or                  1
+to                  2
+size = 4, vazio? false</code></pre><p>"To" e "to" viram a mesma chave por causa do <code>toLowerCase()</code>. As seis palavras viram 4 chaves. O <code>%-10s</code> alinha o texto à esquerda em 10 colunas e o <code>%10d</code> alinha o número à direita. As chaves saem em ordem alfabética porque foram copiadas para um <code>TreeSet</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que copiar o <code>keySet()</code> para um <code>TreeSet</code> antes de imprimir?</span></summary><p>Porque o <code>HashMap</code> não garante ordem. O <code>TreeSet</code> ordena as chaves; depois usamos <code>map.get(chave)</code> para buscar cada contagem.</p></details>
+
+    <h3>5) Comparar LinkedList: métodos da lista x métodos do iterador</h3>
+    <p>Já respondido na tabela da seção <a href="#linkedlist">LinkedList e ListIterator</a>: <code>add/remove/set/get</code> pela lista e <code>add/remove/set/next</code> pelo <code>ListIterator</code>.</p>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li>Coleção = objeto que guarda <b>referências</b> a objetos (primitivos viram wrappers por autoboxing). Pacote <code>java.util</code>. <code>Collection</code> é a interface-raiz (processamento polimórfico); <code>Map</code> não a estende.</li>
+      <li><code>Collection</code> (interface) x <code>Collections</code> (métodos static para coleções) x <code>Arrays</code> (métodos static para vetores).</li>
+      <li><code>List</code>: <code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>. <code>ArrayList</code> não é sincronizado e é mais rápido que <code>Vector</code>. <code>set</code> devolve o antigo; <code>clone</code> é cópia rasa.</li>
+      <li><code>Iterator</code>: <code>hasNext</code>, <code>next</code>, <code>remove</code> (uma vez por <code>next</code>). Alterar a lista por fora depois de criar o iterador gera <code>ConcurrentModificationException</code>. <code>ListIterator</code> é bidirecional (<code>previous</code>, <code>set</code>, <code>add</code>).</li>
+      <li><code>Arrays.asList</code>: só <code>set</code> (resto dá <code>UnsupportedOperationException</code>), aceita null. <code>List.of</code>: imutável, sem null, Java 9+.</li>
+      <li><code>Vector</code> é sincronizado, capacidade inicial 10 (<code>capacity()</code> x <code>size()</code>). <code>Stack</code> estende <code>Vector</code>: <code>push</code>, <code>pop</code>, <code>peek</code>, <code>empty</code>, <code>search</code> (distância do topo, base 1).</li>
+      <li><code>Queue</code>: <code>offer</code>, <code>poll</code>, <code>peek</code>, <code>remove</code>. Fila vazia: <code>remove()</code> lança <code>NoSuchElementException</code>, <code>poll()</code> devolve <code>null</code>.</li>
+      <li><code>PriorityQueue</code>: ordem natural ou <code>Comparator</code>; o <code>poll</code> entrega ordenado, o <code>println</code> mostra a ordem interna do heap.</li>
+      <li><code>Set</code> sem repetidos: <code>HashSet</code> (sem ordem), <code>LinkedHashSet</code> (inserção), <code>TreeSet</code> (ordenado, exige <code>Comparable</code>/<code>Comparator</code>).</li>
+      <li><code>Map</code>: <code>put</code> com chave existente substitui o valor; <code>replace</code> só se a chave existir; percorrer com <code>entrySet()</code> (<code>Map.Entry</code>), <code>keySet()</code>, <code>values()</code>.</li>
+      <li><code>Collections</code>: <code>sort</code>, <code>reverse</code>, <code>shuffle</code>, <code>binarySearch</code> (lista ordenada), <code>min</code>, <code>max</code>, <code>copy</code>.</li>
+      <li><code>Comparable</code> (<code>compareTo</code>, ordem natural, 1 ordem) x <code>Comparator</code> (<code>compare</code>, várias ordens). Retorno: negativo, zero, positivo.</li>
+      <li><code>Comparator.comparing(Conta::getNome).thenComparing(Conta::getNum)</code>: composição de critérios; <code>comparingInt/Double</code> evita boxing; <code>reversed()</code> inverte.</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="colecoes"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/colecoes.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

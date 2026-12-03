@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lambdas e Streams · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="streams" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 8</div>
+    <h1>Lambdas e Streams</h1>
+    <p class="lead">Em vez de ensinar o computador passo a passo (laços e <code>if</code>), você descreve o que quer: "pegue as notas de 7 para cima e guarde numa lista". É o jeito moderno de trabalhar com coleções em Java.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Escrever expressões lambda e referências de método (<code>::</code>).</li>
+      <li>Escolher entre <code>Predicate</code>, <code>Consumer</code>, <code>Supplier</code> e <code>Function</code>.</li>
+      <li>Usar <code>Optional</code> e explicar <code>orElse</code> x <code>orElseGet</code>.</li>
+      <li>Montar um pipeline de <code>Stream</code> (fonte, operações intermediárias, operação terminal) e explicar por que ele é <i>lazy</i> e não reutilizável.</li>
+      <li>Usar <code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>distinct</code>, <code>sorted</code>, <code>limit</code>, <code>skip</code>, <code>count</code>, <code>findFirst</code>, <code>anyMatch</code>, <code>reduce</code> e <code>mapToInt().sum()</code>.</li>
+      <li>Coletar resultados com <code>Collectors</code>: <code>toList</code>, <code>toSet</code>, <code>toMap</code>, <code>joining</code>, <code>groupingBy</code>, <code>partitioningBy</code>, <code>counting</code>, <code>summarizing</code> e coletores aninhados.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1. Você escreve <code>lista.stream().filter(n -&gt; n &gt; 5)</code> e mais nada. Quantos elementos são testados?</span></summary><p>Nenhum. Operações intermediárias são <i>lazy</i> (preguiçosas): só rodam quando aparece uma operação terminal, como <code>collect</code> ou <code>forEach</code>.</p></details>
+    <details class="reveal"><summary><span class="q">2. Se <code>Optional&lt;String&gt; nome = Optional.of("Ana")</code>, o que <code>nome.orElse(gerarPadrao())</code> faz com o método <code>gerarPadrao()</code>?</span></summary><p>Executa mesmo assim, porque o argumento de <code>orElse</code> é avaliado antes da chamada, mesmo o Optional tendo valor. O resultado ainda é "Ana". Para só calcular quando precisa, use <code>orElseGet(() -&gt; gerarPadrao())</code>.</p></details>
+
+    <h2 id="lambdas">Expressões lambda</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um lambda é um bilhete com uma instrução curta: "dado um número, devolva o dobro". Você não cria um funcionário (uma classe) com crachá e nome só para executar esse bilhete: entrega o bilhete na hora, onde ele for necessário.</p></div>
+    <p>Definição do professor: <b>uma expressão lambda é uma função anônima</b>. Ela não tem nome, tem zero ou mais parâmetros e o corpo é uma expressão ou um bloco de código.</p>
+    <p>Sintaxe geral: <code>(parâmetros) -&gt; { corpo }</code>. Três peças: parâmetros, o operador <code>-&gt;</code> e o corpo.</p>
+    <table>
+      <tr><th>Forma</th><th>Exemplo</th><th>Observação</th></tr>
+      <tr><td>sem parâmetro</td><td><code>() -&gt; 42</code></td><td>parênteses vazios são obrigatórios</td></tr>
+      <tr><td>1 parâmetro</td><td><code>x -&gt; x * 2</code></td><td>parênteses opcionais</td></tr>
+      <tr><td>vários parâmetros</td><td><code>(a, b) -&gt; a + b</code></td><td>parênteses obrigatórios</td></tr>
+      <tr><td>corpo com bloco</td><td><code>(a, b) -&gt; { return a + b; }</code></td><td>com chaves, precisa de <code>return</code> (se devolver valor) e <code>;</code></td></tr>
+      <tr><td>tipos explícitos</td><td><code>(int a, int b) -&gt; a + b</code></td><td>normalmente o compilador deduz os tipos</td></tr>
+    </table>
+    <p>Usos com coleções: percorrer e agir, filtrar, buscar. O lambda substitui a <b>classe anônima</b> que você viu no <code>Comparator</code>.</p>
+<pre><code>// Antes: classe anônima (muito texto para pouca lógica)
+Collections.sort(contas, new Comparator&lt;Conta&gt;() {
+    public int compare(Conta c1, Conta c2) {
+        return c1.getNome().compareTo(c2.getNome());
+    }
+});
+
+// Depois: lambda
+Collections.sort(contas, (c1, c2) -&gt; c1.getNome().compareTo(c2.getNome()));
+
+// Lambda com bloco (precisa do return)
+Collections.sort(contas, (c1, c2) -&gt; { return Double.compare(c1.getSaldo(), c2.getSaldo()); });
+
+// Percorrer: substitui o for
+lista.forEach(n -&gt; System.out.println(n));
+contas.forEach(p -&gt; System.out.println(p));
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o compilador aceita <code>(c1, c2) -&gt; ...</code> sem dizer os tipos de <code>c1</code> e <code>c2</code>?</span></summary><p>Porque o lambda é passado onde se espera um <code>Comparator&lt;Conta&gt;</code>. A partir disso o compilador sabe que <code>compare</code> recebe duas <code>Conta</code>. O lambda só tem sentido quando o Java sabe <b>qual interface</b> ele está implementando (veja interfaces funcionais abaixo).</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">reescreva <code>x -&gt; x * 2</code> com chaves e <code>return</code>, e depois como lambda de 2 parâmetros que soma</span></summary><pre><code>x -&gt; { return x * 2; }
+(a, b) -&gt; a + b
+</code></pre></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Dentro de um lambda você só pode usar variáveis locais que sejam <i>efetivamente finais</i> (não reatribuídas depois de inicializadas). Se você tentar <code>contador++</code> numa variável local de fora, não compila.</p></div>
+
+    <h2 id="referencias">Referências de método (::)</h2>
+    <p>Quando o lambda apenas <b>chama um método que já existe</b>, dá para abreviar com <code>::</code>. O operador referencia métodos e construtores.</p>
+    <table>
+      <tr><th>Tipo</th><th>Sintaxe</th><th>Lambda equivalente</th></tr>
+      <tr><td>método estático</td><td><code>Integer::parseInt</code></td><td><code>s -&gt; Integer.parseInt(s)</code></td></tr>
+      <tr><td>método de instância de um objeto qualquer do tipo</td><td><code>Conta::getNome</code></td><td><code>c -&gt; c.getNome()</code></td></tr>
+      <tr><td>método de um objeto específico</td><td><code>System.out::println</code></td><td><code>x -&gt; System.out.println(x)</code></td></tr>
+      <tr><td>construtor</td><td><code>HashSet&lt;Integer&gt;::new</code></td><td><code>() -&gt; new HashSet&lt;Integer&gt;()</code></td></tr>
+    </table>
+<pre><code>lista.forEach(System.out::println);                 // objeto específico (System.out)
+contas.sort(Comparator.comparing(Conta::getNome));  // método de instância (Conta::getNome)
+List&lt;Integer&gt; nums = textos.stream().map(Integer::parseInt).collect(Collectors.toList());   // método estático
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Atenção: o slide diz "há quatro tipos" de referência de método, mas lista só três. O quarto é o <b>construtor</b> (<code>Classe::new</code>), que aparece nos exemplos (<code>HashSet&lt;Integer&gt;::new</code>). Também: sem parênteses! Escreve-se <code>Conta::getNome</code>, nunca <code>Conta::getNome()</code>.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>Conta::getNome</code> funciona como "função de <code>Conta</code> para <code>String</code>" se <code>getNome()</code> não recebe parâmetros?</span></summary><p>Porque o primeiro parâmetro do lambda vira o objeto que chama o método: <code>c -&gt; c.getNome()</code>. Na forma <code>Classe::metodoDeInstancia</code>, o objeto vem do próprio fluxo de dados.</p></details>
+
+    <h2 id="funcionais">Interfaces funcionais</h2>
+    <p><b>Interface funcional</b> é uma interface com <b>um único método abstrato</b>. O lambda fornece a implementação desse método. As mais comuns ficam em <code>java.util.function</code>. Exemplo: <code>n -&gt; n &gt;= 7</code> recebe um número e responde verdadeiro ou falso.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Mnemônico do professor: <b>Predicate</b> = pergunta (sim ou não). <b>Consumer</b> = ação (faz algo e não devolve). <b>Supplier</b> = entrega (dá um valor sem pedir nada). <b>Function</b> = transforma (entra um tipo, sai outro).</p></div>
+    <table>
+      <tr><th>Interface</th><th>O que faz</th><th>Método</th><th>Uso frequente</th></tr>
+      <tr><td><code>Predicate&lt;T&gt;</code></td><td>testa uma condição</td><td><code>boolean test(T t)</code></td><td><code>filter()</code></td></tr>
+      <tr><td><code>Consumer&lt;T&gt;</code></td><td>realiza uma ação, não devolve (void)</td><td><code>void accept(T t)</code></td><td><code>forEach()</code></td></tr>
+      <tr><td><code>Supplier&lt;T&gt;</code></td><td>fornece um valor, sem parâmetro</td><td><code>T get()</code></td><td>valores sob demanda</td></tr>
+      <tr><td><code>Function&lt;T,R&gt;</code></td><td>transforma T em R</td><td><code>R apply(T t)</code></td><td><code>map()</code></td></tr>
+    </table>
+<pre><code>Predicate&lt;Integer&gt; aprovado = nota -&gt; nota &gt;= 7;
+System.out.println(aprovado.test(8));     // true
+System.out.println(aprovado.test(5));     // false
+
+Consumer&lt;String&gt; cumprimentar = nome -&gt; System.out.println("Olá, " + nome);
+cumprimentar.accept("Ana");               // Olá, Ana
+
+Supplier&lt;String&gt; mensagem = () -&gt; "Bem-vindo ao curso de Java!";
+System.out.println(mensagem.get());       // Bem-vindo ao curso de Java!
+
+Supplier&lt;Double&gt; aleatorio = () -&gt; Math.random();   // só produz o número quando get() é chamado
+
+Function&lt;String, Integer&gt; tamanho = nome -&gt; nome.length();
+System.out.println(tamanho.apply("Java"));   // 4
+</code></pre>
+    <h3>Combinando Predicates: and, or, negate</h3>
+<pre><code>Predicate&lt;Integer&gt; maiorQue5  = n -&gt; n &gt; 5;
+Predicate&lt;Integer&gt; menorQue10 = n -&gt; n &lt; 10;
+
+Predicate&lt;Integer&gt; entre5e10 = maiorQue5.and(menorQue10);   // as duas verdadeiras
+Predicate&lt;Integer&gt; umaDelas  = maiorQue5.or(menorQue10);    // pelo menos uma
+Predicate&lt;Integer&gt; naoMaior  = maiorQue5.negate();          // inverte
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>entre5e10.test(7)</code>, <code>entre5e10.test(12)</code>, <code>umaDelas.test(12)</code>, <code>naoMaior.test(3)</code></span></summary><pre><code class="plain">true
+false
+true
+true</code></pre><p>7 é maior que 5 e menor que 10 (<code>and</code> verdadeiro). 12 não é menor que 10, então <code>and</code> falha. Mas 12 é maior que 5, então <code>or</code> é verdadeiro. 3 não é maior que 5, e o <code>negate</code> inverte esse falso em verdadeiro.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">"Nota maior que 6" e "converter nome em maiúsculas": qual interface funcional cada um é?</span></summary><p>"Nota maior que 6" é uma pergunta de sim ou não, então <code>Predicate</code>. "Converter nome em maiúsculas" recebe um texto e devolve outro texto transformado, então <code>Function&lt;String,String&gt;</code>.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Quem escolhe a interface é a tarefa: testar condição = <code>Predicate</code>; executar ação = <code>Consumer</code>; fornecer valor = <code>Supplier</code>; transformar valor = <code>Function</code>. No Stream: <code>filter</code> pede <code>Predicate</code>, <code>forEach</code> pede <code>Consumer</code>, <code>map</code> pede <code>Function</code>.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">crie um <code>Predicate&lt;String&gt;</code> "nome começa com A" e combine com "nome tem mais de 3 letras"</span></summary><pre><code>Predicate&lt;String&gt; comecaComA = s -&gt; s.startsWith("A");
+Predicate&lt;String&gt; longo = s -&gt; s.length() &gt; 3;
+Predicate&lt;String&gt; ambos = comecaComA.and(longo);   // ambos.test("Amanda") dá true; ambos.test("Ana") dá false
+</code></pre></details>
+
+    <h2 id="optional">Optional: o resultado que pode não existir</h2>
+    <p>Um método de busca (por exemplo, achar um aluno pela matrícula) pode não encontrar nada e devolver <code>null</code>. Se você esquecer de testar, aparece <code>NullPointerException</code>. <code>Optional&lt;T&gt;</code> representa <b>valor presente ou ausente</b> e deixa explícito, na assinatura do método, que o resultado pode não existir. Ele não elimina todos os <code>null</code> do Java.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um <code>Optional</code> é uma caixa que pode estar com algo dentro ou vazia. Em vez de te entregar "nada" (<code>null</code>) sem avisar, quem busca entrega sempre uma caixa, e você abre dizendo o que fazer se estiver vazia.</p></div>
+    <table>
+      <tr><th>Como criar</th><th>O que faz</th></tr>
+      <tr><td><code>Optional.of(v)</code></td><td>caixa com valor; <code>v</code> <b>não pode ser null</b> (<code>Optional.of(null)</code> lança <code>NullPointerException</code>)</td></tr>
+      <tr><td><code>Optional.ofNullable(v)</code></td><td>se <code>v</code> for null, vira caixa vazia</td></tr>
+      <tr><td><code>Optional.empty()</code></td><td>caixa vazia</td></tr>
+    </table>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>isPresent()</code> / <code>isEmpty()</code></td><td>tem valor? / está vazio?</td></tr>
+      <tr><td><code>get()</code></td><td>pega o valor (se vazio lança <code>NoSuchElementException</code>)</td></tr>
+      <tr><td><code>orElse(valor)</code></td><td>o valor, ou o padrão se vazio (padrão já calculado)</td></tr>
+      <tr><td><code>orElseGet(supplier)</code></td><td>o valor, ou chama o <code>Supplier</code> só se vazio</td></tr>
+      <tr><td><code>orElseThrow()</code></td><td>o valor, ou lança exceção se vazio</td></tr>
+      <tr><td><code>ifPresent(consumer)</code></td><td>executa a ação só se houver valor</td></tr>
+      <tr><td><code>map(function)</code></td><td>transforma o valor, se houver</td></tr>
+    </table>
+<pre><code>Optional&lt;String&gt; achado  = Optional.of("Ana");
+Optional&lt;String&gt; vazio   = Optional.empty();
+
+System.out.println(achado.orElse("Ninguém"));   // Ana
+System.out.println(vazio.orElse("Ninguém"));    // Ninguém
+achado.ifPresent(n -&gt; System.out.println("Achei " + n));   // Achei Ana
+vazio.ifPresent(n -&gt; System.out.println("Nunca imprime"));  // não faz nada
+System.out.println(achado.map(String::toUpperCase).get());  // ANA
+</code></pre>
+    <h3>orElse x orElseGet (cai em prova)</h3>
+<pre><code>static String gerarPadrao() {
+    System.out.println("Gerando valor padrao...");
+    return "Visitante";
+}
+
+Optional&lt;String&gt; nome = Optional.of("Ana");
+String a = nome.orElse(gerarPadrao());             // 1
+String b = nome.orElseGet(() -&gt; gerarPadrao());    // 2
+System.out.println(a + " " + b);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">quantas vezes aparece "Gerando valor padrao..." e o que o último <code>println</code> mostra?</span></summary><pre><code class="plain">Gerando valor padrao...
+Ana Ana</code></pre><p>A mensagem aparece <b>uma</b> vez, vinda da linha 1: em <code>orElse(gerarPadrao())</code> o Java precisa calcular o argumento antes de chamar <code>orElse</code> (avaliação <i>eager</i>), mesmo o Optional tendo valor. Na linha 2, o <code>Supplier</code> só é chamado se o Optional estiver vazio (<i>lazy</i>), então nada é impresso. O resultado é "Ana" nos dois: só muda se a função do padrão executa desnecessariamente.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Quando a diferença entre <code>orElse</code> e <code>orElseGet</code> realmente importa?</span></summary><p>Quando gerar o padrão é caro ou tem efeito colateral (consultar banco, ler arquivo, imprimir, gerar número). Com <code>orElse</code> esse custo é pago sempre; com <code>orElseGet</code> só quando o Optional está vazio. Para um valor simples como <code>"Visitante"</code>, tanto faz.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>Optional.of(null)</code> lança <code>NullPointerException</code>. Se o valor pode ser nulo, use <code>Optional.ofNullable</code>. E <code>get()</code> em Optional vazio lança <code>NoSuchElementException</code>: prefira <code>orElse</code>, <code>orElseGet</code> ou <code>orElseThrow</code>.</p></div>
+
+    <h2 id="stream-conceito">Stream: o conceito</h2>
+    <p>"A classe Stream fornece uma API para programação funcional." Um <code>Stream</code> conduz elementos de uma <b>fonte</b> por um <b>pipeline</b> (linha de montagem) de operações e produz um resultado, <b>sem modificar a fonte</b>.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma esteira de fábrica. As peças (elementos) entram de um lado; cada estação (<code>filter</code>, <code>map</code>) separa ou transforma; no fim uma caixa (<code>collect</code>) junta o resultado. O estoque original de peças não é tocado, e a esteira só liga quando o pedido final (a operação terminal) chega.</p></div>
+    <p>Compare o jeito antigo (passo a passo) com o de Stream (descreve o quê):</p>
+<pre><code>List&lt;Integer&gt; notas = List.of(4, 7, 8, 5, 9);
+
+// Tradicional: você descreve COMO
+List&lt;Integer&gt; aprovadas = new ArrayList&lt;&gt;();
+for (int nota : notas)
+    if (nota &gt;= 7)
+        aprovadas.add(nota);
+
+// Stream: você descreve O QUE
+List&lt;Integer&gt; aprovadas2 = notas.stream()
+        .filter(nota -&gt; nota &gt;= 7)
+        .collect(Collectors.toList());     // [7, 8, 9]
+</code></pre>
+    <h3>Características essenciais</h3>
+    <ul>
+      <li><b>Não armazena</b> elementos e <b>não é uma nova lista</b>: obtém os elementos de uma coleção, array ou gerador.</li>
+      <li>Permite <b>encadear</b> operações.</li>
+      <li>Cada elemento é processado <b>uma única vez</b>.</li>
+      <li><b>Não pode ser reutilizado</b> depois de uma operação terminal.</li>
+      <li>Pode ser <b>infinito</b> (as operações intermediárias, como <code>limit</code>, limitam os dados).</li>
+    </ul>
+    <h3>Como criar um Stream</h3>
+<pre><code>numeros.stream()                                  // de uma coleção (o mais comum)
+Stream.of("X", "T", "S", "P")                     // de valores soltos
+Stream.generate(() -&gt; new Random().nextInt(100))  // infinito: gera sempre (use limit!)
+Stream.iterate(1, n -&gt; n * 2).limit(5)            // 1, 2, 4, 8, 16 (infinito, cortado em 5)
+</code></pre>
+    <h3>As duas fases do pipeline</h3>
+    <table>
+      <tr><th>Fase</th><th>O que acontece</th><th>Quem</th></tr>
+      <tr><td>1. Montar</td><td>define-se a fonte e as operações (nada é executado)</td><td>operações <b>intermediárias</b> (lazy)</td></tr>
+      <tr><td>2. Executar</td><td>os dados fluem pelo pipeline e o resultado é produzido</td><td>operação <b>terminal</b> (eager)</td></tr>
+    </table>
+<pre><code class="plain">Fonte  -&gt;  filter  -&gt;  map  -&gt;  collect
+(lista)    (seleciona) (transforma) (terminal: pede o resultado)</code></pre>
+    <p>Pergunte-se sempre: <i>qual a fonte? quais operações selecionam ou transformam? qual a terminal que pede o resultado?</i></p>
+    <h3>Lazy x Eager</h3>
+    <p><b>Lazy</b> (avaliação tardia) = operações intermediárias: definidas agora, processadas depois. <b>Eager</b> (imediata) = operações terminais. Analogia do professor: lazy é <i>escrever a receita</i>; eager é <i>começar a cozinhar</i>. E "lazy não significa nunca executar, e sim executar quando o resultado for solicitado".</p>
+<pre><code>List&lt;Integer&gt; numeros = List.of(1, 2, 3, 4);
+
+Stream&lt;Integer&gt; s = numeros.stream().filter(n -&gt; {
+    System.out.println("Testando " + n);
+    return n &gt; 2;
+});
+System.out.println("Stream definida.");
+
+List&lt;Integer&gt; r = s.collect(Collectors.toList());   // aqui a esteira liga
+System.out.println(r);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">em que ordem aparecem as mensagens?</span></summary><pre><code class="plain">Stream definida.
+Testando 1
+Testando 2
+Testando 3
+Testando 4
+[3, 4]</code></pre><p>Sem terminal, o <code>filter</code> não testou nada, por isso "Stream definida." sai primeiro. Só ao chamar <code>collect</code> os elementos passam pelo filtro.</p></details>
+    <h3>Cada elemento percorre o pipeline inteiro</h3>
+<pre><code>Stream.of("a", "bb", "ccc")
+    .filter(s -&gt; { System.out.println("filter " + s); return s.length() &gt; 1; })
+    .map(s -&gt; { System.out.println("map " + s); return s.toUpperCase(); })
+    .forEach(s -&gt; System.out.println("forEach " + s));
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">as operações rodam "tudo do filter, depois tudo do map" ou elemento por elemento?</span></summary><pre><code class="plain">filter a
+filter bb
+map bb
+forEach BB
+filter ccc
+map ccc
+forEach CCC</code></pre><p>Elemento por elemento. "a" é barrado no <code>filter</code> e não chega ao <code>map</code>. "bb" passa por todo o pipeline antes de "ccc" começar. (Exceção: <code>sorted</code> precisa ver vários elementos antes de produzir saída.)</p></details>
+    <h3>Stream não é reutilizável</h3>
+<pre><code>Stream&lt;Integer&gt; st = numeros.stream();
+st.forEach(System.out::println);      // operação terminal: o stream é consumido
+st.filter(n -&gt; n &lt; 3);                // IllegalStateException: stream has already been operated upon or closed
+</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p>Depois de uma operação terminal, o stream está "cerrado". Para processar de novo, crie outro com <code>numeros.stream()</code>.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o Stream não pode ser reutilizado, se a lista continua lá?</span></summary><p>Porque o Stream não é a lista: é uma esteira de uma só passada (os elementos fluem uma vez). A lista (fonte) continua intacta e pode gerar quantos streams novos você quiser.</p></details>
+    <div class="box pegadinha"><span class="tag">Atenção: erro no slide</span><p>Um slide afirma que "Stream também implementa <code>Iterable</code>". Isso está <b>errado</b> na API real: <code>Stream</code> <b>não</b> implementa <code>Iterable</code>. Por isso <code>for (String s : stream)</code> não compila. O <code>forEach</code> que existe em <code>List</code>, <code>Set</code> etc. vem de <code>Iterable</code> (adicionado no Java 8); o <code>Stream</code> tem o <b>seu próprio</b> <code>forEach</code>, que é operação terminal.</p></div>
+
+    <h2 id="operacoes">Operações do Stream</h2>
+    <table>
+      <tr><th>Intermediárias (lazy, devolvem Stream)</th><th>O que fazem</th></tr>
+      <tr><td><code>filter(Predicate)</code></td><td>seleciona os que passam no teste</td></tr>
+      <tr><td><code>map(Function)</code></td><td>transforma cada elemento (pode mudar o tipo)</td></tr>
+      <tr><td><code>flatMap(Function)</code></td><td>transforma cada elemento em um Stream e achata tudo em um só</td></tr>
+      <tr><td><code>distinct()</code></td><td>remove repetidos</td></tr>
+      <tr><td><code>sorted()</code> / <code>sorted(Comparator)</code></td><td>ordena (precisa considerar vários elementos antes de produzir saída)</td></tr>
+      <tr><td><code>limit(n)</code></td><td>só os primeiros <code>n</code></td></tr>
+      <tr><td><code>skip(n)</code></td><td>pula os primeiros <code>n</code></td></tr>
+    </table>
+    <table>
+      <tr><th>Terminais (eager, encerram o stream)</th><th>O que fazem</th></tr>
+      <tr><td><code>collect(Collector)</code></td><td>junta o resultado numa coleção, mapa, texto...</td></tr>
+      <tr><td><code>forEach(Consumer)</code></td><td>executa uma ação em cada elemento (void)</td></tr>
+      <tr><td><code>count()</code></td><td>quantos elementos (devolve <code>long</code>)</td></tr>
+      <tr><td><code>findFirst()</code></td><td>o primeiro, como <b><code>Optional</code></b></td></tr>
+      <tr><td><code>anyMatch(Predicate)</code> / <code>allMatch(Predicate)</code></td><td>algum atende? / todos atendem? (boolean)</td></tr>
+      <tr><td><code>sum()</code></td><td>soma (só em streams numéricas: <code>IntStream</code>, <code>DoubleStream</code>)</td></tr>
+      <tr><td><code>reduce(...)</code></td><td>combina todos os valores em um</td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>Pipeline que não termina em operação terminal <b>não executa nada</b>. Operação intermediária devolve outro Stream (por isso dá para encadear); terminal devolve resultado (lista, número, boolean, Optional, void) e fecha o stream.</p></div>
+    <h3>filter e map</h3>
+<pre><code>List&lt;Integer&gt; numbers = List.of(4, 1, 9, 6, 8, 3);
+
+numbers.stream().filter(n -&gt; n &gt; 5).forEach(System.out::println);
+// 9, 6, 8
+
+numbers.stream().filter(n -&gt; n &gt; 5).map(n -&gt; n * n).forEach(System.out::println);
+// 81, 36, 64
+
+List&lt;String&gt; nomes = List.of("Joao", "Ana", "Pedro", "Li");
+List&lt;String&gt; r = nomes.stream()
+        .filter(n -&gt; n.length() &gt; 3)       // Predicate&lt;String&gt;
+        .map(n -&gt; n.toUpperCase())          // Function&lt;String,String&gt;
+        .collect(Collectors.toList());      // [JOAO, PEDRO]
+
+List&lt;Double&gt; precos = List.of(40.0, 80.0, 120.0, 200.0);
+List&lt;Double&gt; comDesconto = precos.stream()
+        .filter(p -&gt; p &gt; 50.0)              // Predicate&lt;Double&gt;
+        .map(p -&gt; p * 0.9)                  // Function&lt;Double,Double&gt;: 10% de desconto
+        .collect(Collectors.toList());      // [72.0, 108.0, 180.0]
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>List.of(3, 1, 3, 2, 1).stream().distinct().sorted().skip(1).collect(Collectors.toList())</code></span></summary><pre><code class="plain">[2, 3]</code></pre><p><code>distinct</code> dá [3, 1, 2]; <code>sorted</code> dá [1, 2, 3]; <code>skip(1)</code> pula o 1 e fica [2, 3].</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a ordem <code>filter</code> e depois <code>map</code> costuma ser melhor que <code>map</code> e depois <code>filter</code>?</span></summary><p>Filtrando primeiro, a transformação roda em menos elementos. No exemplo dos preços, o desconto é calculado só para os que passam de 50.</p></details>
+
+    <h3>mapToInt e sum</h3>
+    <p>Um <code>Stream&lt;Integer&gt;</code> não tem <code>sum()</code>. Você converte para <code>IntStream</code> com <code>mapToInt</code> (que desembrulha o <code>Integer</code> para <code>int</code>) e aí soma.</p>
+<pre><code>List&lt;Integer&gt; valores = List.of(2, 5, 8, 3, 10);
+int soma = valores.stream()
+        .filter(n -&gt; n &gt; 4)        // 5, 8, 10
+        .mapToInt(n -&gt; n)          // Stream&lt;Integer&gt; -&gt; IntStream
+        .sum();                    // 23
+</code></pre>
+
+    <h3>reduce</h3>
+    <p>Terminal. Combina os valores acumulando um resultado. Há <b>três versões</b> (1, 2 e 3 argumentos). O resultado pode ser do mesmo tipo <code>T</code>, de outro tipo ou <code>Optional&lt;T&gt;</code>.</p>
+    <table>
+      <tr><th>Versão</th><th>Devolve</th><th>Exemplo</th></tr>
+      <tr><td><code>reduce(acumulador)</code></td><td><code>Optional&lt;T&gt;</code> (stream pode ser vazio)</td><td><code>reduce((a, b) -&gt; a + b)</code></td></tr>
+      <tr><td><code>reduce(identidade, acumulador)</code></td><td><code>T</code> (a identidade é o valor inicial)</td><td><code>reduce(0, (a, b) -&gt; a + b)</code></td></tr>
+      <tr><td><code>reduce(identidade, acumulador, combinador)</code></td><td>outro tipo <code>U</code></td><td>usada para mudar o tipo do resultado e em streams paralelas</td></tr>
+    </table>
+<pre><code>Optional&lt;Integer&gt; resultado = numbers.stream()      // [4, 1, 9, 6, 8, 3]
+        .filter(n -&gt; n &gt; 5)                        // 9, 6, 8
+        .map(n -&gt; n * n)                           // 81, 36, 64
+        .reduce((a, b) -&gt; a + b);                  // 81 + 36 + 64
+System.out.println(resultado.get());               // 181
+</code></pre>
+
+    <h3>flatMap</h3>
+    <p>Intermediário. Transforma cada elemento em um Stream e <b>achata (flatten)</b> tudo em um só Stream.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Você tem várias caixas e dentro de cada uma há objetos. <code>map</code> te devolve as mesmas caixas, transformadas. <code>flatMap</code> abre todas as caixas e despeja o conteúdo numa única pilha plana.</p></div>
+<pre><code>List&lt;List&lt;String&gt;&gt; listas = List.of(List.of("A", "B"), List.of("C", "D"));
+List&lt;String&gt; todas = listas.stream()
+        .flatMap(lista -&gt; lista.stream())      // cada lista vira um Stream, e tudo se junta
+        .collect(Collectors.toList());         // [A, B, C, D]
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Se eu usasse <code>map(lista -&gt; lista.stream())</code> em vez de <code>flatMap</code>, qual seria o tipo do resultado?</span></summary><p><code>Stream&lt;Stream&lt;String&gt;&gt;</code>: um stream de streams (as caixas continuariam separadas). O <code>flatMap</code> remove esse nível extra e dá <code>Stream&lt;String&gt;</code>.</p></details>
+
+    <h3>findFirst e Optional</h3>
+<pre><code>List&lt;String&gt; nomes = List.of("Bia", "Ana", "Bruno", "Amanda");
+Optional&lt;String&gt; primeiro = nomes.stream()
+        .filter(n -&gt; n.startsWith("A"))
+        .findFirst();                                  // Optional&lt;String&gt;
+String resultado = primeiro.orElse("Nao encontrado");   // Ana
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>findFirst()</code> devolve <code>Optional&lt;String&gt;</code> e não <code>String</code>?</span></summary><p>Porque pode não existir elemento (stream vazio ou nenhum passou no filtro). O <code>Optional</code> torna essa ausência explícita e obriga você a decidir o que fazer, em vez de receber um <code>null</code> inesperado.</p></details>
+
+    <h3>Curto-circuito</h3>
+    <p>Algumas operações terminais podem <b>parar cedo</b>, sem processar todos os elementos: <code>anyMatch</code>, <code>findFirst</code>, <code>findAny</code>, <code>allMatch</code> (para ao achar o primeiro que falha). O <code>limit</code> também corta streams.</p>
+<pre><code>boolean achou = Stream.of(1, 2, 3, 4)
+        .map(n -&gt; { System.out.println("vendo " + n); return n; })
+        .anyMatch(n -&gt; n == 2);
+System.out.println(achou);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">o 3 e o 4 são vistos?</span></summary><pre><code class="plain">vendo 1
+vendo 2
+true</code></pre><p>Ao achar o 2, o <code>anyMatch</code> já sabe a resposta e para. O 3 e o 4 nem passam pelo <code>map</code>. É isso que permite trabalhar com streams infinitas: <code>Stream.iterate(1, n -&gt; n + 1).anyMatch(n -&gt; n &gt; 10)</code> termina.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>count()</code> devolve <code>long</code> (não <code>int</code>). <code>sum()</code> não existe em <code>Stream&lt;Integer&gt;</code>, só em <code>IntStream</code>/<code>DoubleStream</code>. <code>findFirst()</code> devolve <code>Optional</code>. <code>forEach</code> e <code>collect</code> são terminais; <code>filter</code> e <code>map</code> não.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">com <code>List&lt;Integer&gt; nums = List.of(3, 8, 2, 9)</code>, como contar quantos são maiores que 2 e como saber se todos são positivos?</span></summary><pre><code>long qtd = nums.stream().filter(n -&gt; n &gt; 2).count();       // 3
+boolean todosPositivos = nums.stream().allMatch(n -&gt; n &gt; 0);   // true
+</code></pre></details>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1) Contas com saldo maior que 1500, ordenadas por nome, numa nova lista</h3>
+    <p>Dados (nome, saldo): Marco 500.45, Pedro 1909, Andre 200, Ana 4973, John 1500, Leonel 23000. Enunciado: filtrar saldo &gt; 1500, ordenar por nome, guardar numa lista nova e exibir cada conta.</p>
+<pre><code>public static void filter_method(List&lt;Conta&gt; collection) {
+    List&lt;Conta&gt; pares = collection.stream()
+            .filter(n -&gt; n.getSaldo() &gt; 1500)                          // 1) seleciona
+            .sorted((c1, c2) -&gt; c1.getNome().compareTo(c2.getNome()))   // 2) ordena por nome
+            .collect(Collectors.toList());                              // 3) nova lista
+    pares.forEach(e -&gt; System.out.println(e));                          // 4) exibe
+}
+// forma curta do sorted: .sorted(Comparator.comparing(Conta::getNome))
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">quais contas aparecem e em que ordem? (John tem exatamente 1500)</span></summary><pre><code class="plain">Ana 4973.0
+Leonel 23000.0
+Pedro 1909.0</code></pre><p>(O formato depende do <code>toString</code> de <code>Conta</code>.) John fica de fora porque 1500 <b>não é maior</b> que 1500. Marco e Andre têm saldo baixo. Ordenando os três restantes por nome: Ana, Leonel, Pedro.</p></details>
+
+    <h3>2) Downcast com instanceof: cachorros com idade maior que 4</h3>
+    <p>Lista de <code>Animal</code> com cachorros, gatos e pássaros. Queremos só os <code>Cachorro</code> com idade &gt; 4.</p>
+<pre><code>List&lt;Cachorro&gt; velhos = animais.stream()
+        .filter(a -&gt; a instanceof Cachorro)    // 1) fica só com a subclasse
+        .map(a -&gt; (Cachorro) a)               // 2) cast: Stream&lt;Animal&gt; vira Stream&lt;Cachorro&gt;
+        .filter(c -&gt; c.getIdade() &gt; 4)         // 3) agora dá para usar getIdade()
+        .collect(Collectors.toList());
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">com Rex (5), Bob (2), Spike (8), um Gato e um Pássaro, quem sobra?</span></summary><pre><code class="plain">Rex - 5 anos
+Spike - 8 anos</code></pre><p>Gato e Pássaro caem no primeiro <code>filter</code> (não são <code>Cachorro</code>). Bob é cachorro mas tem 2 anos, então cai no segundo <code>filter</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que precisa do <code>map(a -&gt; (Cachorro) a)</code> entre os dois filtros?</span></summary><p>Depois do primeiro <code>filter</code>, o tipo do stream ainda é <code>Stream&lt;Animal&gt;</code>, e <code>Animal</code> não tem <code>getIdade()</code> de <code>Cachorro</code>. O <code>map</code> com cast converte cada elemento para <code>Cachorro</code>, e o stream passa a ser <code>Stream&lt;Cachorro&gt;</code>. O <code>instanceof</code> antes evita <code>ClassCastException</code>.</p></details>
+
+    <h3>3) flatMap: alunos de várias escolas cujo nome começa com A</h3>
+    <p>Lista de <code>School</code>, cada uma com uma <code>List&lt;Student&gt;</code>.</p>
+<pre><code>List&lt;Student&gt; studentsWithA = schools.stream()
+        .flatMap(school -&gt; school.getStudents().stream())     // junta os alunos de todas as escolas
+        .filter(s -&gt; s.getName().toLowerCase().startsWith("a")) // 'A' ou 'a'
+        .collect(Collectors.toList());
+studentsWithA.forEach(System.out::println);
+</code></pre>
+    <details class="reveal"><summary>Ver uma solução <span class="q">o resultado do slide</span></summary><p>Aparecem Alice, Ana, Arthur, Amanda e alex (5 alunos). Charlie, David e Bob ficam de fora. O <code>toLowerCase()</code> é o que faz "alex" (minúsculo) passar também.</p></details>
+
+    <h3>4) Para praticar: notas</h3>
+    <p>Lista <code>[3, 6, 7, 9, 5, 10]</code>. Selecionar notas &gt;= 7, transformar em mensagem "Nota: 9" e guardar numa lista. Desafio: achar a primeira nota &gt; 8 ou "Nenhuma nota encontrada".</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+<pre><code>List&lt;Integer&gt; notas = List.of(3, 6, 7, 9, 5, 10);
+
+List&lt;String&gt; msgs = notas.stream()
+        .filter(n -&gt; n &gt;= 7)
+        .map(n -&gt; "Nota: " + n)
+        .collect(Collectors.toList());
+System.out.println(msgs);          // [Nota: 7, Nota: 9, Nota: 10]
+
+String primeira = notas.stream()
+        .filter(n -&gt; n &gt; 8)
+        .findFirst()                // Optional&lt;Integer&gt;
+        .map(n -&gt; "Nota: " + n)
+        .orElse("Nenhuma nota encontrada");
+System.out.println(primeira);      // Nota: 9
+</code></pre></details>
+
+    <h2 id="collectors">Collectors</h2>
+    <p><code>Collectors</code> é uma classe utilitária de <code>java.util.stream</code> com implementações prontas de <code>Collector</code> para reduções comuns. Você passa o coletor para <code>collect()</code>: <code>stream.collect(Collectors.algumaCoisa())</code>. Ele constrói o resultado acumulando os elementos.</p>
+    <p>Base de todos os exemplos abaixo:</p>
+<pre><code>record Produto(String nome, double preco, String categoria) {}
+
+List&lt;Produto&gt; produtos = List.of(
+    new Produto("Notebook", 3500.0, "Eletronicos"),
+    new Produto("Mouse",      80.0, "Eletronicos"),
+    new Produto("Cadeira",   450.0, "Moveis"),
+    new Produto("Monitor",  1200.0, "Eletronicos"),
+    new Produto("Mesa",      600.0, "Moveis"));
+</code></pre>
+    <p>(Um <code>record</code> gera os acessores <code>nome()</code>, <code>preco()</code>, <code>categoria()</code>, por isso a referência é <code>Produto::nome</code>.)</p>
+    <table>
+      <tr><th>Quero...</th><th>Uso</th><th>Resultado</th></tr>
+      <tr><td>Listar</td><td><code>toList()</code></td><td><code>List&lt;T&gt;</code></td></tr>
+      <tr><td>Deduplicar</td><td><code>toSet()</code></td><td><code>Set&lt;T&gt;</code></td></tr>
+      <tr><td>Indexar</td><td><code>toMap(k, v)</code></td><td><code>Map&lt;K,V&gt;</code></td></tr>
+      <tr><td>Indexar com conflito</td><td><code>toMap(k, v, merge)</code></td><td><code>Map&lt;K,V&gt;</code></td></tr>
+      <tr><td>Juntar texto</td><td><code>joining(d, pre, suf)</code></td><td><code>String</code></td></tr>
+      <tr><td>Agrupar</td><td><code>groupingBy(classif)</code></td><td><code>Map&lt;K,List&lt;T&gt;&gt;</code></td></tr>
+      <tr><td>Agrupar e agregar</td><td><code>groupingBy(classif, down)</code></td><td><code>Map&lt;K,R&gt;</code></td></tr>
+      <tr><td>Dividir em 2</td><td><code>partitioningBy(pred)</code></td><td><code>Map&lt;Boolean,List&lt;T&gt;&gt;</code></td></tr>
+      <tr><td>Contar</td><td><code>counting()</code></td><td><code>Long</code></td></tr>
+      <tr><td>Somar e média</td><td><code>summingX</code>, <code>averagingX</code></td><td>número</td></tr>
+      <tr><td>Estatísticas</td><td><code>summarizingX</code></td><td><code>XSummaryStatistics</code></td></tr>
+    </table>
+    <h3>toList e toSet</h3>
+<pre><code>List&lt;String&gt; nomes = produtos.stream().map(Produto::nome).collect(Collectors.toList());
+// [Notebook, Mouse, Cadeira, Monitor, Mesa]
+
+Set&lt;String&gt; categorias = produtos.stream().map(Produto::categoria).collect(Collectors.toSet());
+// 2 elementos, sem duplicatas (a ordem de um Set não é garantida): [Moveis, Eletronicos]
+</code></pre>
+    <h3>toMap (3 variações)</h3>
+<pre><code>// 1) toMap(chave, valor)
+Map&lt;String, Double&gt; precoPorNome = produtos.stream()
+        .collect(Collectors.toMap(Produto::nome, Produto::preco));
+// nomes são únicos: OK. {Cadeira=450.0, Mesa=600.0, Monitor=1200.0, Notebook=3500.0, Mouse=80.0}
+// (ordem de HashMap: pode variar)
+
+// Chave DUPLICADA: há dois "Moveis"
+produtos.stream().collect(Collectors.toMap(Produto::categoria, Produto::nome));
+// IllegalStateException: Duplicate key Moveis (attempted merging values Cadeira and Mesa)
+
+// 2) toMap(chave, valor, merge): o 3º argumento resolve o conflito
+Map&lt;String, Double&gt; totalPorCategoria = produtos.stream()
+        .collect(Collectors.toMap(Produto::categoria, Produto::preco, (a, b) -&gt; a + b));
+// {Moveis=1050.0, Eletronicos=4780.0}
+
+// 3) toMap(chave, valor, merge, supplier): escolhe o tipo do Map
+Map&lt;String, Double&gt; ordenado = produtos.stream()
+        .collect(Collectors.toMap(Produto::categoria, Produto::preco, Double::sum, TreeMap::new));
+// {Eletronicos=4780.0, Moveis=1050.0}   (TreeMap: chaves em ordem)
+</code></pre>
+    <table>
+      <tr><th>Função de merge</th><th>Efeito no conflito</th></tr>
+      <tr><td><code>(a, b) -&gt; a + b</code> (ou <code>Double::sum</code>)</td><td>soma os valores</td></tr>
+      <tr><td><code>(a, b) -&gt; a</code></td><td>mantém o primeiro</td></tr>
+      <tr><td><code>(a, b) -&gt; b</code></td><td>mantém o último</td></tr>
+      <tr><td><code>BinaryOperator.maxBy(...)</code></td><td>mantém o maior segundo um critério</td></tr>
+    </table>
+    <p>No 4º argumento use <code>TreeMap::new</code> (ordenado por chave) ou <code>LinkedHashMap::new</code> (preserva a ordem de inserção).</p>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>toMap(Produto::categoria, Produto::nome)</code> explode, mas <code>toMap(Produto::nome, Produto::preco)</code> não?</span></summary><p>Um <code>Map</code> não pode ter chave repetida. Cada nome de produto é único, então não há conflito. Já a categoria "Moveis" aparece duas vezes (Cadeira e Mesa), e sem um terceiro argumento dizendo como combinar, o coletor lança <code>IllegalStateException: Duplicate key</code>. (Note que é <code>IllegalStateException</code>, e não uma sobrescrita silenciosa como o <code>put</code> de um <code>Map</code>.)</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Chave duplicada em <code>toMap</code> sem função de merge = <code>IllegalStateException: Duplicate key</code>. O mesmo problema com <code>map.put</code> não dá erro (apenas substitui), mas o <code>toMap</code> é mais rigoroso.</p></div>
+
+    <h3>joining</h3>
+    <p>Junta elementos em uma <code>String</code>. Exige um stream de <code>CharSequence</code> (como <code>String</code>), então use <code>map(...)</code> antes.</p>
+<pre><code>produtos.stream().map(Produto::nome).collect(Collectors.joining());
+// "NotebookMouseCadeiraMonitorMesa"
+produtos.stream().map(Produto::nome).collect(Collectors.joining(", "));
+// "Notebook, Mouse, Cadeira, Monitor, Mesa"
+produtos.stream().map(Produto::nome).collect(Collectors.joining(", ", "[", "]"));
+// "[Notebook, Mouse, Cadeira, Monitor, Mesa]"   (delimitador, prefixo, sufixo)
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>produtos.stream().collect(Collectors.joining(", "))</code> <b>não compila</b>: o stream é de <code>Produto</code>, não de texto. Falta o <code>map(Produto::nome)</code>.</p></div>
+
+    <h3>groupingBy e partitioningBy</h3>
+<pre><code>// groupingBy: N grupos, um por valor da chave
+Map&lt;String, List&lt;Produto&gt;&gt; porCategoria = produtos.stream()
+        .collect(Collectors.groupingBy(Produto::categoria));
+// Eletronicos -&gt; [Notebook, Mouse, Monitor];  Moveis -&gt; [Cadeira, Mesa]
+// (na tela aparecem os records inteiros; a ordem das chaves pode variar)
+
+// groupingBy com coletor "downstream": o valor deixa de ser lista
+Map&lt;String, Long&gt; qtd = produtos.stream()
+        .collect(Collectors.groupingBy(Produto::categoria, Collectors.counting()));
+// {Moveis=2, Eletronicos=3}   (counting devolve Long)
+
+// partitioningBy: divisão binária, SEMPRE com chaves true e false
+Map&lt;Boolean, List&lt;Produto&gt;&gt; caros = produtos.stream()
+        .collect(Collectors.partitioningBy(p -&gt; p.preco() &gt; 1000.0));
+// false -&gt; [Mouse, Cadeira, Mesa];  true -&gt; [Notebook, Monitor]
+</code></pre>
+    <table>
+      <tr><th></th><th><code>groupingBy</code></th><th><code>partitioningBy</code></th></tr>
+      <tr><td>Recebe</td><td>função de classificação (<code>Function</code>)</td><td>teste (<code>Predicate</code>)</td></tr>
+      <tr><td>Chaves</td><td>qualquer valor que a função devolver</td><td>só <code>true</code> e <code>false</code></td></tr>
+      <tr><td>Número de grupos</td><td>N</td><td>exatamente 2 (os dois existem, mesmo vazios)</td></tr>
+      <tr><td>Tipo</td><td><code>Map&lt;K, List&lt;T&gt;&gt;</code></td><td><code>Map&lt;Boolean, List&lt;T&gt;&gt;</code></td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>counting()</code> está no segundo argumento do <code>groupingBy</code>?</span></summary><p>O primeiro argumento diz <b>como separar</b> em grupos (por categoria). O segundo (o <i>downstream</i>) diz <b>o que fazer com cada grupo</b>. Sem ele, cada grupo vira uma <code>List</code>; com <code>counting()</code>, cada grupo vira um número (quantos elementos tem). Por isso o tipo muda de <code>Map&lt;String,List&lt;Produto&gt;&gt;</code> para <code>Map&lt;String,Long&gt;</code>.</p></details>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q"><code>partitioningBy(p -&gt; p.preco() &gt; 5000.0)</code>: o que tem em <code>get(true)</code> e em <code>get(false)</code>?</span></summary><p><code>get(true)</code> é uma lista vazia (<code>[]</code>) e <code>get(false)</code> tem os 5 produtos. O <code>partitioningBy</code> sempre cria as duas chaves, ainda que uma fique vazia. Já o <code>groupingBy</code> só cria grupos que têm elemento.</p></details>
+
+    <h3>summarizing, summing e averaging</h3>
+<pre><code>DoubleSummaryStatistics stats = produtos.stream()
+        .collect(Collectors.summarizingDouble(Produto::preco));    // uma passada só
+
+stats.getCount();     // 5
+stats.getSum();       // 5830.0
+stats.getMin();       // 80.0
+stats.getMax();       // 3500.0
+stats.getAverage();   // 1166.0
+
+double total = produtos.stream().collect(Collectors.summingDouble(Produto::preco));      // 5830.0
+double media = produtos.stream().collect(Collectors.averagingDouble(Produto::preco));    // 1166.0
+</code></pre>
+    <p>Existem as versões para <code>Int</code>, <code>Long</code> e <code>Double</code>. <code>summarizing</code> devolve contagem, soma, mínimo, máximo e média de uma vez.</p>
+
+    <h3>Coletores aninhados</h3>
+    <p>O segundo argumento do <code>groupingBy</code> pode ser outro coletor, que por sua vez pode receber outro. Leia de dentro para fora, nível por nível:</p>
+<pre><code>Map&lt;String, String&gt; relatorio = produtos.stream().collect(
+    Collectors.groupingBy(
+        Produto::categoria,                         // 1o nível: agrupa por categoria
+        Collectors.mapping(Produto::nome,           // 2o nível: de cada produto, pega só o nome
+            Collectors.joining(" | "))));           // 3o nível: junta os nomes num texto
+
+// {Moveis=Cadeira | Mesa, Eletronicos=Notebook | Mouse | Monitor}   (ordem das chaves pode variar)
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir <span class="q">qual o tipo de <code>relatorio.get("Moveis")</code> e o valor?</span></summary><pre><code class="plain">String: "Cadeira | Mesa"</code></pre><p>O 3º nível (<code>joining</code>) transforma cada grupo numa <code>String</code>, por isso o mapa é <code>Map&lt;String,String&gt;</code>.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">como obter, por categoria, a <b>soma dos preços</b>? E os nomes dos produtos <b>caros</b> (preço &gt; 1000) em uma lista?</span></summary><pre><code>Map&lt;String, Double&gt; soma = produtos.stream()
+        .collect(Collectors.groupingBy(Produto::categoria,
+                 Collectors.summingDouble(Produto::preco)));
+// {Moveis=1050.0, Eletronicos=4780.0}
+
+List&lt;String&gt; nomesCaros = produtos.stream()
+        .filter(p -&gt; p.preco() &gt; 1000.0)
+        .map(Produto::nome)
+        .collect(Collectors.toList());   // [Notebook, Monitor]
+</code></pre></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Escolha de recurso (resumo do professor): testar condição = <code>Predicate</code>; executar ação = <code>Consumer</code>; fornecer valor = <code>Supplier</code>; transformar valor = <code>Function</code>; resultado possivelmente ausente = <code>Optional</code>; selecionar = <code>filter</code>; transformar = <code>map</code>; obter o resultado = operação terminal.</p></div>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li>Lambda = função anônima: <code>(parâmetros) -&gt; corpo</code>. Chaves exigem <code>return</code> e <code>;</code>. Só funciona onde há uma interface funcional (um único método abstrato).</li>
+      <li>Referência de método <code>::</code>: <code>Classe::estático</code>, <code>Classe::instância</code> (<code>Conta::getNome</code>), <code>objeto::método</code> (<code>System.out::println</code>) e <code>Classe::new</code> (construtor). Sem parênteses.</li>
+      <li><code>Predicate&lt;T&gt;</code>: <code>boolean test(T)</code> (pergunta, <code>filter</code>), com <code>and</code>, <code>or</code>, <code>negate</code>. <code>Consumer&lt;T&gt;</code>: <code>void accept(T)</code> (ação, <code>forEach</code>). <code>Supplier&lt;T&gt;</code>: <code>T get()</code> (entrega). <code>Function&lt;T,R&gt;</code>: <code>R apply(T)</code> (transforma, <code>map</code>).</li>
+      <li><code>Optional</code>: <code>of</code> (não aceita null), <code>ofNullable</code>, <code>empty</code>. <code>orElse(valor)</code> avalia o argumento sempre (eager); <code>orElseGet(supplier)</code> só se vazio (lazy).</li>
+      <li>Stream = pipeline <b>fonte, intermediárias, terminal</b>. Não armazena, não altera a fonte, processa cada elemento uma vez e <b>não é reutilizável</b> após a terminal (<code>IllegalStateException</code>).</li>
+      <li>Intermediárias são <b>lazy</b> (<code>filter, map, flatMap, distinct, sorted, limit, skip</code>); terminais são <b>eager</b> (<code>collect, forEach, count, findFirst, anyMatch, allMatch, sum, reduce</code>). Sem terminal, nada executa.</li>
+      <li>Curto-circuito: <code>anyMatch</code>, <code>allMatch</code>, <code>findFirst</code>, <code>findAny</code>, <code>limit</code> podem parar cedo (permite streams infinitas).</li>
+      <li><code>findFirst</code> devolve <code>Optional</code>. <code>count</code> devolve <code>long</code>. <code>sum</code> só em <code>IntStream</code>/<code>DoubleStream</code> (<code>mapToInt(n -&gt; n).sum()</code>). <code>reduce</code> tem 3 versões; a de 1 argumento devolve <code>Optional</code>.</li>
+      <li><code>flatMap</code> achata streams aninhados em um só. <code>Stream</code> <b>não</b> implementa <code>Iterable</code> (o slide erra); <code>forEach</code> do Stream é terminal.</li>
+      <li><code>toList</code>, <code>toSet</code>, <code>toMap(k,v)</code> (chave duplicada = <code>IllegalStateException: Duplicate key</code>), <code>toMap(k,v,merge)</code>, <code>toMap(k,v,merge,supplier)</code> (<code>TreeMap::new</code>).</li>
+      <li><code>joining(delim, prefixo, sufixo)</code> exige stream de texto (faça <code>map</code> antes).</li>
+      <li><code>groupingBy(classif)</code> = <code>Map&lt;K,List&lt;T&gt;&gt;</code>; <code>groupingBy(classif, downstream)</code> muda o valor; <code>partitioningBy(pred)</code> = sempre <code>Map&lt;Boolean,List&lt;T&gt;&gt;</code> com as duas chaves.</li>
+      <li><code>counting()</code> devolve <code>Long</code>; <code>summarizingX</code> dá count, sum, min, max e average de uma passada; coletores se aninham (<code>groupingBy</code> + <code>mapping</code> + <code>joining</code>).</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="streams"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/streams.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

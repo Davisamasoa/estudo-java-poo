@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interfaces gráficas com Swing · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="swing" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 10</div>
+    <h1>Interfaces gráficas com Swing</h1>
+    <p class="lead">Até aqui seus programas conversavam pelo console. Com Swing eles ganham janelas, botões e caixas de diálogo: é o que o usuário comum realmente enxerga.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Explicar a diferença entre AWT (pesado) e Swing (leve), e o que é look and feel e JFC.</li>
+      <li>Desenhar a hierarquia <code>Component</code> &gt; <code>Container</code> &gt; <code>JComponent</code> e a de <code>JFrame</code>/<code>JDialog</code>.</li>
+      <li>Montar uma janela com <code>JFrame</code>, <code>JPanel</code>, <code>ContentPane</code> e escolher o <code>setDefaultCloseOperation</code> certo.</li>
+      <li>Usar <code>JLabel</code>, <code>JTextField</code>, <code>JTextArea</code>, <code>JPasswordField</code>, <code>JButton</code>, <code>JCheckBox</code>, <code>JRadioButton</code> + <code>ButtonGroup</code>, <code>JComboBox</code> e <code>JList</code>.</li>
+      <li>Usar <code>JOptionPane</code> (mensagem, entrada, confirmação) e converter a entrada com <code>parseInt</code>.</li>
+      <li>Escolher o layout: <code>FlowLayout</code>, <code>BorderLayout</code>, <code>GridLayout</code>, <code>BoxLayout</code>, <code>GridBagLayout</code>.</li>
+      <li>Tratar eventos com <code>ActionListener</code> (classe interna, anônima e lambda), <code>MouseListener</code> e <code>KeyListener</code>.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">Um <code>JButton</code> recém-criado e colocado na janela já faz algo quando o usuário clica nele?</span></summary><p>Não. O botão só aparece. Para reagir ao clique é preciso criar um ouvinte (<code>ActionListener</code>) e registrá-lo no botão com <code>addActionListener</code>.</p></details>
+    <details class="reveal"><summary><span class="q">O que acontece com o programa quando você fecha uma janela <code>JFrame</code> sem configurar nada?</span></summary><p>A janela some (fica escondida), mas o programa continua rodando em segundo plano, porque o padrão do <code>JFrame</code> é apenas esconder. Para encerrar a aplicação use <code>setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE)</code>.</p></details>
+
+    <h2 id="gui">GUI: o que é e do que é feita</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Pense no painel de um carro. O motorista não mexe no motor: usa volante, pedais e botões. A <b>GUI</b> (Graphical User Interface) é o painel do seu programa. Cada botão, campo ou menu é uma peça do painel, e a lógica de negócio é o motor escondido atrás.</p></div>
+    <p>Uma GUI é um mecanismo amigável de interação: reduz o tempo de aprendizado e permite usar mouse, teclado, monitor (ou voz e toque). Ela é construída a partir de <b>componentes GUI</b>:</p>
+    <ul>
+      <li>barra de título e barra de menu, menus;</li>
+      <li>botões, combo boxes, scroll bars;</li>
+      <li>caixas de seleção (checkbox) e botões de opção (radio).</li>
+    </ul>
+    <p>Duas ideias que você precisa fixar desde já:</p>
+    <ol>
+      <li><b>Cada componente é um objeto.</b> Um <code>JButton</code> tem atributos (texto, cor, tamanho) e métodos (clique, habilitar). Tudo o que você aprendeu de POO vale aqui.</li>
+      <li><b>Todo componente precisa estar anexado a um contêiner</b> (por exemplo, a janela <code>JFrame</code>). A posição de cada um é decidida por um <b>gerenciador de layout</b> ou por uma IDE com editor visual, que gera o código para você.</li>
+    </ol>
+
+    <h2 id="awt-swing">AWT x Swing</h2>
+    <p>Java teve duas bibliotecas gráficas, uma depois da outra. A diferença central: <b>quem desenha o botão na tela</b>.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p><b>AWT</b> é como pedir uma torta pronta na confeitaria local: cada cidade (sistema operacional) faz do seu jeito, então a torta muda de cidade para cidade. <b>Swing</b> é levar a sua própria receita e fazer a torta você mesmo: fica igual em qualquer cozinha, mas dá mais trabalho.</p></div>
+    <table>
+      <tr><th></th><th>AWT</th><th>Swing</th></tr>
+      <tr><td>Surgiu</td><td>1995 (Java 1.0)</td><td>1997 (Java 1.2)</td></tr>
+      <tr><td>Pacote</td><td><code>java.awt</code></td><td><code>javax.swing</code></td></tr>
+      <tr><td>Quem renderiza</td><td>o sistema operacional</td><td>o próprio Java</td></tr>
+      <tr><td>Componentes</td><td><b>pesados</b></td><td><b>leves</b> (em geral Java puro)</td></tr>
+      <tr><td>Aparência</td><td>muda por plataforma</td><td>a mesma em todo SO</td></tr>
+      <tr><td>Prós</td><td>boa integração visual com o SO, menos memória</td><td>look and feel consistente, mais componentes e recursos, maior portabilidade</td></tr>
+      <tr><td>Contras</td><td>pouca flexibilidade, inconsistência visual</td><td>mais pesado, menos integrado ao SO</td></tr>
+    </table>
+    <p>Os dois fazem parte da <b>JFC</b> (Java Foundation Classes), e o Swing <b>se baseia no AWT</b>: por isso você usa as duas famílias de pacotes juntas.</p>
+    <p><b>Look and feel</b> é a aparência e a forma de interação da aplicação (como o botão parece e como reage). No Swing o Java desenha tudo, então o look and feel pode ser o mesmo em qualquer sistema.</p>
+    <pre><code>// Imports típicos de um programa Swing
+import javax.swing.*;        // JFrame, JButton, JLabel, JOptionPane...
+import javax.swing.event.*;  // eventos específicos do Swing
+import java.awt.*;           // layouts, Color, Font, Dimension...
+import java.awt.event.*;     // ActionEvent, ActionListener, MouseListener...
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Os slides trazem o import <code>javax.awt</code>. Esse pacote <b>não existe</b>. O correto é <code>java.awt</code> (AWT é <code>java</code>) e <code>javax.swing</code> (Swing é <code>javax</code>). Regra de bolso: <b>awt = java.</b>, <b>swing = javax.</b></p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o Swing é considerado mais portável que o AWT?</span></summary><p>Porque o Swing desenha os próprios componentes (leves, quase todos escritos em Java puro) em vez de pedir ao sistema operacional. Sem depender do SO, o resultado é o mesmo em qualquer plataforma. No AWT, o SO desenha, então cada plataforma tem a sua cara.</p></details>
+
+    <h2 id="hierarquia">Hierarquia de classes</h2>
+    <p>Os nomes das classes contam a história: tudo na tela é um <code>Component</code>; os que podem guardar outros são <code>Container</code>; os componentes leves do Swing herdam de <code>JComponent</code>.</p>
+    <pre><code class="plain">Object
+  └─ java.awt.Component
+       └─ java.awt.Container
+            ├─ javax.swing.JComponent
+            │     ├─ AbstractButton ─ JButton (e JCheckBox, JRadioButton)
+            │     ├─ JLabel, JList, JComboBox, JMenuBar, JOptionPane
+            │     ├─ JPanel, JScrollBar
+            │     └─ JText... ─ JTextField, JTextArea (JPasswordField)
+            └─ java.awt.Window
+                  ├─ Frame ─ JFrame
+                  └─ Dialog ─ JDialog
+</code></pre>
+    <ul>
+      <li><code>JComponent</code> é a superclasse dos componentes leves (exceto os top-level). Ele entrega o que é comum: teclas de atalho, eventos, <b>tooltips</b>, acessibilidade, regionalização, look and feel e bordas.</li>
+      <li>Como <code>JComponent</code> herda de <code>Container</code>, todo componente Swing leve também é, tecnicamente, um contêiner.</li>
+      <li>Um componente só <b>aparece</b> se estiver numa hierarquia de contenção cuja raiz é um contêiner top-level.</li>
+    </ul>
+    <p>Os elementos de uma GUI, em três níveis:</p>
+    <table>
+      <tr><th>Nível</th><th>O que é</th><th>Exemplos</th></tr>
+      <tr><td>1. Contêiner de alto nível</td><td>a janela em si</td><td><code>JFrame</code>, <code>JDialog</code></td></tr>
+      <tr><td>2. Contêiner</td><td>organiza dentro da janela</td><td>painéis (<code>JPanel</code>), painéis com guias</td></tr>
+      <tr><td>3. Componente</td><td>o que o usuário vê e usa</td><td>campos de texto, botões, rótulos</td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>JFrame</code> está no ramo <code>Window</code> e não no ramo <code>JComponent</code>?</span></summary><p>Porque o <code>JFrame</code> é uma janela de verdade do sistema operacional (pesada), a raiz onde tudo se apoia. Já os <code>JComponent</code> são as peças leves desenhadas dentro dessa janela. Por isso é <code>JFrame</code> &lt; <code>Frame</code> &lt; <code>Window</code> &lt; <code>Container</code>.</p></details>
+
+    <h2 id="toplevel">Contêineres top-level e ContentPane</h2>
+    <p>Todo programa Swing usa <b>pelo menos um</b> contêiner de alto nível (top-level), que descende de <code>java.awt.Container</code>:</p>
+    <ul>
+      <li><code>JFrame</code>: janela principal, com título e borda;</li>
+      <li><code>JDialog</code>: janela secundária (diálogos);</li>
+      <li><code>JApplet</code>: dentro do navegador (citado nos slides; está em desuso).</li>
+    </ul>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O <code>JFrame</code> é a moldura de um quadro. O <b>ContentPane</b> é a tela dentro da moldura, onde a pintura (seus componentes) realmente fica. Você não cola a pintura na moldura: cola na tela.</p></div>
+    <p>Todo top-level tem um <b>ContentPane</b>, o painel que guarda os componentes visíveis. Pela regra dos slides, componentes <b>não devem ser adicionados direto</b> ao contêiner de alto nível, e sim ao seu content pane:</p>
+    <pre><code>frame.getContentPane().add(label, BorderLayout.CENTER);
+// getContentPane() devolve o painel de conteúdo da janela
+// add(componente, região) coloca o label na região CENTER
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Os slides dizem para usar <code>getContentPane().add(...)</code>. Nas versões atuais do Java, <code>frame.add(...)</code> também funciona (ele repassa ao content pane), e os próprios slides usam <code>frame.add(panel)</code> no exemplo do <code>JPanel</code>. Na prova, se perguntarem "onde os componentes vão", a resposta teórica é: <b>no ContentPane</b>.</p></div>
+    <p>Para trocar o painel de conteúdo por um seu:</p>
+    <pre><code>JPanel cp = new JPanel(new BorderLayout()); // painel com layout BorderLayout
+cp.setBorder(b);                            // borda (b é um Border já criado)
+cp.add(c, BorderLayout.CENTER);             // componente c no centro
+cp.add(c2, BorderLayout.PAGE_END);          // c2 no rodapé
+topLevel.setContentPane(cp);                // este painel vira o content pane
+</code></pre>
+    <h3>O que todo Container sabe fazer</h3>
+    <p>Um <b>Container</b> armazena e organiza componentes: cuida de posição, tamanho e do comportamento ao redimensionar.</p>
+    <table>
+      <tr><th>Método</th><th>Para quê</th></tr>
+      <tr><td><code>add(Component)</code></td><td>adiciona o componente</td></tr>
+      <tr><td><code>add(Component, Object)</code></td><td>adiciona com informação extra (ex.: a região no <code>BorderLayout</code>)</td></tr>
+      <tr><td><code>remove(Component)</code></td><td>remove o componente</td></tr>
+      <tr><td><code>setLayout(LayoutManager)</code></td><td>define o gerenciador de layout</td></tr>
+      <tr><td><code>validate()</code></td><td>manda o layout manager reposicionar tudo</td></tr>
+    </table>
+
+    <h2 id="jframe">JFrame: sua primeira janela</h2>
+    <p><b>Exemplo concreto antes da teoria.</b> Esta é uma janela completa (exemplo dos slides, ligeiramente comentado):</p>
+    <pre><code>public class JavaApplication72 extends JFrame {      // nossa janela É UM JFrame (herança)
+    public JavaApplication72() {                      // a UI é montada no construtor
+        JLabel label = new JLabel("Hello!!!");        // rótulo com texto
+        this.setTitle("I'm a new JFRAME!!!");         // título na barra
+        this.setSize(400, 400);                       // largura x altura em pixels
+        this.setLayout(new GridLayout(3, 1));         // grade de 3 linhas x 1 coluna
+        this.getContentPane().add(label, BorderLayout.CENTER); // coloca o label no content pane
+        this.setVisible(true);                        // mostra a janela
+        this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // fechar encerra o programa
+    }
+    public static void main(String[] args) {
+        JFrame j = new JavaApplication72();           // criar o objeto abre a janela
+    }
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o que aparece na tela ao rodar este programa?</span></summary><p>Uma janela 400 x 400 com o título "I'm a new JFRAME!!!" e o texto "Hello!!!" no canto da primeira célula (a grade 3x1 é a janela dividida em 3 faixas, e o label ocupa a primeira). Nada é impresso no console.</p><p><b>Atenção:</b> o slide mistura <code>GridLayout</code> com a constante <code>BorderLayout.CENTER</code>. Como o layout ativo é o <code>GridLayout</code>, a região é simplesmente ignorada. Funciona, mas não faz sentido: use sempre a constante do layout que está de fato em uso.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que a interface é montada dentro do construtor e <code>main</code> só cria o objeto?</span></summary><p>Porque a janela <i>é um objeto</i> (<code>extends JFrame</code>). Criar o objeto roda o construtor, que configura título, tamanho, componentes e finalmente chama <code>setVisible(true)</code>. Isso mantém a tela encapsulada na sua própria classe. Pelos slides, "novas janelas sempre herdam de <code>JFrame</code>", e você pode ter mais de uma janela.</p></details>
+    <h3>Métodos mais usados do JFrame</h3>
+    <table>
+      <tr><th>Método</th><th>Efeito</th></tr>
+      <tr><td><code>setTitle(String)</code></td><td>título da janela</td></tr>
+      <tr><td><code>setSize(l, a)</code></td><td>largura e altura em pixels</td></tr>
+      <tr><td><code>setVisible(boolean)</code></td><td>mostra ou esconde (<code>show()</code> é o antigo, evite)</td></tr>
+      <tr><td><code>pack()</code></td><td>ajusta a janela ao tamanho preferido dos componentes</td></tr>
+      <tr><td><code>setLayout(...)</code></td><td>escolhe o gerenciador de layout</td></tr>
+      <tr><td><code>getContentPane()</code></td><td>devolve o painel de conteúdo</td></tr>
+      <tr><td><code>setDefaultCloseOperation(int)</code></td><td>o que fazer ao clicar no X</td></tr>
+    </table>
+    <h3>setDefaultCloseOperation: o que o X faz?</h3>
+    <table>
+      <tr><th>Constante</th><th>Efeito</th><th>O programa continua?</th></tr>
+      <tr><td><code>JFrame.EXIT_ON_CLOSE</code></td><td>encerra a aplicação</td><td>Não</td></tr>
+      <tr><td><code>JFrame.DISPOSE_ON_CLOSE</code></td><td>fecha (descarta) só esta janela</td><td>Sim</td></tr>
+      <tr><td><code>JFrame.HIDE_ON_CLOSE</code></td><td>esconde a janela</td><td>Sim</td></tr>
+      <tr><td><code>JFrame.DO_NOTHING_ON_CLOSE</code></td><td>não faz nada</td><td>Sim</td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>Janela única do programa: <code>EXIT_ON_CLOSE</code>. Janela secundária: <code>DISPOSE_ON_CLOSE</code>. Só <code>EXIT_ON_CLOSE</code> mata o programa inteiro.</p></div>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se você esquecer o <code>setDefaultCloseOperation</code>, o padrão é <code>HIDE_ON_CLOSE</code>: a janela some, mas a JVM continua rodando (o programa "não termina" no IDE). Outra: <code>setVisible(true)</code> faltando = a janela nunca aparece.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">faça a janela do exemplo fechar só ela mesma e manter o programa vivo, e trocar o layout para <code>FlowLayout</code>.</span></summary><pre><code>this.setLayout(new FlowLayout());
+this.add(label);                                   // sem região: FlowLayout não usa
+this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);</code></pre><p>Com <code>DISPOSE_ON_CLOSE</code> o programa só termina quando todas as janelas forem descartadas e não houver mais nada rodando.</p></details>
+
+    <h2 id="jpanel">JPanel: o contêiner genérico</h2>
+    <p>O <code>JPanel</code> é um contêiner genérico para <b>agrupar</b> componentes dentro da janela. Outros contêineres citados: <code>JDialog</code> e <code>JScrollPane</code> (com barra de rolagem).</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Se o <code>JFrame</code> é a parede da sala, o <code>JPanel</code> é uma prateleira: você organiza coisas na prateleira, e depois pendura a prateleira na parede. Dá para ter prateleiras dentro de prateleiras.</p></div>
+    <pre><code>JFrame frame = new JFrame("Exemplo JPanel");  // cria a janela com título
+JPanel panel = new JPanel();                  // cria um painel vazio
+JButton btn = new JButton("Clique aqui");     // cria um botão
+panel.add(btn);                               // botão vai para o painel
+frame.add(panel);                             // painel vai para a janela
+frame.setSize(300, 200);                      // tamanho da janela
+frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+frame.setVisible(true);                       // mostra
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">como o botão aparece dentro da janela 300 x 200?</span></summary><p>O botão aparece <b>pequeno, centralizado horizontalmente no topo</b>, com o tamanho do próprio texto. O painel usa <code>FlowLayout</code> (padrão do <code>JPanel</code>), que respeita o tamanho preferido do botão. O painel, por sua vez, está na região CENTER do <code>BorderLayout</code> (padrão do content pane) e por isso ocupa a janela inteira.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p><b>Layouts padrão:</b> <code>JPanel</code> começa com <code>FlowLayout</code>. O content pane do <code>JFrame</code> começa com <code>BorderLayout</code>. Os slides não trazem essa informação, mas ela é o comportamento padrão do Java.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que usar vários <code>JPanel</code> em vez de jogar tudo direto na janela?</span></summary><p>Porque cada painel pode ter o <b>seu próprio layout</b>. Você divide a tela em pedaços (ex.: formulário no centro com <code>GridLayout</code>, botões embaixo com <code>FlowLayout</code>), em vez de tentar fazer um único layout resolver tudo.</p></details>
+
+    <h2 id="componentes">Componentes básicos</h2>
+    <p>Um conceito novo por vez. Cada componente tem uma função clara:</p>
+    <h3>Rótulo e campos de texto</h3>
+    <table>
+      <tr><th>Componente</th><th>Para quê</th><th>Detalhes</th></tr>
+      <tr><td><code>JLabel(String)</code></td><td>texto informativo (não editável)</td><td><code>getText()</code>, <code>setText()</code></td></tr>
+      <tr><td><code>JTextField(int colunas)</code></td><td>entrada de <b>uma linha</b>, editável</td><td>Enter gera <code>ActionEvent</code></td></tr>
+      <tr><td><code>JTextArea(5, 20)</code></td><td>texto de <b>várias linhas</b> (5 linhas, 20 colunas)</td><td>coloque em <code>JScrollPane</code></td></tr>
+      <tr><td><code>JPasswordField</code></td><td>senha (caracteres escondidos)</td><td>também gera <code>ActionEvent</code></td></tr>
+    </table>
+    <h3>Botão</h3>
+    <p><code>JButton(String)</code> é uma região clicável. <b>Sozinho ele não faz nada</b>: sem um tratador de evento, clicar não produz efeito algum.</p>
+    <h3>CheckBox: marcar e desmarcar</h3>
+    <pre><code>JCheckBox aceito = new JCheckBox("Aceito os termos");        // começa desmarcado
+JCheckBox ativo  = new JCheckBox("Ativo", true);              // começa marcado
+if (aceito.isSelected()) { ... }                              // está marcado? true/false
+aceito.setSelected(false);                                    // desmarca por código
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Atenção: o slide cita <code>getSelected</code>, mas esse método não existe no <code>JCheckBox</code>. O correto é <code>isSelected()</code> (padrão dos booleanos: <code>is...</code>).</p></div>
+    <h3>RadioButton e ButtonGroup: escolha única</h3>
+    <p>Botões de rádio são escolha única <b>dentro de um grupo</b>. Quem cria o grupo é o <code>ButtonGroup</code>.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Os botões do rádio antigo de carro: apertar um solta o outro. O <code>ButtonGroup</code> é a mola que liga os botões entre si. A mola é invisível: você não pendura a mola na parede, só os botões.</p></div>
+    <pre><code>JRadioButton r1 = new JRadioButton("Opção A"), r2 = new JRadioButton("Opção B");
+ButtonGroup group = new ButtonGroup();  // grupo lógico: garante seleção única
+group.add(r1); group.add(r2);           // liga os dois ao grupo
+panel.add(r1); panel.add(r2);           // os BOTÕES vão para o painel, não o grupo
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>ButtonGroup</code> é um grupo <b>lógico, não gráfico</b>. <code>panel.add(group)</code> não compila (grupo não é <code>Component</code>). Se você esquecer o grupo, cada radio fica independente e dá para marcar vários.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>group.add(r1)</code> e <code>panel.add(r1)</code> são necessários os dois?</span></summary><p>São tarefas diferentes. <code>group.add</code> diz "estes botões são mutuamente exclusivos" (comportamento). <code>panel.add</code> diz "mostre este botão na tela" (aparência). Um não faz o trabalho do outro.</p></details>
+    <h3>ComboBox e List</h3>
+    <pre><code>String[] opcoes = {"Masculino", "Feminino", "Outro"};
+JComboBox&lt;String&gt; combo = new JComboBox&lt;&gt;(opcoes);       // lista suspensa
+String valor = combo.getSelectedItem().toString();          // item escolhido
+
+JList&lt;String&gt; lista = new JList&lt;&gt;(opcoes);                // lista sempre visível
+JScrollPane rolagem = new JScrollPane(lista);               // para ter barra de rolagem
+panel.add(rolagem);
+</code></pre>
+    <p>No NetBeans, o <code>JComboBox</code> tem propriedades como <code>editable</code>, <code>maximumRowCount</code> e <code>model</code>. A <code>JList</code> aceita seleção única ou múltipla.</p>
+    <h3>Tabela comparativa (decore!)</h3>
+    <table>
+      <tr><th>Componente</th><th>Seleção única</th><th>Seleção múltipla</th><th>Editável</th></tr>
+      <tr><td><code>JCheckBox</code></td><td>Não</td><td>Sim</td><td>Não</td></tr>
+      <tr><td><code>JRadioButton</code></td><td>Sim (por grupo)</td><td>Não</td><td>Não</td></tr>
+      <tr><td><code>JComboBox</code></td><td>Sim</td><td>Não</td><td>Sim</td></tr>
+      <tr><td><code>JList</code></td><td>Sim</td><td>Sim</td><td>Não</td></tr>
+      <tr><td><code>JTextField</code> / <code>JTextArea</code></td><td>Sim</td><td>Não</td><td>Sim</td></tr>
+      <tr><td><code>JLabel</code></td><td>Sim</td><td>Não</td><td>Não</td></tr>
+    </table>
+    <p>Outros componentes citados nos slides: <code>JTable</code>, <code>JSlider</code>, <code>JTree</code>, <code>JProgressBar</code>, <code>JColorChooser</code>, <code>JFileChooser</code>.</p>
+    <details class="reveal"><summary>Preveja: <span class="q">o usuário precisa escolher o estado civil (solteiro, casado ou divorciado). Qual componente e por quê?</span></summary><p><code>JRadioButton</code> com <code>ButtonGroup</code> (poucas opções, escolha única, todas visíveis) ou <code>JComboBox</code> (escolha única, ocupa pouco espaço). <code>JCheckBox</code> seria errado: permitiria marcar "solteiro" e "casado" ao mesmo tempo.</p></details>
+    <h3>Métodos comuns a todos os componentes</h3>
+    <table>
+      <tr><th>Grupo</th><th>Métodos</th></tr>
+      <tr><td>habilitar</td><td><code>setEnabled(boolean)</code> / <code>isEnabled()</code></td></tr>
+      <tr><td>visibilidade</td><td><code>setVisible(boolean)</code> / <code>isVisible()</code></td></tr>
+      <tr><td>dica ao passar o mouse</td><td><code>setToolTipText(String)</code></td></tr>
+      <tr><td>fonte e cursor</td><td><code>setFont/getFont</code>, <code>setCursor/getCursor</code></td></tr>
+      <tr><td>tamanho (pixels)</td><td><code>getWidth()</code>, <code>getHeight()</code>, <code>setSize()</code>, <code>getSize()</code> (devolve <code>Dimension</code>)</td></tr>
+      <tr><td>posição e tamanho</td><td><code>setBounds(x, y, l, a)</code>, <code>getBounds()</code> (devolve <code>Rectangle</code>)</td></tr>
+    </table>
+    <h3>Bordas</h3>
+    <pre><code>p.setBorder(BorderFactory.createLineBorder(Color.black));     // borda de linha preta
+Border composta = BorderFactory.createCompoundBorder(b1, b2); // combina duas bordas
+</code></pre>
+    <h3>POO dentro da GUI</h3>
+    <ul>
+      <li><b>Encapsulamento:</b> acesse o estado dos componentes por getters e setters (<code>getText</code>, <code>setText</code>).</li>
+      <li><b>Herança:</b> <code>class BotaoPersonalizado extends JButton</code>, com <code>super(texto)</code> no construtor.</li>
+      <li><b>Polimorfismo:</b> um método que recebe <code>java.awt.Component</code> serve para qualquer componente.</li>
+    </ul>
+    <pre><code>void alterarVisibilidade(java.awt.Component c, boolean v) {
+    c.setVisible(v);   // funciona para JLabel, JButton, JTextField...
+}
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que esse método funciona para <code>JLabel</code> e <code>JButton</code> sem sobrecarga?</span></summary><p>Porque ambos herdam de <code>Component</code> (via <code>JComponent</code>), e <code>setVisible</code> está definido lá. Passar um <code>JLabel</code> onde se espera <code>Component</code> é upcast automático: polimorfismo puro.</p></details>
+
+    <h2 id="joptionpane">JOptionPane e JDialog: caixas de diálogo</h2>
+    <p>Um <b>JDialog</b> é uma janela para entrada de dados. Todo diálogo <b>depende de um frame</b>: se o frame for fechado ou minimizado, os dependentes vão junto. Pode ser <b>modal</b>: enquanto visível, bloqueia a entrada nos outros componentes. Para um diálogo customizado, use <code>JDialog</code>. Prontos: <code>JProgressBar</code>, <code>JFileChooser</code>, <code>JColorChooser</code>.</p>
+    <p>Para os casos simples existe o <code>JOptionPane</code> (pacote <code>javax.swing</code>): diálogos modais de entrada e saída, quase sempre numa única linha, por <b>métodos estáticos</b> (não precisa de <code>new</code>).</p>
+    <table>
+      <tr><th>Método</th><th>Serve para</th><th>Devolve</th></tr>
+      <tr><td><code>showMessageDialog</code></td><td>mostrar uma mensagem</td><td><code>void</code></td></tr>
+      <tr><td><code>showInputDialog</code></td><td>pedir um texto ao usuário</td><td><b><code>String</code></b> (ou <code>null</code> se cancelar)</td></tr>
+      <tr><td><code>showConfirmDialog</code></td><td>pergunta Sim/Não/Cancelar</td><td><code>int</code> (qual botão)</td></tr>
+      <tr><td><code>showOptionDialog</code></td><td>botões personalizados</td><td><code>int</code> (índice da opção)</td></tr>
+    </table>
+    <pre><code>// parent = null: sem janela pai
+JOptionPane.showMessageDialog(parent, "Mensagem", "Título", JOptionPane.ERROR_MESSAGE);
+
+String s = JOptionPane.showInputDialog(parent, "Mensagem para entrada", "Título",
+        JOptionPane.INFORMATION_MESSAGE);   // s é sempre String
+
+Object[] options = {"Sim!", "Não", "Quem sabe?"};          // textos dos botões
+JOptionPane.showOptionDialog(parent, "Tem certeza?", "Confirmação",
+        JOptionPane.YES_NO_CANCEL_OPTION,                   // quais botões padrão
+        JOptionPane.QUESTION_MESSAGE,                       // ícone
+        null,                                               // sem ícone personalizado
+        options,                                            // botões personalizados
+        options[2]);                                        // opção inicialmente selecionada
+</code></pre>
+    <h3>Constantes de ícone</h3>
+    <table>
+      <tr><th>Constante</th><th>Ícone</th></tr>
+      <tr><td><code>ERROR_MESSAGE</code></td><td>erro</td></tr>
+      <tr><td><code>INFORMATION_MESSAGE</code></td><td>informação</td></tr>
+      <tr><td><code>QUESTION_MESSAGE</code></td><td>interrogação</td></tr>
+      <tr><td><code>WARNING_MESSAGE</code></td><td>aviso</td></tr>
+      <tr><td><code>PLAIN_MESSAGE</code></td><td><b>sem ícone</b></td></tr>
+    </table>
+    <h3>Exemplo trabalhado: Addition (soma de dois inteiros)</h3>
+    <pre><code>public static void main(String[] args) {
+    String firstNumber  = JOptionPane.showInputDialog("Enter first integer");  // digitado vira String
+    String secondNumber = JOptionPane.showInputDialog("Enter second integer");
+
+    int number1 = Integer.parseInt(firstNumber);    // converte String para int
+    int number2 = Integer.parseInt(secondNumber);
+    int sum = number1 + number2;                    // agora sim é soma numérica
+
+    JOptionPane.showMessageDialog(null, "The sum is " + sum, "Results",
+            JOptionPane.PLAIN_MESSAGE);             // mostra sem ícone
+    System.exit(0);                                 // encerra o programa (importante!)
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">usuário digita 10 e 20. O que o último diálogo mostra? E se <code>parseInt</code> fosse omitido e usássemos <code>firstNumber + secondNumber</code>?</span></summary><pre><code class="plain">The sum is 30
+(sem parseInt, com Strings: "1020")</code></pre><p>Com Strings o <code>+</code> concatena: "10" + "20" = "1020". Por isso a conversão com <code>Integer.parseInt</code> é obrigatória.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o programa Addition termina com <code>System.exit(0)</code>?</span></summary><p>Usar <code>JOptionPane</code> sem <code>JFrame</code> inicia a thread gráfica do Java. Ela mantém a JVM viva depois do último diálogo. <code>System.exit(0)</code> (0 = terminou sem erro) encerra o programa de forma explícita.</p></details>
+    <h3>Exemplo 2: tratando entrada inválida</h3>
+    <pre><code>try {
+    int num = Integer.valueOf(JOptionPane.showInputDialog(null, "Informe o número",
+            "Calcula Dobro", JOptionPane.INFORMATION_MESSAGE));       // lê e converte
+    JOptionPane.showMessageDialog(null, "O dobro é: " + num * 2,
+            "Resultado", JOptionPane.INFORMATION_MESSAGE);
+} catch (NumberFormatException ex) {                                  // texto que não é número
+    JOptionPane.showMessageDialog(null, "Formato inválido", "Error",
+            JOptionPane.ERROR_MESSAGE);
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o usuário digita "abc". O que acontece?</span></summary><p><code>Integer.valueOf("abc")</code> lança <code>NumberFormatException</code>. O <code>catch</code> mostra um diálogo de erro "Formato inválido" com ícone de erro. O programa não quebra.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Todo valor digitado em <code>showInputDialog</code> é <code>String</code>, mesmo que seja "42". Para usar como número: <code>Integer.parseInt</code> (ou <code>valueOf</code>), e proteja com <code>try/catch (NumberFormatException)</code>. Se o usuário apertar Cancelar, o retorno é <code>null</code> e o <code>parseInt(null)</code> também lança <code>NumberFormatException</code>.</p></div>
+
+    <h2 id="layouts">Gerenciadores de layout</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Em linguagens como C++ ou Delphi, é comum dar a posição exata de cada componente (<b>posicionamento absoluto</b>), como pregar quadros na parede com régua. Em Java existe um <b>decorador de interiores</b> (o layout manager): você entrega os móveis e ele decide onde cada um fica, e reorganiza sozinho quando a sala (janela) muda de tamanho.</p></div>
+    <p>Um <b>layout manager</b> é um objeto que decide a posição de cada componente e o que fazer ao redimensionar. Uso: <code>container.setLayout(new XxxLayout())</code>.</p>
+    <table>
+      <tr><th>Layout</th><th>Organização</th><th>Expande?</th><th>Melhor uso</th></tr>
+      <tr><td><code>FlowLayout</code></td><td>em sequência, da esquerda para a direita; nova linha se faltar espaço</td><td>Não</td><td>pequenos painéis</td></tr>
+      <tr><td><code>BorderLayout</code></td><td>5 regiões: NORTH, SOUTH, EAST, WEST, CENTER</td><td>Sim</td><td>estrutura da janela</td></tr>
+      <tr><td><code>GridLayout</code></td><td>grade fixa de linhas x colunas</td><td>Sim</td><td>formulários simples</td></tr>
+      <tr><td><code>BoxLayout</code></td><td>vertical ou horizontal</td><td>Não</td><td>menus, barras de ferramentas</td></tr>
+      <tr><td><code>GridBagLayout</code></td><td>grade flexível, tamanhos variáveis</td><td>Sim</td><td>interfaces complexas</td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p><b>Padrões:</b> <code>JPanel</code> usa <code>FlowLayout</code>; o content pane do <code>JFrame</code> usa <code>BorderLayout</code>. (Os slides não citam; é o comportamento padrão do Java e costuma ser cobrado.)</p></div>
+
+    <h3>FlowLayout: uma fila que quebra linha</h3>
+    <p>Como palavras num parágrafo: cada componente vem depois do anterior; se não couber, desce para a linha de baixo. Os componentes mantêm o <b>tamanho preferido</b> (não esticam).</p>
+    <pre><code class="plain">Janela larga:
++-----------------------------------------+
+|    [ A ] [ B ] [ C ] [ D ] [ E ]        |
++-----------------------------------------+
+
+Janela estreita (quebra de linha):
++---------------------+
+|   [ A ] [ B ] [ C ] |
+|      [ D ] [ E ]    |
++---------------------+
+</code></pre>
+    <pre><code>panel.setLayout(new FlowLayout());   // já é o padrão do JPanel
+panel.add(new JButton("A"));
+panel.add(new JButton("B"));
+</code></pre>
+
+    <h3>BorderLayout: cinco regiões</h3>
+    <pre><code class="plain">+-------------------------------+
+|             NORTH             |
++--------+---------------+------+
+|        |               |      |
+|  WEST  |    CENTER     | EAST |
+|        |               |      |
++--------+---------------+------+
+|             SOUTH             |
++-------------------------------+
+</code></pre>
+    <ul>
+      <li>NORTH e SOUTH esticam na largura; WEST e EAST esticam na altura; o <b>CENTER fica com o espaço que sobrar</b>.</li>
+      <li>Sinônimos que você pode ver: <code>PAGE_START</code> (NORTH), <code>PAGE_END</code> (SOUTH), <code>LINE_START</code> (WEST), <code>LINE_END</code> (EAST).</li>
+      <li>Região vazia não ocupa espaço. Um componente adicionado <b>sem região</b> vai para o CENTER.</li>
+    </ul>
+    <pre><code>frame.setLayout(new BorderLayout());          // já é o padrão do content pane
+frame.add(new JLabel("Título"), BorderLayout.NORTH);
+frame.add(new JTextArea(),      BorderLayout.CENTER);
+frame.add(new JButton("OK"),    BorderLayout.SOUTH);
+</code></pre>
+
+    <h3>GridLayout: grade de células iguais</h3>
+    <p>Divide o espaço em linhas x colunas de <b>tamanho igual</b>, preenchendo da esquerda para a direita e de cima para baixo. Cada componente estica para preencher a célula.</p>
+    <pre><code class="plain">new GridLayout(2, 3)   // 2 linhas, 3 colunas
+
++----------+----------+----------+
+|    1     |    2     |    3     |
++----------+----------+----------+
+|    4     |    5     |    6     |
++----------+----------+----------+
+</code></pre>
+    <pre><code>panel.setLayout(new GridLayout(2, 3));
+for (int i = 1; i &lt;= 6; i++) {
+    panel.add(new JButton("" + i));   // preenche 1,2,3 na primeira linha; 4,5,6 na segunda
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja: <span class="q">num <code>GridLayout(3, 1)</code> com 3 botões, em que posição fica cada um?</span></summary><p>Uma coluna, três linhas: o primeiro botão em cima, o segundo no meio, o terceiro embaixo, todos esticados na largura inteira (por isso <code>GridLayout(3,1)</code> é o jeito rápido de empilhar).</p></details>
+
+    <h3>BoxLayout e GridBagLayout</h3>
+    <ul>
+      <li><b>BoxLayout</b>: alinha em <b>uma coluna ou uma linha</b>, sem quebrar. Útil em menus e barras de ferramentas. Recebe o contêiner e o eixo: <code>new BoxLayout(panel, BoxLayout.Y_AXIS)</code> (vertical) ou <code>X_AXIS</code> (horizontal).</li>
+      <li><b>GridBagLayout</b>: grade flexível em que cada componente pode ocupar mais de uma célula e ter tamanho próprio (configurado por um objeto <code>GridBagConstraints</code>). É o mais poderoso e o mais trabalhoso, para interfaces complexas. Os slides só apresentam o conceito.</li>
+    </ul>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que combinar vários painéis, cada um com um layout, é melhor do que usar só <code>GridBagLayout</code>?</span></summary><p>Porque layouts simples são fáceis de ler e de manter. A prática comum é: <code>BorderLayout</code> na janela (estrutura geral) e, em cada região, um <code>JPanel</code> com o layout que combina (<code>GridLayout</code> para formulário, <code>FlowLayout</code> para botões). Se tudo ficar num único layout complexo, qualquer mudança vira dor de cabeça.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>As constantes <code>BorderLayout.NORTH</code> etc. só fazem sentido com <code>BorderLayout</code>. Com <code>GridLayout</code> ou <code>FlowLayout</code> a região é ignorada (como no exemplo do slide com <code>GridLayout(3,1)</code> + <code>BorderLayout.CENTER</code>). E <code>BorderLayout</code> são <b>5</b> regiões, não 4.</p></div>
+
+    <h2 id="eventos">Eventos: modelo de delegação</h2>
+    <p>Um <b>evento</b> é uma ação a que o programa pode responder (clicar, digitar, mover o mouse). Principais tipos:</p>
+    <table>
+      <tr><th>Tipo</th><th>Classe do evento</th></tr>
+      <tr><td>Ação</td><td><code>ActionEvent</code></td></tr>
+      <tr><td>Foco</td><td><code>FocusEvent</code></td></tr>
+      <tr><td>Mouse</td><td><code>MouseEvent</code></td></tr>
+      <tr><td>Teclado</td><td><code>KeyEvent</code></td></tr>
+    </table>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Campainha e porteiro. A campainha (componente) não sabe o que fazer quando é apertada: ela só <b>avisa</b>. Quem decide é o porteiro (<b>listener</b>), que você cadastrou antes. Separar quem gera o aviso de quem trata o aviso é o <b>modelo de delegação</b> (ou modelo delegado).</p></div>
+    <pre><code class="plain">usuário clica no botão
+        |
+        v
+  JButton gera ActionEvent  ──►  Listener registrado  ──►  actionPerformed(...) responde
+  (fonte do evento)              (ouvinte)                  (sua lógica)
+</code></pre>
+    <p>Vantagens: interatividade, flexibilidade e <b>separação entre interface e lógica de negócios</b>.</p>
+    <h3>Os dois passos que nunca podem faltar</h3>
+    <ol>
+      <li>Criar uma classe que <b>implementa a interface ouvinte</b> (event-listener interface) e escreve o que fazer.</li>
+      <li><b>Registrar</b> um objeto dessa classe no componente (<code>addActionListener</code>).</li>
+    </ol>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se fizer só o passo 1 e esquecer o registro, <b>nada acontece</b> ao clicar. O ouvinte precisa estar cadastrado no componente que gera o evento.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que separar o evento do tratamento é vantagem?</span></summary><p>Porque a lógica pode mudar sem mexer na tela, e a tela pode mudar sem mexer na lógica. Além disso, o mesmo ouvinte pode atender vários componentes, e um componente pode ter vários ouvintes.</p></details>
+
+    <h2 id="action">ActionListener: três jeitos de escrever</h2>
+    <p>O <code>ActionListener</code> tem <b>um único método</b>: <code>actionPerformed(ActionEvent e)</code>. Ele dispara quando o usuário clica num <code>JButton</code> ou aperta Enter num <code>JTextField</code>/<code>JPasswordField</code>.</p>
+    <h3>1) Classe interna (inner class)</h3>
+    <p><b>Classes aninhadas</b> são classes dentro de outra. Se forem <code>static</code>, são aninhadas estáticas; as <b>não static</b> são <b>classes internas</b>. Para eventos usa-se a interna porque ela acessa <b>todos os métodos e atributos da classe externa</b> sem precisar de referência.</p>
+    <pre><code>public class TextFieldFrame extends JFrame {
+    private JTextField textField1;
+    private JPasswordField passwordField;
+
+    public TextFieldFrame() {
+        // ... cria e adiciona os componentes ...
+        TextFieldHandler handler = new TextFieldHandler();  // cria UM ouvinte
+        textField1.addActionListener(handler);              // registra no campo de texto
+        passwordField.addActionListener(handler);           // e no campo de senha
+    }
+
+    private class TextFieldHandler implements ActionListener {   // classe interna
+        public void actionPerformed(ActionEvent event) {         // roda ao apertar Enter
+            // ... pode usar textField1 e passwordField direto ...
+        }
+    }
+}
+</code></pre>
+    <h3>2) Classe anônima</h3>
+    <p>Uma classe sem nome, criada e usada ali mesmo. Como implementa a interface inteira, <b>todos os métodos precisam existir</b>, mesmo vazios:</p>
+    <pre><code>btn.addActionListener(new ActionListener() {           // classe anônima
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        label.setText("Clicou!");                       // muda o texto do label
+    }
+});
+</code></pre>
+    <h3>3) Lambda (a mais curta)</h3>
+    <p>Como <code>ActionListener</code> tem um único método abstrato, ele aceita lambda:</p>
+    <pre><code>btn.addActionListener(e -&gt; System.out.println("Botão foi clicado!"));
+// e é o ActionEvent; o corpo é o que antes ficava dentro de actionPerformed
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o usuário clica 3 vezes no botão do lambda acima. O que aparece no console?</span></summary><pre><code class="plain">Botão foi clicado!
+Botão foi clicado!
+Botão foi clicado!</code></pre><p>Uma linha por clique, porque o ouvinte roda a cada <code>ActionEvent</code>.</p></details>
+    <table>
+      <tr><th>Forma</th><th>Quando usar</th></tr>
+      <tr><td>Classe interna</td><td>ouvinte maior, reutilizado por vários componentes</td></tr>
+      <tr><td>Classe anônima</td><td>ouvinte curto, usado uma vez (ou interface com vários métodos)</td></tr>
+      <tr><td>Lambda</td><td>interface com <b>um só método</b> abstrato: a forma mais enxuta</td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>MouseListener</code> não aceita lambda, mas <code>ActionListener</code> aceita?</span></summary><p>Lambda só implementa interface <b>funcional</b> (um único método abstrato). <code>ActionListener</code> tem um (<code>actionPerformed</code>). <code>MouseListener</code> tem cinco, então precisa de classe anônima (ou interna) com todos eles.</p></details>
+    <div class="box regra"><span class="tag">Regra</span><p>Uma classe que <code>implements</code> uma interface precisa implementar <b>todos</b> os métodos dela, senão não compila (a menos que seja <code>abstract</code>).</p></div>
+
+    <h2 id="mouse-key">MouseListener e KeyListener</h2>
+    <h3>MouseListener</h3>
+    <table>
+      <tr><th>Método</th><th>Quando dispara</th></tr>
+      <tr><td><code>mousePressed</code></td><td>botão pressionado sobre o componente</td></tr>
+      <tr><td><code>mouseReleased</code></td><td>botão solto</td></tr>
+      <tr><td><code>mouseClicked</code></td><td>pressionado <b>e</b> solto (sempre precedido de <code>mousePressed</code>)</td></tr>
+      <tr><td><code>mouseEntered</code></td><td>o cursor entra nos limites do componente</td></tr>
+      <tr><td><code>mouseExited</code></td><td>o cursor sai dos limites</td></tr>
+    </table>
+    <p>Os slides ainda listam <code>mouseDragged</code> (movido com botão pressionado) e <code>mouseMoved</code> (movido sem botão). Na biblioteca Java esses dois pertencem à interface <code>MouseMotionListener</code>, separada.</p>
+    <pre><code>frame.addMouseListener(new MouseListener() {
+    @Override public void mouseClicked(MouseEvent e)  { label.setText("Mouse clicado!"); }
+    @Override public void mousePressed(MouseEvent e)  { }   // vazios, mas obrigatórios
+    @Override public void mouseReleased(MouseEvent e) { }
+    @Override public void mouseEntered(MouseEvent e)  { }
+    @Override public void mouseExited(MouseEvent e)   { }
+});
+</code></pre>
+    <details class="reveal"><summary>Preveja: <span class="q">o usuário clica uma vez com o mouse na janela. Em que ordem os métodos disparam?</span></summary><p><code>mousePressed</code>, depois <code>mouseReleased</code>, depois <code>mouseClicked</code>. Por isso o clique "sempre é precedido de mousePressed". (Antes disso, <code>mouseEntered</code> já disparou quando o cursor entrou na área.)</p></details>
+    <h3>KeyListener</h3>
+    <table>
+      <tr><th>Método</th><th>Quando dispara</th></tr>
+      <tr><td><code>keyPressed</code></td><td>tecla pressionada</td></tr>
+      <tr><td><code>keyReleased</code></td><td>tecla solta</td></tr>
+      <tr><td><code>keyTyped</code></td><td>tecla que produz um caractere foi digitada (<code>e.getKeyChar()</code>)</td></tr>
+    </table>
+    <pre><code>campoTexto.addKeyListener(new KeyListener() {
+    @Override public void keyTyped(KeyEvent e) {
+        System.out.println("Tecla digitada: " + e.getKeyChar());  // o caractere
+    }
+    @Override public void keyPressed(KeyEvent e)  { }
+    @Override public void keyReleased(KeyEvent e) { }
+});
+</code></pre>
+    <p><b>Teclas de ação</b> (Home, End, Page Up/Down, setas, F1 a F12, Num/Scroll/Caps Lock, Print Screen, Pause) não são caracteres: elas são tratadas em <code>keyPressed</code>/<code>keyReleased</code>, não em <code>keyTyped</code>.</p>
+    <details class="reveal"><summary>Preveja: <span class="q">o usuário digita "a" no campo acima, depois aperta a seta para a esquerda. O que aparece?</span></summary><pre><code class="plain">Tecla digitada: a</code></pre><p>A seta é tecla de ação: não gera <code>keyTyped</code>, então nada é impresso por ela.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Para <b>listeners de mouse e teclado</b> com classe anônima, você é obrigado a escrever <b>todos</b> os métodos da interface, mesmo os vazios. Esquecer um dá erro de compilação ("is not abstract and does not override...").</p></div>
+    <div class="box regra"><span class="tag">Fora dos slides, para ajudar</span><p>Para não precisar escrever métodos vazios, o Java tem <b>classes adaptadoras</b> (<code>MouseAdapter</code>, <code>KeyAdapter</code>), que já trazem todos os métodos vazios: você estende e sobrescreve só o que quer. Os slides não cobram isso, mas explica por que a regra "todos os métodos" é um incômodo.</p></div>
+
+    <h2 id="netbeans">NetBeans: o editor visual</h2>
+    <p>No IDE você não precisa digitar tudo: ele gera o código. Passo a passo:</p>
+    <ol>
+      <li>Crie o projeto e um <b>pacote</b> para a interface.</li>
+      <li>Crie um <b><code>JFrame Form</code></b> dentro do pacote.</li>
+      <li><b>Arraste</b> os componentes da paleta para a janela e ajuste as propriedades.</li>
+      <li>Para a ação de um botão: <b>clique direito &rarr; Eventos &rarr; Ação &rarr; actionPerformed</b>.</li>
+    </ol>
+    <p>O NetBeans cria o método, e você só escreve o corpo:</p>
+    <pre><code>private void btnConverterActionPerformed(java.awt.event.ActionEvent evt) {
+    // seu código aqui: roda quando o botão é clicado
+}
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Mesmo usando o editor visual, por que vale saber o código manual?</span></summary><p>Porque o editor visual só gera código Swing que você acabou de estudar: <code>JFrame</code>, layouts, <code>addActionListener</code>. Entender o código permite corrigir, modificar e responder questões de prova sem o IDE.</p></details>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>Exercício 1: conversor de Km/h</h3>
+    <p>No NetBeans, crie um projeto com um pacote de GUI. Faça um <code>JFrame</code> "Conversor" com um campo "Valor em Km/h" e um botão "Converter" que trate o <code>actionPerformed</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+<pre><code>public class Conversor extends JFrame {
+    private JTextField campoKmh = new JTextField(8);          // entrada
+    private JButton btnConverter = new JButton("Converter");  // botão
+
+    public Conversor() {
+        super("Conversor");                                   // título da janela
+        setLayout(new FlowLayout());                          // painel em fila
+        add(new JLabel("Valor em Km/h:"));
+        add(campoKmh);
+        add(btnConverter);
+
+        btnConverter.addActionListener(e -&gt; {                 // trata o clique
+            try {
+                double kmh = Double.parseDouble(campoKmh.getText());   // String -&gt; double
+                double ms = kmh / 3.6;                                  // km/h para m/s
+                JOptionPane.showMessageDialog(this, kmh + " km/h = " + ms + " m/s",
+                        "Resultado", JOptionPane.INFORMATION_MESSAGE);
+            } catch (NumberFormatException ex) {                       // texto inválido
+                JOptionPane.showMessageDialog(this, "Digite um número válido",
+                        "Erro", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        setSize(350, 100);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setVisible(true);
+    }
+    public static void main(String[] args) { new Conversor(); }
+}</code></pre><p>O enunciado das notas não diz para qual unidade converter; usei m/s como exemplo.</p></details>
+    <h3>Exercício 2: cadastro de funcionário</h3>
+    <p>Crie um <code>JFrame</code> com: Nome (<code>JTextField</code>), Dependentes Sim/Não (<code>JRadioButton</code> + <code>ButtonGroup</code>), Sexo (<code>JComboBox</code>) e um botão "Mostrar" que exibe os dados num <code>JOptionPane</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary>
+<pre><code>public class CadastroFuncionario extends JFrame {
+    private JTextField txtNome = new JTextField(15);
+    private JRadioButton rbSim = new JRadioButton("Sim");
+    private JRadioButton rbNao = new JRadioButton("Não", true);       // "Não" já marcado
+    private JComboBox&lt;String&gt; cbSexo =
+            new JComboBox&lt;&gt;(new String[]{"Masculino", "Feminino", "Outro"});
+    private JButton btnMostrar = new JButton("Mostrar");
+
+    public CadastroFuncionario() {
+        super("Funcionário");
+        setLayout(new GridLayout(4, 2));                              // 4 linhas x 2 colunas
+
+        ButtonGroup grupo = new ButtonGroup();                        // escolha única
+        grupo.add(rbSim); grupo.add(rbNao);
+        JPanel painelDep = new JPanel();                              // agrupa os dois radios
+        painelDep.add(rbSim); painelDep.add(rbNao);
+
+        add(new JLabel("Nome:"));        add(txtNome);
+        add(new JLabel("Dependentes:")); add(painelDep);
+        add(new JLabel("Sexo:"));        add(cbSexo);
+        add(new JLabel(""));             add(btnMostrar);
+
+        btnMostrar.addActionListener(e -&gt; {
+            String dep = rbSim.isSelected() ? "Sim" : "Não";          // isSelected, não getSelected
+            String msg = "Nome: " + txtNome.getText()
+                       + "\nDependentes: " + dep
+                       + "\nSexo: " + cbSexo.getSelectedItem();
+            JOptionPane.showMessageDialog(this, msg, "Dados", JOptionPane.INFORMATION_MESSAGE);
+        });
+
+        setSize(350, 200);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setVisible(true);
+    }
+    public static void main(String[] args) { new CadastroFuncionario(); }
+}</code></pre></details>
+    <h3>Estudos de caso</h3>
+    <ul>
+      <li><b>SWING 1: CRUD de funcionários.</b> Três telas (principal, cadastro/atualização e visualização) e quatro funções: <b>cadastrar, excluir, alterar, visualizar</b> (CRUD: Create, Read, Update, Delete). Bom modelo mental: a tela principal tem 4 botões que abrem as demais ou executam a função; os dados ficam numa lista (<code>ArrayList</code>) de objetos <code>Funcionario</code>.</li>
+      <li><b>Caso do professor Lauro:</b> cadastro de pessoas que <b>salva em CSV</b> e <b>mostra em tabela</b> (<code>JTable</code>). Une este módulo ao de Arquivos: ler e escrever o CSV, e exibir as linhas na tabela. Código de referência: github.com/lauromoraes/BCC221_24-2 (pasta aula_swing).</li>
+    </ul>
+    <details class="reveal"><summary>Modifique: <span class="q">no Exercício 2, impeça de cadastrar sem nome: se o campo estiver vazio, mostre erro.</span></summary><pre><code>if (txtNome.getText().trim().isEmpty()) {                    // vazio ou só espaços
+    JOptionPane.showMessageDialog(this, "Informe o nome",
+            "Atenção", JOptionPane.WARNING_MESSAGE);
+    return;                                                  // sai do tratador, sem mostrar os dados
+}</code></pre></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><b>AWT</b> (<code>java.awt</code>, 1995): SO renderiza, componentes <b>pesados</b>. <b>Swing</b> (<code>javax.swing</code>, 1997): Java renderiza, <b>leves</b>, mesmo look and feel em todo SO. Ambos fazem parte da JFC. O pacote <code>javax.awt</code> dos slides não existe.</li>
+      <li>Hierarquia: <code>Object</code> &gt; <code>Component</code> &gt; <code>Container</code> &gt; <code>JComponent</code>; <code>Container</code> &gt; <code>Window</code> &gt; <code>Frame</code> &gt; <code>JFrame</code>; <code>Window</code> &gt; <code>Dialog</code> &gt; <code>JDialog</code>.</li>
+      <li>Top-level: <code>JFrame</code>, <code>JDialog</code>, <code>JApplet</code>. Todo top-level tem um <b>ContentPane</b>, onde vão os componentes (<code>getContentPane().add(...)</code>).</li>
+      <li><code>Container</code>: <code>add</code>, <code>remove</code>, <code>setLayout</code>, <code>validate</code>.</li>
+      <li><code>setDefaultCloseOperation</code>: <code>EXIT_ON_CLOSE</code> encerra o programa; <code>DISPOSE_ON_CLOSE</code> fecha a janela; <code>HIDE_ON_CLOSE</code> esconde; <code>DO_NOTHING_ON_CLOSE</code> ignora. Sem <code>setVisible(true)</code> a janela não aparece.</li>
+      <li><code>JButton</code> sozinho não faz nada. <code>JCheckBox</code>: <code>isSelected()</code> (não <code>getSelected</code>). <code>JRadioButton</code> precisa de <code>ButtonGroup</code>, que é <b>lógico</b>: só os botões vão ao painel.</li>
+      <li>Comparação: CheckBox = múltipla; Radio = única; ComboBox = única e editável; List = única ou múltipla; <code>JTextField</code> uma linha, <code>JTextArea</code> várias (com <code>JScrollPane</code>).</li>
+      <li><code>JOptionPane</code>: <code>showMessageDialog</code>, <code>showInputDialog</code> (<b>retorna String</b>), <code>showConfirmDialog</code>, <code>showOptionDialog</code>. Ícones: ERROR, INFORMATION, QUESTION, WARNING, <b>PLAIN</b> (sem ícone). Converta com <code>Integer.parseInt</code>; trate <code>NumberFormatException</code>.</li>
+      <li>Layouts: Flow (fila), Border (5 regiões), Grid (grade igual), Box (uma linha ou coluna), GridBag (flexível). <b>Padrões:</b> <code>JPanel</code> = Flow, content pane do <code>JFrame</code> = Border.</li>
+      <li><b>Modelo de delegação:</b> componente gera o evento, <b>listener</b> trata. Dois passos: implementar a interface ouvinte e <b>registrar</b> no componente (<code>addActionListener</code>).</li>
+      <li><code>ActionListener</code> tem um método: <code>actionPerformed(ActionEvent)</code>. Três formas: classe <b>interna</b> (acessa membros da externa), <b>anônima</b>, <b>lambda</b> (só interface com um método).</li>
+      <li><code>MouseListener</code>: pressed, released, clicked, entered, exited. <code>KeyListener</code>: pressed, released, typed. Para classes anônimas, <b>todos</b> os métodos são obrigatórios.</li>
+      <li>NetBeans: <code>JFrame Form</code>, arrastar componentes, clique direito &rarr; Eventos &rarr; Ação &rarr; actionPerformed.</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="swing"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/swing.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

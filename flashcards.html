@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards · Java POO</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="flash" data-root="">
+<main class="wrap">
+  <div class="eyebrow">Repetição espaçada</div>
+  <h1>Flashcards</h1>
+  <p class="lead">Leia a pergunta e <b>responda de cabeça antes de virar</b>. Depois diga a verdade: errou volta para a caixa 1 e reaparece hoje mesmo. Acertou sobe de caixa e volta daqui a mais dias.</p>
+  <div class="btn-row" style="align-items:center"><label for="flash-mod">Filtrar:</label> <select id="flash-mod"></select></div>
+  <div class="leitner" id="leitner"></div>
+  <div class="flash-stage" id="flash">
+    <div class="flash" role="button" tabindex="0" aria-label="Virar cartão">
+      <div class="face front"><small></small><div class="txt"></div></div>
+      <div class="face back"><small>Resposta</small><div class="txt"></div></div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:.9rem">Clique no cartão ou aperte <kbd>espaço</kbd> para virar.</p>
+    <div class="btn-row" id="flash-ctl" hidden style="justify-content:center">
+      <button class="btn ghost" id="btn-errei">Errei <kbd>1</kbd></button>
+      <button class="btn" id="btn-acertei">Acertei <kbd>2</kbd></button>
+    </div>
+  </div>
+  <p style="text-align:center"><button class="btn ghost" id="btn-reset" style="font-size:.8rem">Zerar progresso dos cartões</button></p>
+</main>
+<script src="assets/modules.js"></script>
+<script src="assets/dados/fundamentos.js"></script>
+<script src="assets/dados/classes-objetos.js"></script>
+<script src="assets/dados/sobrecarga-static-enum.js"></script>
+<script src="assets/dados/polimorfismo.js"></script>
+<script src="assets/dados/excecoes.js"></script>
+<script src="assets/dados/genericos.js"></script>
+<script src="assets/dados/colecoes.js"></script>
+<script src="assets/dados/streams.js"></script>
+<script src="assets/dados/arquivos.js"></script>
+<script src="assets/dados/swing.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

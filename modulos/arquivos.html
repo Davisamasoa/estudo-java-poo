@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquivos · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="arquivos" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 9</div>
+    <h1>Arquivos</h1>
+    <p class="lead">Variáveis somem quando o programa termina. Arquivos guardam os dados para sempre (ou até você apagar), e a prova adora perguntar qual classe usar para cada tipo de arquivo.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Explicar o que são dados persistentes e o que é um <em>stream</em> (fluxo).</li>
+      <li>Diferenciar acesso sequencial de acesso aleatório e arquivo texto de arquivo binário.</li>
+      <li>Escolher a classe certa: <code>Reader/Writer</code> (caracteres) ou <code>InputStream/OutputStream</code> (bytes).</li>
+      <li>Usar <code>File</code> para consultar informações de arquivos e pastas (e saber que ele não lê nada).</li>
+      <li>Gravar texto com <code>Formatter</code> (e saber que ele <strong>trunca</strong> o arquivo) e ler com <code>Scanner</code>.</li>
+      <li>Serializar objetos com <code>Serializable</code>, <code>transient</code>, <code>ObjectOutputStream</code> e <code>ObjectInputStream</code>.</li>
+      <li>Tratar <code>EOFException</code>, <code>ClassNotFoundException</code>, <code>NotSerializableException</code>, <code>FileNotFoundException</code>.</li>
+      <li>Usar <code>RandomAccessFile</code> com <code>seek</code> e calcular a posição de um registro de tamanho fixo.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">Você grava um programa que escreve "oi" em <code>notas.txt</code> usando <code>Formatter</code>. Se o arquivo já tinha 500 linhas, o que acontece com elas?</span></summary><p>Elas são <strong>apagadas</strong>. O <code>Formatter</code> abre o arquivo existente e o <strong>trunca</strong> (descarta todo o conteúdo). Mais abaixo você vê como fazer append.</p></details>
+    <details class="reveal"><summary><span class="q">Uma classe <code>Aluno</code> não tem nenhuma palavra especial no cabeçalho. Você chama <code>writeObject(aluno)</code>. O que acontece?</span></summary><p>Lança <code>NotSerializableException</code>. Para um objeto poder ser gravado, a classe precisa declarar <code>implements Serializable</code>.</p></details>
+
+    <h2 id="persistencia">Dados persistentes e streams</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Variáveis são como um quadro-negro: apagam quando a aula acaba (o programa termina). Um arquivo é o caderno: o conteúdo continua lá amanhã. O <em>stream</em> é o cano de água entre você e o caderno: os dados correm por ele em uma ordem, um byte atrás do outro.</p></div>
+    <ul>
+      <li><strong>Dados persistentes</strong>: guardados em arquivos, existem <em>além da execução</em> do programa, em armazenamento secundário (discos, pendrives, fitas).</li>
+      <li>Os dados podem vir de um arquivo, do teclado ou da rede. Java trata todos com a mesma abstração: o <strong>stream</strong> (fluxo).</li>
+      <li>Segundo os slides, Java enxerga um arquivo como um <strong>fluxo sequencial de bytes</strong>.</li>
+      <li>Streams são <strong>unidirecionais</strong>: ou só leitura ou só escrita. (Streams servem também para comunicação em rede.)</li>
+    </ul>
+<pre><code class="plain">  Programa  ----(OutputStream / Writer)---->  [ arquivo no disco ]
+  Programa  &lt;---(InputStream  / Reader)-----  [ arquivo no disco ]
+
+  Um stream = uma direção. Para ler E escrever, são dois streams.</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o teclado (<code>System.in</code>) e um arquivo podem ser lidos pelo mesmo <code>Scanner</code>?</span></summary><p>Porque ambos são fontes de dados vistas como streams. O <code>Scanner</code> não se importa de onde vêm os bytes: <code>new Scanner(System.in)</code> lê do teclado e <code>new Scanner(new File("x.txt"))</code> lê do arquivo. A abstração esconde a origem.</p></details>
+
+    <h2 id="tipos-acesso">Sequencial x aleatório, texto x binário</h2>
+    <h3>Dois jeitos de acessar</h3>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Acesso sequencial é uma fita cassete ou um vídeo antigo: para ouvir a faixa 7, passa pelas anteriores, e para ouvir de novo a faixa 1 é preciso rebobinar. Acesso aleatório é um CD ou um streaming: você pula direto para a faixa 7.</p></div>
+    <table>
+      <tr><th></th><th>Sequencial</th><th>Aleatório</th></tr>
+      <tr><td>Como lê</td><td>Do início, consecutivamente, até achar o dado ou chegar ao fim</td><td>Reposiciona o <strong>ponteiro do arquivo</strong> (posição do próximo byte a ler/gravar)</td></tr>
+      <tr><td>Voltar ao início</td><td>Não volta: é preciso <strong>fechar e reabrir</strong></td><td>Basta mudar a posição</td></tr>
+      <tr><td>Atualizar um dado no meio</td><td>Normalmente reescreve todo o conteúdo</td><td>Vai direto ao registro e sobrescreve</td></tr>
+      <tr><td>Classe do módulo</td><td><code>Scanner</code>, <code>Formatter</code>, <code>ObjectInputStream</code>...</td><td><code>RandomAccessFile</code></td></tr>
+    </table>
+    <h3>Dois jeitos de guardar</h3>
+    <table>
+      <tr><th></th><th>Arquivo texto</th><th>Arquivo binário</th></tr>
+      <tr><td>Fluxo de</td><td><strong>caracteres</strong> (Unicode)</td><td><strong>bytes</strong></td></tr>
+      <tr><td>Abre no bloco de notas?</td><td>Sim, dá para ler</td><td>Não: vira "bagunça" de símbolos</td></tr>
+      <tr><td>Exemplos</td><td><code>clients.txt</code></td><td>imagem, áudio, PDF, <code>clients.ser</code></td></tr>
+      <tr><td>Classes típicas</td><td><code>Reader</code>/<code>Writer</code>, <code>Scanner</code>, <code>Formatter</code></td><td><code>InputStream</code>/<code>OutputStream</code></td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Os dois pares de ideias são independentes. Sequencial x aleatório diz <em>como você anda</em> pelo arquivo. Texto x binário diz <em>o que há dentro</em>. Não confunda: "sequencial" não significa "texto".</p></div>
+
+    <h2 id="catalogo">Catálogo de classes de java.io</h2>
+    <p>Regra de ouro (cai em prova): <strong>Reader/Writer = caracteres. InputStream/OutputStream = bytes.</strong></p>
+    <table>
+      <tr><th></th><th>Leitura</th><th>Escrita</th></tr>
+      <tr><td rowspan="1"><strong>Caracteres</strong> (conversão automática entre bytes e caracteres)</td><td><code>FileReader</code>, <code>BufferedReader</code> (eficiente), <code>InputStreamReader</code> (bytes em caracteres, permite escolher a codificação), <code>StringReader</code></td><td><code>FileWriter</code>, <code>BufferedWriter</code>, <code>PrintWriter</code> (texto formatado, <code>print</code>/<code>println</code>), <code>StringWriter</code></td></tr>
+      <tr><td><strong>Bytes</strong> (binário, sem conversão de codificação: imagens, áudio, PDF)</td><td><code>FileInputStream</code>, <code>BufferedInputStream</code>, <code>DataInputStream</code> (primitivos em binário), <code>ByteArrayInputStream</code>, <code>ObjectInputStream</code> (objetos serializados)</td><td><code>FileOutputStream</code>, <code>BufferedOutputStream</code>, <code>DataOutputStream</code>, <code>ByteArrayOutputStream</code>, <code>ObjectOutputStream</code></td></tr>
+      <tr><td><strong>Utilitárias</strong> (não são fluxos)</td><td colspan="2"><code>File</code> (informações de arquivos e diretórios), <code>Files</code> (<code>java.nio.file</code>: copiar, mover, deletar, ler, escrever), <code>Paths</code> (criar e manipular caminhos)</td></tr>
+    </table>
+    <div class="box regra"><span class="tag">Regra</span><p>Dicas do professor: <code>Buffered</code> melhora a eficiência. Para texto: <code>FileReader</code> + <code>BufferedReader</code>. Para binário: <code>FileInputStream</code> + <code>BufferedInputStream</code>. <code>ObjectInputStream</code>/<code>ObjectOutputStream</code> = serialização de objetos.</p></div>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Os fluxos se encaixam como bonecas russas ou camadas de embalagem: o <code>FileOutputStream</code> sabe só despachar bytes para o arquivo, e o <code>ObjectOutputStream</code> é uma embalagem por fora que transforma objeto em bytes. Daí o aninhamento <code>new ObjectOutputStream(new FileOutputStream("x"))</code>.</p></div>
+    <p>Nos exemplos da disciplina: texto usa <code>Scanner</code> e <code>Formatter</code>; binário (objetos) usa <code>ObjectInputStream</code> e <code>ObjectOutputStream</code>.</p>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que não se usa <code>FileReader</code> para ler uma foto JPG?</span></summary><p>Porque um <code>Reader</code> converte bytes em caracteres usando uma codificação, e uma imagem não é texto: essa conversão corromperia os dados. Para imagem, áudio e PDF usa-se fluxo de bytes, como <code>FileInputStream</code>.</p></details>
+    <details class="reveal"><summary>Preveja: <span class="q">qual classe você escolheria para cada tarefa?</span></summary><ul>
+      <li>Ler um arquivo <code>.txt</code> linha a linha de forma eficiente: <code>BufferedReader</code> (com <code>FileReader</code>).</li>
+      <li>Copiar um PDF byte a byte: <code>FileInputStream</code> + <code>FileOutputStream</code> (de preferência com <code>Buffered</code>).</li>
+      <li>Gravar um objeto <code>Cliente</code> inteiro: <code>ObjectOutputStream</code>.</li>
+      <li>Gravar <code>int</code> e <code>double</code> em binário: <code>DataOutputStream</code>.</li>
+    </ul></details>
+
+    <h2 id="file">A classe File</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p><code>File</code> é a <em>etiqueta de uma gaveta</em>: ela diz o nome, o caminho, se existe e quanto pesa. Mas a etiqueta não abre a gaveta nem mexe nos papéis. Para ler ou escrever você precisa de outras classes (<code>Scanner</code>, <code>Formatter</code>...).</p></div>
+    <ul>
+      <li>Serve para obter <strong>informações</strong> sobre arquivos e diretórios.</li>
+      <li><strong>Não abre</strong> nem <strong>processa</strong> arquivos; é usada junto com outras classes de <code>java.io</code>.</li>
+      <li>Tem <strong>4 construtores</strong>. O caminho pode ser relativo, absoluto ou um endereço web.</li>
+    </ul>
+    <h3>Métodos para saber de cor</h3>
+    <table>
+      <tr><th>Método</th><th>Retorna</th></tr>
+      <tr><td><code>exists()</code></td><td><code>true</code> se existe (arquivo <strong>ou</strong> diretório)</td></tr>
+      <tr><td><code>isFile()</code> / <code>isDirectory()</code></td><td>é arquivo / é diretório</td></tr>
+      <tr><td><code>isAbsolute()</code></td><td>o caminho informado é absoluto?</td></tr>
+      <tr><td><code>canRead()</code> / <code>canWrite()</code></td><td>pode ler / pode gravar</td></tr>
+      <tr><td><code>getName()</code>, <code>getPath()</code>, <code>getAbsolutePath()</code>, <code>getParent()</code></td><td>nome, caminho informado, caminho absoluto, diretório pai</td></tr>
+      <tr><td><code>long length()</code></td><td>tamanho em <strong>bytes</strong>; <strong>zero se for diretório</strong></td></tr>
+      <tr><td><code>long lastModified()</code></td><td>instante da última modificação; valor dependente da plataforma, "só é útil para comparação com outros valores também retornados por este método"</td></tr>
+      <tr><td><code>String[] list()</code></td><td>conteúdo do diretório; <strong><code>null</code> se não for diretório</strong></td></tr>
+    </table>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p><code>new File("novo.txt")</code> <strong>não cria</strong> nada no disco. Só cria um objeto Java que representa o caminho. E <code>exists()</code> vale tanto para arquivo quanto para diretório: para distinguir, use <code>isFile()</code> ou <code>isDirectory()</code>.</p></div>
+    <p>Atenção: o slide diz que <code>length()</code> de diretório é zero. (A documentação real da Java chama o valor de "não especificado", mas na prova responda zero.)</p>
+
+    <h3>Exemplo trabalhado: FileDemonstration</h3>
+    <p>O programa pede um caminho ao usuário e mostra tudo que o <code>File</code> sabe.</p>
+<pre><code>public class FileDemonstration {
+    public void analyzePath(String path) {
+        File name = new File(path);                    // representa o caminho (não abre nada)
+
+        if (name.exists()) {                           // existe (arquivo ou pasta)?
+            System.out.printf("%s%s\n%s\n%s\n%s\n%s%s\n%s%s\n%s%s\n%s%s\n",
+                name.getName(), " exists",
+                name.isFile() ? "is a file" : "is not a file",
+                name.isDirectory() ? "is a directory" : "is not a directory",
+                name.isAbsolute() ? "is absolute path" : "is not absolute path",
+                "Last modified: ", name.lastModified(),
+                "Length: ", name.length(),             // bytes
+                "Path: ", name.getPath(),              // como foi informado
+                "Absolute path: ", name.getAbsolutePath());
+            System.out.printf("Parent: %s\n", name.getParent());
+
+            if (name.isDirectory()) {                  // se for pasta, lista o conteúdo
+                String[] directory = name.list();      // nomes dos itens
+                System.out.println("Directory contents:");
+                for (String d : directory)
+                    System.out.printf("%s\n", d);
+            }
+        } else {                                       // não existe
+            System.out.printf("%s does not exist.\n", path);
+        }
+    }
+}
+// No driver, o caminho vem de: new Scanner(System.in).nextLine()
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">dado <code>File f = new File("fantasma.txt");</code> (arquivo que não existe), o que imprimem <code>f.exists()</code>, <code>f.length()</code> e <code>f.list()</code>?</span></summary><pre><code class="plain">false
+0
+null</code></pre><p><code>exists()</code> é falso, <code>length()</code> é 0 (não há bytes) e <code>list()</code> é <code>null</code> porque não é um diretório. Cuidado: usar o resultado de <code>list()</code> sem testar leva a <code>NullPointerException</code>. Por isso o exemplo só chama <code>list()</code> dentro de <code>if (name.isDirectory())</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o exemplo testa <code>name.exists()</code> antes de tudo?</span></summary><p>Porque o <code>File</code> aceita qualquer caminho, existindo ou não. Perguntar <code>exists()</code> primeiro evita mostrar dados sem sentido e cai no <code>else</code> ("does not exist") quando o caminho está errado.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">faça o programa imprimir só os itens do diretório que são arquivos (não subpastas), usando só <code>list()</code>.</span></summary><pre><code>if (name.isDirectory()) {
+    for (String d : name.list()) {
+        File item = new File(name, d);     // monta o File de cada nome listado
+        if (item.isFile())
+            System.out.println(d);
+    }
+}
+</code></pre></details>
+
+    <h2 id="files-paths">Files e Paths (java.nio.file)</h2>
+    <p>Os slides só <strong>listam</strong> estas duas classes, sem código. O que você precisa saber:</p>
+    <ul>
+      <li><code>Files</code> (<code>java.nio.file</code>): operações prontas de <strong>copiar, mover, deletar, ler e escrever</strong>.</li>
+      <li><code>Paths</code>: <strong>criar e manipular caminhos</strong>.</li>
+      <li>Como <code>File</code>, são <strong>utilitárias</strong>, não são fluxos.</li>
+    </ul>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Não confunda <code>File</code> (<code>java.io</code>, no singular) com <code>Files</code> (<code>java.nio.file</code>, no plural). O primeiro descreve um caminho e responde perguntas sobre ele. O segundo executa operações como copiar e mover. Nos exemplos do curso, quem manda é <code>File</code>.</p></div>
+
+    <h2 id="formatter">Escrita de texto com Formatter</h2>
+    <h3>O exemplo base: AccountRecord</h3>
+    <p>Um registro de cliente de banco: <code>int account</code>, <code>String firstName</code>, <code>String lastName</code>, <code>double balance</code>. Tem construtor padrão <code>this(0, "", "", 0.0)</code>, construtor completo e getters/setters (os setters são <code>public final</code>). Cada cliente vira <strong>uma linha</strong> do arquivo de texto.</p>
+    <h3>Abrindo o arquivo</h3>
+<pre><code>private Formatter output;                          // o "cano" de escrita
+
+public void openFile() {
+    try {
+        output = new Formatter("clients.txt");     // cria (ou TRUNCA se já existir)
+    } catch (FileNotFoundException e) {            // não existe / não deu para criar
+        System.err.println("Error creating file");
+        System.exit(1);                            // encerra o programa com erro
+    }
+}
+</code></pre>
+    <ul>
+      <li><code>public Formatter(File file) throws FileNotFoundException</code>. Também aceita o nome em <code>String</code>.</li>
+      <li>Pode lançar <code>SecurityException</code> (sem permissão de gravação) e <code>FileNotFoundException</code> (o arquivo não existe e não foi possível criá-lo).</li>
+      <li>Sem caminho, o arquivo fica na <strong>mesma pasta do programa</strong>. Se não existe, é <strong>criado</strong>. Se existe, é <strong>truncado</strong>: todo o conteúdo é descartado.</li>
+    </ul>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Rodar o programa duas vezes <strong>não acumula</strong> os dados: a segunda execução apaga o que a primeira gravou. "Criar se não existe, truncar se existe" é a resposta esperada.</p></div>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q"><code>clients.txt</code> tem 3 linhas. Você roda um programa que faz <code>new Formatter("clients.txt")</code>, grava 1 linha e fecha. Quantas linhas o arquivo tem depois?</span></summary><pre><code class="plain">1 linha</code></pre><p>O <code>Formatter</code> truncou o arquivo ao abri-lo (as 3 linhas antigas foram descartadas) e depois só a nova linha foi gravada.</p></details>
+
+    <h3>Como fazer append (acrescentar ao final)</h3>
+    <p>Para <strong>não apagar</strong> o que já existe, passe um <code>FileWriter</code> em modo append (segundo argumento <code>true</code>). No slide isso aparece comentado:</p>
+<pre><code>output = new Formatter(new FileWriter("clients.txt", true));   // true = append
+</code></pre>
+    <p>Esse construtor lança <code>IOException</code> (por causa do <code>FileWriter</code>), então o <code>catch</code> precisa tratar <code>IOException</code> em vez de só <code>FileNotFoundException</code>.</p>
+    <div class="box regra"><span class="tag">Regra</span><p>Append: <code>new FileWriter(nome, true)</code> para texto e <code>new FileOutputStream(nome, true)</code> para binário. O <code>true</code> diz "não apague, acrescente".</p></div>
+
+    <h3>Gravando registros: format</h3>
+<pre><code>public void addRecords() {
+    AccountRecord record = new AccountRecord();
+    Scanner input = new Scanner(System.in);                 // teclado
+    System.out.println("Enter: account first last balance. Ctrl+D (Unix) / Ctrl+Z (Windows) to end.");
+
+    while (input.hasNext()) {                               // até o fim da entrada (EOF)
+        record.setAccount(input.nextInt());                 // 100
+        record.setFirstName(input.next());                  // Bob
+        record.setLastName(input.next());                   // Jones
+        record.setBalance(input.nextDouble());              // 24.98
+
+        if (record.getAccount() &gt; 0)                        // validação
+            output.format("%d %s %s %.2f\n", record.getAccount(),
+                record.getFirstName(), record.getLastName(), record.getBalance());
+        else
+            System.out.println("Account number must be greater than 0");
+    }
+}
+
+public void closeFile() {
+    if (output != null)                                     // só fecha se chegou a abrir
+        output.close();
+}
+
+// Driver: openFile(); addRecords(); closeFile();
+</code></pre>
+    <ul>
+      <li><code>public Formatter format(String format, Object... args)</code> funciona como <code>printf</code>, mas escreve no arquivo. Pode lançar <code>IllegalFormatException</code> (formato inválido) e <code>FormatterClosedException</code> (o <code>Formatter</code> já foi fechado com <code>close()</code>).</li>
+      <li><strong>EOF</strong> (fim da entrada pelo teclado): <strong>Ctrl+D</strong> no UNIX/Linux/Mac ou <strong>Ctrl+Z</strong> no Windows, depois Enter.</li>
+      <li><code>close()</code> fecha o arquivo. Se você esquecer, o sistema operacional fecha ao fim do programa (mas não confie nisso).</li>
+    </ul>
+    <p>Dica extra: em computadores configurados em português, <code>%.2f</code> pode gravar <code>24,98</code> (vírgula). O <code>Scanner</code> no mesmo computador entende a vírgula, então os dois conversam. O problema só aparece se misturar arquivos gerados em configurações diferentes.</p>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>closeFile()</code> testa <code>output != null</code>?</span></summary><p>Se <code>openFile()</code> falhasse antes de atribuir o <code>Formatter</code>, <code>output</code> continuaria <code>null</code> e <code>output.close()</code> daria <code>NullPointerException</code>. O teste protege o fechamento.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>catch</code> usa <code>System.exit(1)</code>?</span></summary><p>Sem o arquivo aberto, o resto do programa não tem como funcionar. O padrão dos slides é avisar no <code>System.err</code> e encerrar com código diferente de zero (que significa "terminou com erro").</p></details>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o usuário digita <code>0 Ana Lima 10</code> e depois <code>200 Bia Rocha 5.5</code>. O que há no arquivo e o que sai no console?</span></summary><pre><code class="plain">Console: Account number must be greater than 0
+Arquivo: 200 Bia Rocha 5.50</code></pre><p>A primeira conta (0) não passa em <code>getAccount() &gt; 0</code>, então só aparece a mensagem. A segunda é gravada com duas casas decimais por causa do <code>%.2f</code>.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">faça o programa acrescentar clientes sem apagar o arquivo.</span></summary><pre><code>public void openFile() {
+    try {
+        output = new Formatter(new FileWriter("clients.txt", true));   // append
+    } catch (IOException e) {                                          // FileWriter lança IOException
+        System.err.println("Error opening file");
+        System.exit(1);
+    }
+}
+</code></pre></details>
+
+    <h2 id="scanner">Leitura de texto com Scanner</h2>
+    <ul>
+      <li><code>public Scanner(File source) throws FileNotFoundException</code>: os bytes do arquivo são convertidos em caracteres.</li>
+      <li><code>next()</code> devolve o próximo <strong>token</strong> (pedaço entre delimitadores, como espaços). Pode bloquear à espera de dados. Lança <code>NoSuchElementException</code> (sem tokens) e <code>IllegalStateException</code> (scanner fechado).</li>
+      <li><code>hasNext()</code> pergunta "ainda tem token?". É assim que se detecta o fim do arquivo na leitura de texto.</li>
+    </ul>
+<pre><code>public void openFile() {
+    try {
+        input = new Scanner(new File("clients.txt"));   // File + Scanner (aninhamento)
+    } catch (FileNotFoundException e) {
+        System.err.println("Error opening file");
+        System.exit(1);
+    }
+}
+
+public void readRecords() {
+    AccountRecord record = new AccountRecord();
+    System.out.printf("%-10s %-12s %-12s %10s\n", "Account", "First Name", "Last Name", "Balance");
+
+    while (input.hasNext()) {                           // enquanto houver dados
+        record.setAccount(input.nextInt());             // lê int
+        record.setFirstName(input.next());              // lê String
+        record.setLastName(input.next());
+        record.setBalance(input.nextDouble());          // lê double
+        System.out.printf("%-10d %-12s %-12s %10.2f\n", record.getAccount(),
+            record.getFirstName(), record.getLastName(), record.getBalance());
+    }
+}
+</code></pre>
+    <p>Saída do exemplo: <code>100 Bob Jones 24.98</code>, <code>200 Steve Doe -345.67</code>, ..., <code>500 Sue Rich 224.62</code>.</p>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O <code>Scanner</code> é um leitor com um dedo no texto: cada <code>next...()</code> lê a próxima "palavra" e avança o dedo. A ordem dos <code>nextInt</code>, <code>next</code>, <code>next</code>, <code>nextDouble</code> precisa bater com a ordem em que o <code>Formatter</code> gravou.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">O que acontece se o arquivo tem registros incompletos (por exemplo, falta o saldo do último cliente)?</span></summary><p>O último <code>nextDouble()</code> não encontra token e lança <code>NoSuchElementException</code>. O <code>hasNext()</code> só garante que existe <em>um</em> token, não que existam os quatro do registro.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>A leitura sequencial <strong>não volta</strong>. Para reler o arquivo desde o início é preciso fechar e abrir de novo (criar um novo <code>Scanner</code>). E atualizar um registro no meio do arquivo texto não é feito no local: os campos têm tamanho variável e corromperiam os vizinhos, então, por segurança, <strong>reescreve-se todo o conteúdo</strong>.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que "Ana" virar "Ana Maria" corromperia o arquivo texto se escrevêssemos por cima?</span></summary><p>O texto novo é maior que o antigo e invadiria o início do registro seguinte, sobrescrevendo seus bytes. Como cada linha tem tamanho diferente, não há como saber onde um registro termina sem ler tudo. Por isso se reescreve o arquivo inteiro (ou se usa acesso aleatório com registros de tamanho fixo, que veremos adiante).</p></details>
+
+    <h2 id="serializacao">Serialização de objetos</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Serializar é <em>desmontar um móvel e guardar na caixa com o manual de montagem</em>: o objeto vira uma sequência de bytes (a caixa) que inclui os dados e a informação do tipo (o manual). Deserializar é montar o móvel de novo na memória.</p></div>
+    <p>Com <code>Formatter</code>/<code>Scanner</code> você precisa saber exatamente como os dados ficam gravados. Com <strong>serialização</strong> você lê e escreve um <strong>objeto inteiro</strong> sem se preocupar com esse formato.</p>
+    <ul>
+      <li>Objeto serializável = sequência de bytes com os <strong>dados</strong> e a <strong>informação de tipo</strong> do objeto e dos dados dentro dele.</li>
+      <li>Depois de gravado, pode ser lido e <strong>deserializado</strong> (recriado na memória).</li>
+      <li>O arquivo gerado é <strong>binário</strong>, porque os fluxos são de bytes.</li>
+    </ul>
+
+    <h3>Serializable: a interface de marcação</h3>
+<pre><code>public class AccountRecordSerializable implements Serializable {   // só isto muda
+    private int account;
+    private String firstName;
+    private String lastName;
+    private double balance;
+    // ... construtores, getters e setters iguais ao AccountRecord
+}
+</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p><code>Serializable</code> é uma <strong>tagging interface</strong> (interface de marcação): <strong>não tem métodos</strong>. Ela só "carimba" a classe dizendo "pode ser serializada". Basta escrever <code>implements Serializable</code>, sem implementar nada. <strong>Tipos primitivos e vetores</strong> já são serializáveis por padrão.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que uma interface sem métodos serve para alguma coisa?</span></summary><p>Porque a informação está no <em>tipo</em>. O <code>ObjectOutputStream</code> verifica se o objeto é <code>instanceof Serializable</code>. Se for, grava. Se não for, lança <code>NotSerializableException</code>. A interface funciona como um selo de autorização, igual a um carimbo "pode viajar" em uma mala.</p></details>
+
+    <h3>transient: o que não deve ser gravado</h3>
+    <p>Um atributo que não é serializável (ou que não faz sentido gravar) deve ser marcado como <code>transient</code>. Os slides também dizem que serve para uma variável cujo valor pode ser <strong>calculado a partir de outras</strong>. Ao deserializar, um campo <code>transient</code> volta com o <strong>valor padrão</strong> (<code>null</code> para objeto, <code>0</code> para número, <code>false</code> para boolean).</p>
+<pre><code>public class Conta implements Serializable {
+    private String titular;
+    private double saldo;
+    private transient String senha;         // NÃO vai para o arquivo
+
+    public Conta(String titular, double saldo, String senha) {
+        this.titular = titular; this.saldo = saldo; this.senha = senha;
+    }
+    public String toString() { return titular + " " + saldo + " " + senha; }
+}
+// gravamos new Conta("Ana", 50.0, "1234") e depois lemos de volta e imprimimos
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o que imprime o objeto lido de volta do arquivo?</span></summary><pre><code class="plain">Ana 50.0 null</code></pre><p>O campo <code>senha</code> é <code>transient</code>, então não foi gravado. Na leitura o objeto é recriado e <code>senha</code> fica com o valor padrão de <code>String</code>: <code>null</code>.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se uma classe serializável tem um atributo de outra classe que <strong>não</strong> implementa <code>Serializable</code> (e o atributo não é <code>transient</code>), <code>writeObject</code> lança <code>NotSerializableException</code>. A solução é tornar a outra classe serializável ou marcar o atributo como <code>transient</code>.</p></div>
+
+    <h3>ObjectOutputStream e ObjectInputStream</h3>
+    <table>
+      <tr><th>Construtor / método</th><th>Detalhes e exceções</th></tr>
+      <tr><td><code>new ObjectOutputStream(OutputStream out)</code></td><td><code>throws IOException</code>; também <code>SecurityException</code>, e <code>NullPointerException</code> se <code>out</code> for nulo</td></tr>
+      <tr><td><code>final void writeObject(Object obj)</code></td><td><code>throws IOException</code>; <code>InvalidClassException</code>; <strong><code>NotSerializableException</code></strong> (objeto não implementa <code>Serializable</code>)</td></tr>
+      <tr><td><code>new ObjectInputStream(InputStream in)</code></td><td><code>throws IOException</code>; lê e verifica o cabeçalho; <code>StreamCorruptedException</code> se o cabeçalho estiver incorreto</td></tr>
+      <tr><td><code>final Object readObject()</code></td><td><code>throws IOException, ClassNotFoundException</code>; também <code>InvalidClassException</code>, <code>StreamCorruptedException</code>, <code>OptionalDataException</code> (há dados primitivos no lugar de objetos); <strong><code>EOFException</code></strong> ao ler além do fim</td></tr>
+    </table>
+    <p>Eles são "embrulhos" sobre os fluxos de arquivo: o <code>ObjectOutputStream</code> é inicializado com um <code>FileOutputStream</code> e o <code>ObjectInputStream</code> com um <code>FileInputStream</code>.</p>
+<pre><code class="plain">  ESCRITA:  objeto --> [ObjectOutputStream] --> [FileOutputStream] --> clients.ser
+  LEITURA:  clients.ser --> [FileInputStream] --> [ObjectInputStream] --> objeto (Object + cast)</code></pre>
+
+    <h3>Exemplo: gravando objetos</h3>
+<pre><code>public void openFile() {
+    try {
+        output = new ObjectOutputStream(new FileOutputStream("clients.ser"));
+        // append: new FileOutputStream("clients.ser", true)
+    } catch (IOException e) {                         // FileNotFoundException é um IOException
+        System.err.println("Error opening file");
+        System.exit(1);
+    }
+}
+
+public void addRecords() {
+    // ... lê num, first, last, bal do teclado ...
+    try {
+        output.writeObject(new AccountRecordSerializable(num, first, last, bal));  // 1 objeto
+    } catch (IOException e) {
+        System.err.println("Error writing to file");
+    }
+}
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Cuidado com o append em objetos: o <code>ObjectOutputStream</code> escreve um "cabeçalho" no começo de cada arquivo que abre. Abrir de novo em append coloca um segundo cabeçalho no meio do arquivo, e a leitura seguinte costuma falhar com <code>StreamCorruptedException</code>. É como colar o início de um livro no meio de outro. (O slide mostra a sintaxe do append, mas na prática prefira regravar tudo, como no exercício adiante.)</p></div>
+
+    <h3>Exemplo: lendo objetos até o fim do arquivo</h3>
+<pre><code>public void readRecords() {
+    AccountRecordSerializable record;
+    try {
+        input = new ObjectInputStream(new FileInputStream("clients.ser"));
+        while (true) {                                                  // laço "infinito"
+            record = (AccountRecordSerializable) input.readObject();    // readObject devolve Object: CAST
+            System.out.printf("%-10d %-12s %-12s %10.2f\n", record.getAccount(),
+                record.getFirstName(), record.getLastName(), record.getBalance());
+        }
+    } catch (EOFException endOfFileException) {      // acabou o arquivo: saída normal do laço
+        return;
+    } catch (ClassNotFoundException e) {             // a classe do objeto não foi encontrada
+        System.err.println("Unable to create object.");
+    } catch (IOException e) {                        // qualquer outro erro de E/S
+        System.err.println("Error during reading from file.");
+    }
+}
+</code></pre>
+    <ul>
+      <li>Aqui <code>EOFException</code> não é um erro, é o <strong>sinal de fim</strong> usado para sair do laço.</li>
+      <li><code>readObject()</code> sempre devolve <code>Object</code>: precisa de <strong>cast</strong>.</li>
+      <li>Ordem dos <code>catch</code>: <code>EOFException</code> é subclasse de <code>IOException</code>, então vem <strong>antes</strong>. Se <code>IOException</code> viesse primeiro, o <code>EOFException</code> ficaria inalcançável (erro de compilação).</li>
+    </ul>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">o arquivo tem 3 objetos. Quantas vezes o corpo do <code>while(true)</code> imprime, e como o laço termina?</span></summary><pre><code class="plain">3 linhas impressas; na 4a chamada de readObject() lança EOFException, o catch faz return.</code></pre><p>Sem condição de parada explícita, o fim do arquivo é descoberto pela exceção. É diferente do <code>Scanner</code>, onde existe <code>hasNext()</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>readObject()</code> declara <code>ClassNotFoundException</code>?</span></summary><p>Porque o arquivo guarda o <em>nome</em> da classe do objeto, e na hora de ler a JVM precisa carregar essa classe. Se o arquivo veio de outro programa e a classe não existe no seu projeto, a JVM não consegue recriar o objeto. É uma exceção <strong>verificada</strong> (checked): o compilador obriga a tratar.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Resumo das exceções: <strong>escrever</strong> objeto sem <code>Serializable</code> dá <code>NotSerializableException</code>. <strong>Ler além do fim</strong> dá <code>EOFException</code>. <strong>Classe do objeto inexistente</strong> dá <code>ClassNotFoundException</code>. <strong>Arquivo ausente</strong> dá <code>FileNotFoundException</code>. <strong>Cabeçalho inválido</strong> dá <code>StreamCorruptedException</code>.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">grave e leia um objeto só, sem laço, de um arquivo <code>conta.ser</code>.</span></summary><pre><code>try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("conta.ser"))) {
+    out.writeObject(new Conta("Ana", 50.0, "1234"));
+} catch (IOException e) { e.printStackTrace(); }
+
+try (ObjectInputStream in = new ObjectInputStream(new FileInputStream("conta.ser"))) {
+    Conta c = (Conta) in.readObject();          // cast obrigatório
+    System.out.println(c);                      // Ana 50.0 null
+} catch (IOException | ClassNotFoundException e) { e.printStackTrace(); }
+</code></pre></details>
+
+    <h2 id="exercicios">Exercício dos slides: Pessoa e Empresa</h2>
+    <p>Enunciado (slides 90 a 100): serializar uma <strong>lista de empresas</strong>, cada uma com uma lista de pessoas, gravar tudo em um arquivo, ler de volta e usar Streams para filtrar. É o exercício que junta serialização, coleções, try-with-resources e multi-catch.</p>
+    <h3>As classes</h3>
+<pre><code>public class Pessoa implements Serializable {
+    private static final long serialVersionUID = 1L;   // "número de versão" da classe
+    private String nome;
+    private Integer idade;
+    // construtor, getters, toString
+}
+
+public class Empresa implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private String nome;
+    private List&lt;Pessoa&gt; empregados;                  // a lista também precisa de elementos serializáveis
+    // construtor, getters, toString
+}
+</code></pre>
+    <ul>
+      <li>As <strong>duas</strong> classes implementam <code>Serializable</code>. Como <code>Empresa</code> contém <code>Pessoa</code>, se só uma delas fosse serializável daria <code>NotSerializableException</code>.</li>
+      <li><code>serialVersionUID</code> identifica a versão da classe. Se você alterar a classe depois de gravar, o número ajuda a Java a decidir se o arquivo antigo ainda é compatível (senão, <code>InvalidClassException</code>).</li>
+      <li>Serializa-se a <code>List&lt;Empresa&gt;</code> <strong>inteira com um único <code>writeObject</code></strong>: a Java grava a lista, as empresas e as pessoas, tudo que está "ligado" ao objeto.</li>
+    </ul>
+    <h3>Gravando e lendo com try-with-resources</h3>
+<pre><code>List&lt;Empresa&gt; empresas = new ArrayList&lt;&gt;();
+empresas.add(new Empresa("Apple", List.of(new Pessoa("Zach", 30), new Pessoa("Karl", 22), new Pessoa("Lia", 17))));
+empresas.add(new Empresa("Google", List.of(new Pessoa("Eva", 50))));
+
+// ESCRITA: o recurso declarado nos parênteses é fechado sozinho
+try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("empresas.ser"))) {
+    oos.writeObject(empresas);                    // 1 chamada grava a lista toda
+} catch (IOException e) {
+    e.printStackTrace();
+}
+
+// LEITURA
+List&lt;Empresa&gt; empresasLidas = null;
+try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("empresas.ser"))) {
+    empresasLidas = (List&lt;Empresa&gt;) ois.readObject();   // cast para List&lt;Empresa&gt;
+} catch (IOException | ClassNotFoundException e) {        // multi-catch
+    e.printStackTrace();
+}
+</code></pre>
+    <ul>
+      <li><strong>try-with-resources</strong>: o objeto criado dentro de <code>try ( ... )</code> é fechado automaticamente ao sair do bloco, mesmo se houver exceção. Não precisa de <code>finally</code> nem do teste <code>!= null</code> do <code>closeFile()</code>. O recurso precisa ser <code>AutoCloseable</code> (os fluxos são).</li>
+      <li><strong>multi-catch</strong> (<code>IOException | ClassNotFoundException</code>): um único <code>catch</code> para dois tipos, com o mesmo tratamento. Os tipos não podem ser parentes (um subclasse do outro).</li>
+      <li>O cast <code>(List&lt;Empresa&gt;)</code> gera um aviso de "unchecked" do compilador, porque o apagamento de tipos impede verificar o <code>&lt;Empresa&gt;</code> em tempo de execução. É esperado.</li>
+    </ul>
+    <h3>Filtrando com Streams</h3>
+<pre><code>empresasLidas.stream()
+    .filter(emp -&gt; emp.getNome().equals("Apple"))      // só a Apple
+    .flatMap(emp -&gt; emp.getEmpregados().stream())      // "achata": Stream de Pessoa
+    .sorted(Comparator.comparing(Pessoa::getNome))     // ordena por nome
+    .filter(e -&gt; e.getIdade() &gt; 18)                    // maiores de idade
+    .map(Pessoa::getNome)                              // só o nome
+    .forEach(System.out::println);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">com os dados acima, o que o pipeline imprime?</span></summary><pre><code class="plain">Karl
+Zach</code></pre><p>Só a Apple passa no primeiro filtro. Suas pessoas são Zach (30), Karl (22) e Lia (17). Ordenando por nome: Karl, Lia, Zach. Lia tem 17 anos e é removida pelo filtro de idade. Sobram Karl e Zach. (Os slides têm um <code>map</code> final; aqui usamos <code>Pessoa::getNome</code>.)</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que usamos <code>flatMap</code> e não <code>map</code> para ir de empresas a pessoas?</span></summary><p>Cada empresa produz <em>uma lista</em> de pessoas. Com <code>map</code> teríamos um stream de listas. <code>flatMap</code> abre cada lista e junta todos os elementos em um único stream de <code>Pessoa</code>, que é o que precisamos para filtrar e ordenar por pessoa.</p></details>
+    <details class="reveal"><summary>Ver uma solução: <span class="q">escreva um método que grava uma <code>List&lt;Empresa&gt;</code> em um arquivo recebido por parâmetro.</span></summary><pre><code>public static void salvar(List&lt;Empresa&gt; lista, String arquivo) {
+    try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(arquivo))) {
+        oos.writeObject(lista);
+    } catch (IOException e) {
+        System.err.println("Erro ao gravar: " + e.getMessage());
+    }
+}
+</code></pre></details>
+    <details class="reveal"><summary>Modifique: <span class="q">faça <code>Pessoa</code> deixar de implementar <code>Serializable</code>. O que acontece ao gravar?</span></summary><p>O <code>writeObject(empresas)</code> lança <code>NotSerializableException</code> (citando <code>Pessoa</code>), porque ao gravar a <code>Empresa</code> a Java tenta gravar a lista de pessoas e encontra uma classe não serializável. A exceção é subclasse de <code>IOException</code>, então cai no <code>catch (IOException e)</code>. Conserto: voltar com o <code>implements Serializable</code>.</p></details>
+
+    <h2 id="random">Acesso aleatório: RandomAccessFile</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um arquivo de acesso aleatório é um <strong>prédio de apartamentos todos do mesmo tamanho</strong>: sabendo o tamanho de cada apartamento e o número desejado, você vai direto ao andar certo sem passar pelos outros. Se os apartamentos tivessem tamanhos diferentes, precisaria visitar todos para saber onde o 7º começa.</p></div>
+    <ul>
+      <li>Lê e escreve em <strong>posições arbitrárias</strong> (pelo número do registro ou fim do arquivo). Os arquivos são <strong>atualizáveis</strong>.</li>
+      <li>Trata o arquivo como um <strong>vetor de bytes</strong> com um "cursor": o <strong>file pointer</strong>.</li>
+      <li>Diferente dos streams, um mesmo objeto <strong>lê e grava</strong> (no modo <code>"rw"</code>).</li>
+    </ul>
+    <h3>Construtor e modos</h3>
+<pre><code>RandomAccessFile raf = new RandomAccessFile(file, "rw");   // arquivo (ou nome) + modo
+</code></pre>
+    <table>
+      <tr><th>Modo</th><th>Significado</th></tr>
+      <tr><td><code>"r"</code></td><td>somente leitura</td></tr>
+      <tr><td><code>"rw"</code></td><td>leitura e escrita</td></tr>
+      <tr><td><code>"rws"</code></td><td>leitura/escrita e <strong>metadados</strong> sincronizados com o dispositivo</td></tr>
+      <tr><td><code>"rwd"</code></td><td>leitura/escrita sincronizados com o dispositivo</td></tr>
+    </table>
+    <p>Pode lançar <code>IllegalArgumentException</code> (modo diferente de r/rw/rws/rwd), <code>FileNotFoundException</code> e <code>SecurityException</code>.</p>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Modo <code>"w"</code> <strong>não existe</strong> em <code>RandomAccessFile</code>: passar <code>"w"</code> lança <code>IllegalArgumentException</code>. Os modos válidos são só <code>r</code>, <code>rw</code>, <code>rws</code> e <code>rwd</code>.</p></div>
+
+    <h3>Métodos principais</h3>
+    <table>
+      <tr><th>Método</th><th>O que faz</th></tr>
+      <tr><td><code>read, readByte, readInt, readFloat, readShort, readLong, readLine...</code></td><td>lê a partir do cursor e <strong>avança</strong> o cursor</td></tr>
+      <tr><td><code>write, writeByte, writeInt, writeFloat, writeShort, writeLong...</code></td><td>escreve a partir do cursor e avança</td></tr>
+      <tr><td><code>length()</code></td><td>tamanho do arquivo em <strong>bytes</strong></td></tr>
+      <tr><td><code>getFilePointer()</code></td><td>posição atual do cursor, em bytes <strong>desde o início</strong></td></tr>
+      <tr><td><code>seek(long pos)</code></td><td>move o cursor para <code>pos</code> bytes a partir do início, valendo para a próxima leitura/escrita</td></tr>
+      <tr><td><code>close()</code></td><td>fecha o arquivo</td></tr>
+    </table>
+    <p>Atenção: o slide lista <code>writeLine</code>, mas esse método não existe de fato na API (existem <code>writeBytes</code>, <code>writeChars</code>, <code>writeUTF</code>). Para o exemplo da prova, foque em <code>writeInt</code>, <code>writeChars</code>, <code>writeDouble</code> e <code>writeBoolean</code>.</p>
+
+    <h3>Registro de tamanho fixo e a fórmula do seek</h3>
+    <p>O exemplo <code>Stock</code> guarda <code>Produto(id, nome, preco, desconto)</code>. Para saltar direto a um produto, <strong>todos os registros têm o mesmo tamanho</strong>. O truque: o nome é cortado/preenchido em exatamente 10 caracteres.</p>
+<pre><code class="plain">  Registro de UM produto (33 bytes):
+  +----------+------------------------+----------+----------+
+  | int  id  |  nome: 10 char (2 B)   | double   | boolean  |
+  |  4 bytes |       20 bytes         | 8 bytes  | 1 byte   |
+  +----------+------------------------+----------+----------+
+                 4 + 20 + 8 + 1 = 33
+
+  Arquivo:  [reg 1: bytes 0..32][reg 2: bytes 33..65][reg 3: bytes 66..98] ...
+  Início do registro n  =  33 * (n - 1)</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p><strong>posição = tamanhoDoRegistro * (código - 1)</strong>. Subtrai-se 1 porque a contagem do código começa em 1 e a posição em bytes começa em 0. Tamanho fixo é o que permite o <code>seek</code> direto.</p></div>
+    <p>Tamanhos dos tipos: <code>int</code> = 4 bytes, <code>char</code> = 2 bytes (por isso 10 caracteres = 20 bytes), <code>double</code> = 8, <code>boolean</code> = 1.</p>
+    <h3>Escrita</h3>
+<pre><code>try (RandomAccessFile arq = new RandomAccessFile("stock.dat", "rw")) {   // try-with-resources
+    for (Produto p : produtos) {
+        arq.writeInt(p.getId());                      // 4 bytes
+        StringBuffer sb = new StringBuffer(p.getNome());
+        sb.setLength(10);                             // força exatamente 10 caracteres (corta ou completa)
+        arq.writeChars(sb.toString());                // 10 x 2 = 20 bytes
+        arq.writeDouble(p.getPreco());                // 8 bytes
+        arq.writeBoolean(p.isDesconto());             // 1 byte
+    }
+} catch (IOException e) { e.printStackTrace(); }
+</code></pre>
+    <h3>Leitura de um produto pelo código</h3>
+<pre><code>// int 4 + char 20 (2 x 10) + double 8 + boolean 1 = 33 bytes
+arq.seek(33 * (ncod - 1));                  // pula direto ao registro número ncod
+int cod = arq.readInt();                    // lê o id
+String nome = "";
+for (int i = 0; i &lt; 10; i++)
+    nome += arq.readChar();                 // lê 10 caracteres, um por vez
+double preco = arq.readDouble();
+boolean desc = arq.readBoolean();
+</code></pre>
+    <p>Saída do exemplo: <code>Produto{id=1, nome=Produto 1, preco=23.67, desconto=true}</code>.</p>
+    <details class="reveal"><summary>Preveja a saída antes de abrir: <span class="q">após gravar 3 produtos, o que valem <code>arq.length()</code> e, depois de <code>seek(33 * (3 - 1))</code> seguido de <code>readInt()</code>, o <code>getFilePointer()</code>?</span></summary><pre><code class="plain">length() = 99
+seek(66)
+depois do readInt(): getFilePointer() = 70</code></pre><p>3 registros x 33 bytes = 99. O <code>seek</code> leva o cursor ao byte 66 (início do registro 3). O <code>readInt</code> consome 4 bytes, então o cursor vai para 70.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>nome</code> é forçado a 10 caracteres com <code>setLength(10)</code>?</span></summary><p>Sem isso, um nome curto geraria um registro menor que um nome longo, e a fórmula <code>33 * (n - 1)</code> deixaria de apontar para o começo do registro certo. O tamanho fixo é o preço que se paga pela velocidade do acesso direto.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que, depois de ler um registro, é preciso fazer outro <code>seek</code> para reler o mesmo?</span></summary><p>Porque cada leitura <strong>avança</strong> o cursor. Depois de ler o registro inteiro, o cursor está no início do próximo. Para voltar, use <code>seek</code> de novo (é a grande vantagem sobre o acesso sequencial, que exigiria fechar e reabrir).</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se o registro tivesse <code>int</code> (4) + <code>String</code> de 15 caracteres (30) + <code>double</code> (8), o tamanho seria 4 + 30 + 8 = 42, e o registro 5 começaria em <code>42 * (5 - 1) = 168</code>. Erros comuns: esquecer que <code>char</code> ocupa 2 bytes e esquecer o <code>- 1</code>.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">atualize só o preço do produto 2, sem reescrever o arquivo todo.</span></summary><pre><code>try (RandomAccessFile arq = new RandomAccessFile("stock.dat", "rw")) {   // rw: precisa gravar
+    arq.seek(33 * (2 - 1) + 4 + 20);   // início do registro + id (4) + nome (20) = onde começa o preço
+    arq.writeDouble(29.90);            // sobrescreve só os 8 bytes do preço
+} catch (IOException e) { e.printStackTrace(); }
+</code></pre><p>Este é o ganho do acesso aleatório: atualizar no local, o que o arquivo texto sequencial não permite.</p></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><strong>Persistência</strong>: dados em arquivo sobrevivem ao programa. Tudo é <strong>stream</strong>, unidirecional (ou lê ou grava).</li>
+      <li><strong>Sequencial</strong> lê do início e não volta (fecha e reabre); <strong>aleatório</strong> move o ponteiro do arquivo com <code>seek</code>.</li>
+      <li><strong>Texto</strong> = fluxo de <strong>caracteres</strong> (<code>Reader</code>/<code>Writer</code>); <strong>binário</strong> = fluxo de <strong>bytes</strong> (<code>InputStream</code>/<code>OutputStream</code>). <code>Buffered</code> dá eficiência.</li>
+      <li><code>File</code> só dá <strong>informações</strong> (não abre nem lê). <code>new File</code> não cria arquivo. <code>length()</code> de diretório = 0; <code>list()</code> = <code>null</code> se não for diretório; <code>exists()</code> vale para arquivo e pasta.</li>
+      <li><code>Files</code> (copiar, mover, deletar, ler, escrever) e <code>Paths</code> (caminhos) ficam em <code>java.nio.file</code>; só são citadas, sem código.</li>
+      <li><code>new Formatter("x.txt")</code> <strong>cria ou trunca</strong>. Append: <code>new Formatter(new FileWriter("x.txt", true))</code>. <code>format</code> é como <code>printf</code>. Lança <code>FileNotFoundException</code>, <code>SecurityException</code>, <code>FormatterClosedException</code>.</li>
+      <li><code>Scanner(File)</code> lê texto: <code>hasNext()</code> + <code>nextInt/next/nextDouble</code>. Lança <code>FileNotFoundException</code>, <code>NoSuchElementException</code>, <code>IllegalStateException</code>. EOF no teclado: Ctrl+D (Unix) / Ctrl+Z (Windows).</li>
+      <li>Atualizar texto sequencial = <strong>reescrever tudo</strong> (campos de tamanho variável).</li>
+      <li><code>Serializable</code> é <strong>tagging interface</strong> (sem métodos). Primitivos e vetores já são serializáveis. <code>transient</code> exclui um atributo (volta <code>null</code>/<code>0</code>).</li>
+      <li><code>new ObjectOutputStream(new FileOutputStream(...))</code> + <code>writeObject</code>; <code>new ObjectInputStream(new FileInputStream(...))</code> + <code>readObject</code> (devolve <code>Object</code>, exige <strong>cast</strong>).</li>
+      <li>Exceções: <code>NotSerializableException</code> (sem <code>Serializable</code>), <code>EOFException</code> (fim, sai do laço; <code>catch</code> antes de <code>IOException</code>), <code>ClassNotFoundException</code> (classe ausente), <code>StreamCorruptedException</code> (cabeçalho ruim).</li>
+      <li>Exercício: <code>List&lt;Empresa&gt;</code> com <code>Pessoa</code>, ambas <code>Serializable</code> com <code>serialVersionUID</code>; 1 <code>writeObject</code>; <strong>try-with-resources</strong> fecha sozinho; <strong>multi-catch</strong> <code>IOException | ClassNotFoundException</code>.</li>
+      <li><code>RandomAccessFile</code>: modos <code>r</code>, <code>rw</code>, <code>rws</code>, <code>rwd</code> (<code>w</code> não existe); <code>seek</code>, <code>getFilePointer</code>, <code>length</code>. Registro de tamanho fixo: <strong>posição = tamanho * (código - 1)</strong>; Produto = 4 + 20 + 8 + 1 = 33 bytes.</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="arquivos"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/arquivos.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

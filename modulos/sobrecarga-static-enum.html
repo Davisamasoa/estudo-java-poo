@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobrecarga, static, enum e pacotes · Java POO</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="sobrecarga-static-enum" data-root="../">
+<main class="wrap with-toc">
+  <aside class="toc"></aside>
+  <article class="content">
+    <div class="eyebrow">Módulo 3</div>
+    <h1>Sobrecarga, static, enum e pacotes</h1>
+    <p class="lead">Cinco ferramentas que aparecem juntas em quase toda prova: reaproveitar nomes de métodos, usar métodos sem criar objetos, montar objetos a partir de outros objetos, listar opções fixas com enum e organizar o projeto em pacotes.</p>
+
+    <div class="box objetivos"><span class="tag">Ao final você vai saber</span><ul>
+      <li>Declarar e chamar métodos <code>static</code> (inclusive os da classe <code>Math</code>) e escrever as duas formas de <code>static import</code>.</li>
+      <li>Prever qual método sobrecarregado o compilador escolhe e explicar por que diferenciar só pelo retorno não compila.</li>
+      <li>Montar uma classe por composição (relação "tem-um"), como o <code>Despertador</code> que tem duas <code>Hora</code>.</li>
+      <li>Criar enums simples e enums com atributos, construtor e métodos; usar <code>values()</code>, <code>valueOf()</code>, <code>ordinal()</code> e <code>EnumSet.range()</code>.</li>
+      <li>Criar e usar pacotes: <code>package</code>, <code>import</code>, <code>javac -d .</code>, classpath, acesso de pacote e pacote default.</li>
+    </ul></div>
+
+    <h2 id="pre-teste">Teste-se antes</h2>
+    <p>Chute sem medo: errar agora faz você prestar mais atenção na resposta depois.</p>
+    <details class="reveal"><summary><span class="q">1) Dois métodos na mesma classe: <code>int quadrado(int n)</code> e <code>long quadrado(int n)</code>. Compila?</span></summary><p>Não compila. Para o compilador, o que diferencia métodos de mesmo nome é a lista de parâmetros (número, tipo e ordem). O tipo de retorno não entra na conta. Vamos ver o porquê na seção de sobrecarga.</p></details>
+    <details class="reveal"><summary><span class="q">2) Você pode escrever <code>new Naipe()</code> para criar um objeto de um enum?</span></summary><p>Não. As constantes do enum são os únicos objetos que existem, criados pelo próprio Java. Tentar usar <code>new</code> é erro de compilação.</p></details>
+
+    <h2 id="static">Métodos static e a classe Math</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Uma calculadora de bolso. Você não precisa "fabricar uma calculadora nova" para fazer 2 + 2: pega a que já existe e usa. Método <code>static</code> é assim: pertence à classe (a "fábrica"), não a um objeto específico (um "produto"). Já um método comum é como o botão "ligar" de um aparelho: só faz sentido em um aparelho específico.</p></div>
+    <p>Normalmente um método roda em resposta a uma chamada sobre um objeto: <code>conta.depositar(50)</code> mexe no saldo daquela conta. Mas alguns métodos não dependem do conteúdo de nenhum objeto, como calcular uma raiz quadrada. Esses devem ser declarados <code>static</code>.</p>
+    <p>A chamada usa o nome da classe, um ponto e o método:</p>
+<pre><code>// classe.metodo(argumentos);
+double r = Math.sqrt(900.00);   // 30.0, sem criar nenhum objeto Math
+double x = Math.pow(2, 10);     // 1024.0
+double n = Math.sqrt(16 + 9);   // argumento pode ser uma expressão (raiz de 25 = 5.0)
+</code></pre>
+    <p>A classe <code>Math</code> (pacote <code>java.lang</code>, já importado sozinho) é uma coleção de métodos <code>static</code> de cálculos comuns. Os argumentos podem ser constantes, variáveis ou expressões. Ela também tem as constantes <code>Math.PI</code> e <code>Math.E</code>.</p>
+    <div class="box regra"><span class="tag">Regra</span><p>Método <code>static</code> se chama pelo nome da classe: <code>Classe.metodo()</code>. O professor diz que é boa prática chamar assim, para deixar claro que é static. Se o método não depende dos atributos de um objeto, ele deve ser <code>static</code>.</p></div>
+
+    <h3 id="static-atributo">E atributo static?</h3>
+    <p>Um atributo <code>static</code> existe uma única vez e é compartilhado por todos os objetos da classe. É útil para contadores.</p>
+<pre><code>public class Aluno {
+    private static int total = 0;   // UMA cópia só, compartilhada por todos
+    private String nome;            // uma cópia POR objeto
+
+    public Aluno(String nome) {
+        this.nome = nome;
+        total++;                    // cada novo aluno soma 1 no mesmo contador
+    }
+    public static int getTotal() { return total; }   // static: não usa 'nome'
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code>new Aluno("Ana");
+new Aluno("Bia");
+new Aluno("Caio");
+System.out.println(Aluno.getTotal());</code></pre><pre><code class="plain">3</code></pre><p>Os três objetos compartilham o mesmo <code>total</code>. Cada construtor soma 1 na mesma variável. Note que chamamos <code>Aluno.getTotal()</code> pelo nome da classe.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>getTotal()</code> não pode usar o atributo <code>nome</code>?</span></summary><p>Porque o método static roda sem objeto. Se ninguém criou nenhum <code>Aluno</code>, não existe "o nome de quem?". O atributo <code>nome</code> só existe dentro de cada objeto. Já <code>total</code> existe na classe, então o método static pode usá-lo.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Dentro de um método <code>static</code> você não pode usar <code>this</code> nem acessar atributos de instância diretamente (daria erro de compilação). O caminho inverso é livre: um método comum pode usar atributos e métodos static.</p></div>
+
+    <h2 id="static-import">static import</h2>
+    <p>Escrever <code>Math.</code> toda hora cansa. O <code>static import</code> deixa você usar os membros static importados como se fossem da própria classe: sem o nome da classe e sem o ponto. Há duas sintaxes:</p>
+    <table>
+      <tr><th>Forma</th><th>Sintaxe</th><th>O que importa</th></tr>
+      <tr><td>single static import</td><td><code>import static java.lang.Math.sqrt;</code></td><td>só um membro</td></tr>
+      <tr><td>static import on demand</td><td><code>import static java.lang.Math.*;</code></td><td>todos os membros static da classe</td></tr>
+    </table>
+    <p>Exemplo do slide:</p>
+<pre><code>import static java.lang.Math.*;          // on demand: tudo de Math
+
+public class StaticImportTest {
+  public static void main(String args[]) {
+    System.out.printf("sqrt( 900.0 ) = %.1f\n", sqrt(900.0)); // sem 'Math.'
+    System.out.printf("ceil( -9.8 ) = %.1f\n", ceil(-9.8));   // arredonda para cima
+    System.out.printf("log( E ) = %.1f\n", log(E));           // E também é static
+    System.out.printf("cos( 0.0 ) = %.1f\n", cos(0));
+  }
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">sqrt( 900.0 ) = 30.0
+ceil( -9.8 ) = -9.0
+log( E ) = 1.0
+cos( 0.0 ) = 1.0</code></pre><p><code>ceil</code> arredonda em direção ao infinito positivo: de -9,8 sobe para -9,0 (e não para -10). <code>log</code> é o logaritmo natural, então <code>log(E)</code> vale 1. <code>cos(0)</code> vale 1. O <code>%.1f</code> mostra uma casa decimal.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Se alguém pedir para "escrever a sintaxe" do static import, lembre da palavra <code>static</code> depois do <code>import</code>: <code>import static pacote.Classe.membro;</code>. Sem ela, o <code>import</code> normal só importa classes, não membros.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">troque o import on demand por single static imports e mantenha o programa funcionando.</span></summary><pre><code>import static java.lang.Math.sqrt;
+import static java.lang.Math.ceil;
+import static java.lang.Math.log;
+import static java.lang.Math.cos;
+import static java.lang.Math.E;   // a constante E também precisa ser importada</code></pre></details>
+
+    <h2 id="sobrecarga">Sobrecarga de métodos (overloading)</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>A palavra "pagar" no mundo real: você paga com dinheiro, cartão ou Pix. A ação é a mesma, mas o jeito muda conforme o que você entrega. Na sobrecarga, o método tem o mesmo nome (<code>quadrado</code>) e muda conforme o que você passa (um <code>int</code> ou um <code>double</code>).</p></div>
+    <p><b>Sobrecarga</b> é ter vários métodos com o mesmo nome na mesma classe, desde que tenham conjuntos diferentes de parâmetros. O compilador escolhe qual chamar olhando o número, o tipo e a ordem dos argumentos. Costuma-se usar para métodos que fazem o mesmo tipo de operação sobre argumentos diferentes. Exemplo clássico: <code>abs()</code>, <code>min()</code> e <code>max()</code> da <code>Math</code> têm 4 versões cada (<code>double</code>, <code>float</code>, <code>int</code> e <code>long</code>).</p>
+<pre><code>public class Sobrecarga {
+  int quadrado(int num)       { return num * num; }   // versão para int
+  double quadrado(double num) { return num * num; }   // versão para double
+
+  public void print() {
+    System.out.printf("Quadrado de 7.5 e: %f", quadrado(7.5)); // 7.5 é double: versão double
+    System.out.printf("\nQuadrado de 7 e: %d", quadrado(7));    // 7 é int: versão int
+  }
+}
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir (chamando <code>print()</code>)</summary><pre><code class="plain">Quadrado de 7.5 e: 56.250000
+Quadrado de 7 e: 49</code></pre><p>O literal <code>7.5</code> é <code>double</code>, então roda <code>quadrado(double)</code>, e o <code>%f</code> mostra 6 casas decimais. O literal <code>7</code> é <code>int</code>, então roda <code>quadrado(int)</code>, e o <code>%d</code> mostra o inteiro.</p></details>
+
+    <h3 id="assinatura">O que o compilador enxerga: a assinatura</h3>
+    <p>A "assinatura" que importa para sobrecarga é <b>nome + lista de parâmetros</b> (número, tipo e ordem). O tipo de retorno e os nomes dos parâmetros não contam.</p>
+<pre><code>int    quadrado(int num)   { return num * num; }
+long   quadrado(int num)   { return (long) num * num; }   // ERRO: mesma assinatura!
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Diferenciar métodos só pelo tipo de retorno é erro de compilação (<code>method quadrado(int) is already defined</code>). Em <code>int x = quadrado(5);</code> o compilador teria de adivinhar qual das duas versões você quer, e a regra do Java é: a escolha olha só os argumentos.</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o Java não usa o tipo de retorno para escolher o método?</span></summary><p>Porque você pode chamar um método e ignorar o resultado (<code>quadrado(5);</code> sozinho numa linha). Nesse caso não há onde olhar o tipo esperado. Para o compilador decidir sempre da mesma forma, a decisão depende apenas do que aparece na chamada: nome e argumentos.</p></details>
+
+    <h3 id="escolha">Qual versão é escolhida?</h3>
+    <p>Quando o argumento não bate exatamente com nenhum parâmetro, o Java tenta a conversão que não perde informação (de <code>int</code> para <code>long</code>, <code>float</code> ou <code>double</code>, de <code>char</code> para <code>int</code>), escolhendo a versão mais específica. Conversões que perdem informação (<code>double</code> para <code>int</code>) não são feitas sozinhas.</p>
+<pre><code>System.out.println(quadrado(3));     // 1: int exato
+System.out.println(quadrado(2.5));   // 2: double exato
+System.out.println(quadrado(3L));    // 3: long
+System.out.println(quadrado('a'));   // 4: char (valor 97)
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir (usando as duas versões <code>int</code> e <code>double</code>)</summary><pre><code class="plain">9
+6.25
+9.0
+9409</code></pre><p>A linha 3 passa um <code>long</code>. Não existe versão para <code>long</code>, e <code>long</code> não cabe em <code>int</code> sem perda, então o Java o converte para <code>double</code> (conversão permitida) e usa <code>quadrado(double)</code>: resultado <code>9.0</code>. Na linha 4, <code>'a'</code> vale 97 e <code>char</code> converte para <code>int</code>: 97 * 97 = 9409.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">escreva <code>quadrado(float)</code> e diga o que muda na chamada <code>quadrado(3L)</code>.</span></summary><pre><code>float quadrado(float num) { return num * num; }
+// quadrado(3L) agora escolhe a versão float: long converte para float
+// (conversão permitida) e float é mais específico que double.
+// Resultado: 9.0 (do tipo float)</code></pre></details>
+
+    <h2 id="composicao">Composição: a relação "tem-um"</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Um carro tem um motor, quatro rodas e um volante. O carro não "é" um motor, ele <i>tem</i> um motor. Quando uma classe usa objetos de outras classes como peças dela, isso é composição: relação "tem-um" (<i>has-a</i>).</p></div>
+    <p>Composição é uma classe ter, como atributos, referências para objetos de outras classes. O exemplo do material é o <code>Despertador</code>, que tem duas <code>Hora</code>: a hora do alarme e a hora atual.</p>
+    <p>Primeiro a peça (a classe <code>Hora</code>):</p>
+<pre><code>public class Hora {
+  private int h, m, s;                       // hora, minuto, segundo
+
+  public Hora() { this(0, 0, 0); }            // construtor sem argumentos: meia-noite
+  public Hora(int h, int m, int s) { setHora(h, m, s); }
+
+  public void setHora(int h, int m, int s) {
+    this.h = (h &gt;= 0 &amp;&amp; h &lt; 24) ? h : 0;   // valida o intervalo
+    this.m = (m &gt;= 0 &amp;&amp; m &lt; 60) ? m : 0;
+    this.s = (s &gt;= 0 &amp;&amp; s &lt; 60) ? s : 0;
+  }
+
+  public String toUniversalString() {         // formato 24 horas
+    return String.format("%02d:%02d:%02d", h, m, s);
+  }
+
+  @Override
+  public String toString() {                  // formato 12 horas com AM/PM
+    return String.format("%d:%02d:%02d %s",
+        (h == 0 || h == 12) ? 12 : h % 12, m, s, h &lt; 12 ? "AM" : "PM");
+  }
+}
+</code></pre>
+    <p>Agora a classe que usa as peças:</p>
+<pre><code>public class Despertador {
+  private Hora alarme;       // TEM-UM objeto Hora
+  private Hora horaAtual;    // TEM-OUTRO objeto Hora
+  private boolean ligado;    // boolean não inicializado vale false
+
+  public Despertador() {
+    alarme = new Hora();     // o Despertador CRIA suas peças no construtor
+    horaAtual = new Hora();
+  }
+
+  // os métodos DELEGAM o trabalho para as peças
+  public void setAlarme(int h, int m, int s)    { alarme.setHora(h, m, s); }
+  public void setHoraAtual(int h, int m, int s) { horaAtual.setHora(h, m, s); }
+  public void setLigado(boolean ligado)          { this.ligado = ligado; }
+
+  @Override
+  public String toString() {
+    return "Hora atual: " + horaAtual.toUniversalString()
+         + "\nAlarme: " + alarme.toString()
+         + "\nLigado? " + ligado;
+  }
+}
+</code></pre>
+<pre><code>Despertador d = new Despertador();
+d.setHoraAtual(14, 56, 20);
+d.setAlarme(18, 15, 0);
+System.out.println(d);          // println chama toString() sozinho
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">Hora atual: 14:56:20
+Alarme: 6:15:00 PM
+Ligado? false</code></pre><p>A hora atual usa o formato universal (24 h), então fica <code>14:56:20</code>. O alarme usa <code>toString()</code> (12 h): 18 horas vira 6 PM. <code>ligado</code> nunca recebeu valor, e <code>boolean</code> de atributo começa em <code>false</code>.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o construtor do <code>Despertador</code> faz <code>new Hora()</code> para as duas peças?</span></summary><p>Porque declarar <code>private Hora alarme;</code> só cria uma referência, que começa em <code>null</code>. Sem o <code>new</code>, a chamada <code>alarme.setHora(...)</code> lançaria <code>NullPointerException</code>. A referência é o "espaço na prateleira"; o <code>new</code> coloca a peça de verdade lá.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Atenção: o slide mostra o alarme como <code>6:15:00 PM</code>, e é exatamente o formato 12 h do <code>toString()</code>. Não confunda com o <code>toUniversalString()</code>, que mostraria <code>18:15:00</code>. Saber qual dos dois formatos cada linha usa é o tipo de detalhe que cai.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">faça o <code>Despertador</code> ter um método <code>tocar()</code> que retorna <code>true</code> quando está ligado e as duas horas são iguais.</span></summary><pre><code>public boolean tocar() {
+  return ligado
+      &amp;&amp; alarme.toUniversalString().equals(horaAtual.toUniversalString());
+}
+// Observe que o Despertador consulta as peças pelos métodos públicos delas,
+// sem mexer nos atributos privados de Hora.</code></pre></details>
+
+    <h2 id="enum">Enumerações (enum)</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>O cardápio de um restaurante com "tamanho: P, M ou G". O cliente não pode pedir "tamanho 7": só existem as opções do cardápio. Um enum é esse cardápio fechado, que o compilador faz questão de respeitar.</p></div>
+    <p>Em sua forma mais simples, um <code>enum</code> declara um conjunto de constantes, cada uma representada por um identificador. É um tipo especial de classe, definido pela palavra <code>enum</code>, seguida do nome e das constantes separadas por vírgula entre chaves.</p>
+<pre><code>private enum Naipe { COPAS, PAUS, OUROS, ESPADAS };   // por convenção, constantes em MAIÚSCULAS
+
+Naipe cartaNaipe = null;            // a variável só aceita constantes de Naipe
+cartaNaipe = Naipe.COPAS;           // acesso com o operador ponto: Naipe.COPAS
+cartaNaipe = 3;                     // ERRO de compilação: 3 não é um Naipe
+</code></pre>
+    <div class="box regra"><span class="tag">Regra</span><p>Um enum é implicitamente <code>final</code> (ninguém o estende) e implicitamente <code>static</code>. Você não pode usar <code>new</code> em um enum: as constantes são os únicos objetos possíveis. Variável do tipo enum só aceita valores do enum.</p></div>
+
+    <h3 id="enum-uso">Onde usar o enum</h3>
+    <p>Você pode usar o enum como rótulo de <code>case</code>, em <code>for</code> aprimorado, em <code>if</code> com <code>==</code> e em atribuição.</p>
+<pre><code>public enum Level { HIGH, MEDIUM, LOW }
+
+Level level = Level.HIGH;
+
+if (level == Level.HIGH) { System.out.println("alto"); }          // comparação com ==
+else if (level == Level.MEDIUM) { System.out.println("medio"); }
+
+switch (level) {
+  case HIGH:   System.out.println("A"); break;    // no switch: só HIGH, sem 'Level.'
+  case MEDIUM: System.out.println("B"); break;
+  case LOW:    System.out.println("C"); break;
+}
+
+for (Level l : Level.values()) System.out.println(l);   // percorre todas
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">alto
+A
+HIGH
+MEDIUM
+LOW</code></pre><p>O <code>if</code> acerta o primeiro ramo e imprime <code>alto</code>. O <code>switch</code> cai em <code>case HIGH</code> e imprime <code>A</code> (o <code>break</code> evita seguir para os outros casos). O <code>for</code> usa <code>values()</code>, que devolve as constantes na ordem em que foram declaradas; imprimir uma constante mostra o nome dela.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>No <code>switch</code> sobre enum, escreva <code>case HIGH:</code> e não <code>case Level.HIGH:</code> (a forma qualificada não é a usada nos slides). Já fora do <code>switch</code>, é obrigatório qualificar: <code>Level.HIGH</code>. Além disso, uma constante de enum não se compara com um número: <code>level == 1</code> não compila. Para obter a posição, use <code>ordinal()</code>.</p></div>
+
+    <h2 id="enum-atributos">Enum com atributos, construtor e métodos</h2>
+    <p>Como o enum é um tipo especial de classe, ele pode ter atributos, construtores e métodos. Cada constante é um objeto, com suas próprias cópias dos atributos. Os valores entre parênteses depois do nome da constante são os argumentos do construtor.</p>
+<pre><code>public enum OpcoesMenu {
+  SALVAR(1), IMPRIMIR(2), ABRIR(3), VISUALIZAR(4), FECHAR(5);   // ';' ao final da lista!
+
+  private final int valor;                  // atributo de cada constante
+
+  OpcoesMenu(int valorOpcao) {              // construtor: sem 'public' (é implícito)
+    valor = valorOpcao;
+  }
+
+  public int getValor() { return valor; }   // método comum
+}
+</code></pre>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>Dois erros clássicos: (1) esquecer o <code>;</code> depois da última constante quando há atributos ou métodos depois dela (a lista simples, sem membros, dispensa); (2) escrever <code>public</code> no construtor do enum. Nos slides ele aparece sem modificador, e o enum não permite construtor público (ele é implicitamente privado, porque ninguém pode dar <code>new</code>).</p></div>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o construtor do enum nunca é chamado por você com <code>new</code>?</span></summary><p>Porque as constantes <code>SALVAR(1)</code>, <code>IMPRIMIR(2)</code> etc. já são as chamadas ao construtor. Ao carregar o enum, o Java cria cada constante uma vez, passando o argumento. Não sobra nada para você instanciar depois.</p></details>
+
+    <h3 id="disciplina">Exemplo: Disciplina</h3>
+<pre><code>public enum Disciplina {
+  BCC221("POO", 4), MTM122("Calculo", 6), BCC390("Monografia I", 8),
+  BCC502("Metodologia", 2), BCC265("Eletronica", 6), BCC326("PDI", 4);
+
+  private final String nome;
+  private final int horas;
+
+  Disciplina(String nome, int horas) {      // dois argumentos para cada constante
+    this.nome = nome;
+    this.horas = horas;
+  }
+  public String getNome()  { return nome; }
+  public int    getHoras() { return horas; }
+}
+</code></pre>
+
+    <h3 id="metodos-enum">Métodos que todo enum ganha de graça</h3>
+    <table>
+      <tr><th>Método</th><th>O que faz</th><th>Exemplo com <code>Disciplina</code></th></tr>
+      <tr><td><code>values()</code></td><td>static; devolve um vetor com as constantes na ordem declarada (criado automaticamente)</td><td><code>Disciplina.values()</code></td></tr>
+      <tr><td><code>valueOf(String)</code></td><td>devolve a constante cujo nome é a string</td><td><code>Disciplina.valueOf("BCC326")</code></td></tr>
+      <tr><td><code>ordinal()</code></td><td>posição na enumeração, começando em 0</td><td><code>Disciplina.BCC326.ordinal()</code> vale 5</td></tr>
+      <tr><td><code>toString()</code></td><td>nome da constante (em maiúsculas)</td><td><code>Disciplina.BCC221.toString()</code> é <code>"BCC221"</code></td></tr>
+      <tr><td><code>EnumSet.range(a, b)</code></td><td>intervalo de constantes, com os limites incluídos (precisa de <code>import java.util.EnumSet;</code>)</td><td><code>EnumSet.range(MTM122, BCC502)</code></td></tr>
+    </table>
+<pre><code>for (Disciplina d : Disciplina.values())
+  System.out.printf("%s %s %d%n", d, d.getNome(), d.getHoras());   // 'd' sozinho usa toString()
+
+System.out.println(Disciplina.valueOf("BCC326").getNome());        // acha a constante pelo nome
+System.out.println(Disciplina.BCC326.ordinal());                   // posição (base 0)
+
+for (Disciplina d : EnumSet.range(Disciplina.MTM122, Disciplina.BCC502))
+  System.out.println(d);
+</code></pre>
+    <details class="reveal"><summary>Preveja a saída antes de abrir</summary><pre><code class="plain">BCC221 POO 4
+MTM122 Calculo 6
+BCC390 Monografia I 8
+BCC502 Metodologia 2
+BCC265 Eletronica 6
+BCC326 PDI 4
+PDI
+5
+MTM122
+BCC390
+BCC502</code></pre><p><code>values()</code> respeita a ordem de declaração. <code>valueOf("BCC326")</code> devolve a constante, e <code>getNome()</code> dá "PDI". Contando de 0: BCC221 (0), MTM122 (1), BCC390 (2), BCC502 (3), BCC265 (4), BCC326 (5). O <code>EnumSet.range</code> vai de MTM122 até BCC502 incluindo os dois extremos, e BCC265 e BCC326 ficam de fora.</p></details>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>O <code>range(a, b)</code> inclui os dois limites, e a ordem é a de declaração, não a alfabética. Além do que os slides mostram: se você passar um nome que não existe, como <code>Disciplina.valueOf("XYZ999")</code>, o Java lança <code>IllegalArgumentException</code>. E o nome precisa bater exatamente, com maiúsculas e minúsculas.</p></div>
+    <details class="reveal"><summary>Modifique: <span class="q">some as horas de todas as disciplinas.</span></summary><pre><code>int total = 0;
+for (Disciplina d : Disciplina.values())
+  total += d.getHoras();
+System.out.println(total);   // 4 + 6 + 8 + 2 + 6 + 4 = 30</code></pre></details>
+
+    <h3 id="baralho">Exemplo do professor: embaralhando um baralho (Casino)</h3>
+    <p>Esse exemplo junta enum com atributo, <code>toString()</code>, vetor, <code>Random</code> e <code>static final</code>. O pacote <code>casino</code> tem quatro classes. Abaixo, uma versão compacta de cada uma (cada trecho vai em seu próprio arquivo).</p>
+<pre><code>// Naipe.java
+package casino;
+public enum Naipe {
+  COPAS(0), PAUS(1), OUROS(2), ESPADAS(3);
+  private final int codigo;
+  Naipe(int codigo) { this.codigo = codigo; }
+  public int getCodigo() { return codigo; }
+}
+
+// Valor.java: A vale 1 e vai até KING, que vale 13
+package casino;
+public enum Valor {
+  A(1), DOIS(2), TRES(3), QUATRO(4), CINCO(5), SEIS(6), SETE(7),
+  OITO(8), NOVE(9), DEZ(10), J(11), Q(12), KING(13);
+  private final int numero;
+  Valor(int numero) { this.numero = numero; }
+  public int getNumero() { return numero; }
+}
+
+// Carta.java: um objeto Carta TEM-UM Naipe e TEM-UM Valor (composição)
+package casino;
+public class Carta {
+  private final Naipe naipe;
+  private final Valor valor;
+  public Carta(Naipe naipe, Valor valor) { this.naipe = naipe; this.valor = valor; }
+  @Override
+  public String toString() { return valor + " de " + naipe; }
+}
+</code></pre>
+<pre><code>// Deck.java
+package casino;
+import java.util.Random;
+
+public class Deck {
+  private Carta[] cartas = new Carta[52];                       // 4 naipes x 13 valores
+  private static final Random randomNumber = new Random();      // um gerador só, compartilhado
+
+  public void fill() {                                          // preenche o baralho
+    int i = 0;
+    for (Naipe n : Naipe.values())                              // for aninhado sobre os dois enums
+      for (Valor v : Valor.values())
+        cartas[i++] = new Carta(n, v);
+  }
+
+  public void shuffle() {                                       // embaralha
+    for (int i = 0; i &lt; cartas.length; i++) {
+      int j = randomNumber.nextInt(52);                         // posição sorteada: 0 a 51
+      Carta tmp = cartas[i];                                    // troca cartas[i] com cartas[j]
+      cartas[i] = cartas[j];
+      cartas[j] = tmp;
+    }
+  }
+}
+</code></pre>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que o <code>shuffle()</code> precisa da variável <code>tmp</code>?</span></summary><p>Para trocar dois valores sem perder nenhum. Se você fizer <code>cartas[i] = cartas[j];</code> direto, a carta original de <code>i</code> some. Guardar em <code>tmp</code> primeiro é como pôr um copo na mesa antes de trocar o conteúdo de dois outros copos.</p></details>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que <code>Random</code> é <code>private static final</code>?</span></summary><p><code>static</code>: um gerador compartilhado por todos os baralhos. <code>final</code>: a referência nunca é trocada depois de criada. <code>private</code>: só o <code>Deck</code> mexe nele. É o mesmo padrão das constantes, como <code>private static final int SEVEN = 7;</code>.</p></details>
+    <p>No exemplo anterior do baralho (o mais simples), o sorteio usava <code>nextInt(4)</code> para o naipe e <code>1 + nextInt(13)</code> para o valor dentro de um <code>switch</code>. Lembre: <code>nextInt(n)</code> sorteia de 0 a n-1 (o n não entra).</p>
+
+    <h2 id="pacotes">Pacotes (package)</h2>
+    <div class="box analogia"><span class="tag">Analogia</span><p>Pastas em um computador. Dois arquivos podem se chamar <code>relatorio.docx</code> desde que estejam em pastas diferentes. Pacotes fazem isso com classes: duas classes <code>Data</code> convivem em pacotes diferentes sem conflito de nome.</p></div>
+    <p>Pacotes servem para três coisas: gerenciar componentes, reusar software (importar classes de outros pacotes) e resolver conflito de nomes por padronização.</p>
+
+    <h3 id="criar-pacote">Criando um pacote</h3>
+    <ol>
+      <li>Declare uma <b>classe pública</b>. Se não for pública, só as classes do mesmo pacote podem usá-la.</li>
+      <li>Escolha o nome do pacote e coloque a declaração <code>package</code> no fonte. Só pode haver <b>uma por arquivo</b> e ela vem <b>antes de todas as outras declarações</b> (antes dos <code>import</code>).</li>
+      <li>Compile, para que o <code>.class</code> vá para o diretório certo.</li>
+    </ol>
+<pre><code>package br.ufop.decom.pacote;     // PRIMEIRA linha do arquivo
+
+public class Classe {
+  public void print() {
+    System.out.println("Este é um pacote de exemplo!");
+  }
+}
+</code></pre>
+    <p>Para compilar com a estrutura de diretórios criada pelo compilador:</p>
+<pre><code class="plain">javac -d . Pacote.java</code></pre>
+    <p>O <code>-d</code> manda gerar os diretórios do pacote, e o <code>.</code> diz "a partir do diretório atual". Cada nome separado por ponto vira uma pasta:</p>
+<pre><code class="plain">diretório atual/
+└── br/
+    └── ufop/
+        └── decom/
+            └── pacote/
+                └── Classe.class</code></pre>
+    <p>Atenção: o slide mostra o caminho <code>br/ufop/decom/Classe.class</code>, mas pelas regras o correto inclui também a pasta <code>pacote</code>, pois o pacote é <code>br.ufop.decom.pacote</code>: cada um dos quatro nomes vira um nível.</p>
+
+    <h3 id="usar-pacote">Usando um pacote</h3>
+<pre><code>import br.ufop.decom.pacote.Classe;     // importa a classe pelo nome completo
+
+public class Teste {
+  public static void main(String[] args) {
+    Classe obj = new Classe();
+    obj.print();                         // Este é um pacote de exemplo!
+  }
+}
+</code></pre>
+    <p>Ao compilar quem importa, o <b>class loader</b> procura os <code>.class</code> em três lugares: nas classes padrão do JDK, nos pacotes opcionais e no <b>classpath</b> (a lista de diretórios onde estão as suas classes). Se o pacote está em outro lugar, você aponta com <code>-cp</code>.</p>
+    <div class="box pegadinha"><span class="tag">Pegadinha de prova</span><p>"Em qual linha vem o <code>package</code>?" Sempre na primeira (antes dos <code>import</code>), uma única vez por arquivo. E "por que minha classe não é vista fora do pacote?" Provável causa: ela não é <code>public</code>.</p></div>
+
+    <h3 id="acesso-pacote">Acesso de pacote e pacote default</h3>
+    <p>Se um atributo ou método não tem nenhum modificador de acesso (nem <code>public</code>, nem <code>private</code>, nem <code>protected</code>), ele tem <b>acesso de pacote</b>: qualquer classe do mesmo pacote pode usá-lo por meio de uma referência a um objeto. Num programa de uma só classe isso não faz diferença.</p>
+    <table>
+      <tr><th>Modificador</th><th>Mesma classe</th><th>Mesmo pacote</th><th>Subclasse (outro pacote)</th><th>Qualquer lugar</th></tr>
+      <tr><td><code>private</code></td><td>sim</td><td>não</td><td>não</td><td>não</td></tr>
+      <tr><td>(nenhum) acesso de pacote</td><td>sim</td><td>sim</td><td>não</td><td>não</td></tr>
+      <tr><td><code>protected</code></td><td>sim</td><td>sim</td><td>sim</td><td>não</td></tr>
+      <tr><td><code>public</code></td><td>sim</td><td>sim</td><td>sim</td><td>sim</td></tr>
+    </table>
+    <p>As classes que ficam no mesmo diretório, sem declarar <code>package</code>, formam o <b>pacote default</b>.</p>
+
+    <h3 id="compilar">Compilar e executar: os três cenários</h3>
+    <table>
+      <tr><th>Situação</th><th>Compilar</th><th>Executar</th></tr>
+      <tr><td>Sem <code>package</code> (nenhum arquivo pode ter <code>package</code>)</td><td><code>javac *.java</code></td><td><code>java NomeDoArquivoComMain</code></td></tr>
+      <tr><td>Com <code>package</code>, pasta criada por você, na raiz</td><td><code>javac -cp . NomePacote/*.java</code></td><td><code>java -cp . NomePacote/NomeDoArquivoComMain</code> (como no slide)</td></tr>
+      <tr><td>Com <code>package</code>, sem criar a pasta</td><td><code>javac -d . *.java</code> (o compilador cria o diretório do pacote com os <code>.class</code>)</td><td><code>java NomePacote.NomeDoArquivoComMain</code></td></tr>
+    </table>
+    <details class="reveal"><summary>Por quê? <span class="q">Por que para executar uma classe de pacote usamos pontos (<code>casino.Teste</code>) e não só <code>Teste</code>?</span></summary><p>Porque o nome verdadeiro da classe inclui o pacote: <code>casino.Teste</code>. A JVM usa esse nome completo para achar o arquivo <code>casino/Teste.class</code> a partir do classpath. Só <code>Teste</code> seria uma classe do pacote default.</p></details>
+    <details class="reveal"><summary>Modifique: <span class="q">compile e execute, com <code>javac -d .</code>, uma classe <code>Main</code> do pacote <code>loja.app</code>.</span></summary><pre><code class="plain">javac -d . Main.java
+java loja.app.Main</code></pre><p>O arquivo começa com <code>package loja.app;</code>, e o <code>.class</code> sai em <code>loja/app/Main.class</code>.</p></details>
+
+    <h2 id="exercicios">Exercícios dos slides</h2>
+    <h3>1) Métodos que calculam o quadrado de um <code>int</code> e de um <code>double</code></h3>
+    <p>Enunciado: crie, por sobrecarga, os métodos que calculam o quadrado de um <code>int</code> e de um <code>double</code>.</p>
+    <details class="reveal"><summary>Ver uma solução</summary><pre><code>public class Sobrecarga {
+  static int quadrado(int num)       { return num * num; }
+  static double quadrado(double num) { return num * num; }
+
+  public static void main(String[] args) {
+    System.out.printf("Quadrado de 7.5 e: %f%n", quadrado(7.5));  // 56.250000
+    System.out.printf("Quadrado de 7 e: %d%n", quadrado(7));      // 49
+  }
+}</code></pre><p>Marcamos os dois como <code>static</code> para o <code>main</code> (que é static) poder chamá-los sem criar objeto.</p></details>
+
+    <h3>2) Embaralhamento de baralho (resolvido no slide)</h3>
+    <p>Enunciado: monte um baralho com <code>enum</code>s para naipe e valor, preencha com 52 cartas e embaralhe. Veja a seção "Exemplo do professor: embaralhando um baralho". Teste mais uma vez sem olhar:</p>
+    <details class="reveal"><summary>Ver uma solução (classe de teste)</summary><pre><code>package casino;
+
+public class DeckTest {
+  public static void main(String[] args) {
+    Deck d = new Deck();
+    d.fill();       // 1) preenche as 52 cartas em ordem
+    d.shuffle();    // 2) embaralha trocando posições
+    // Para imprimir, o Deck poderia ter um método mostrar() que percorre o vetor
+    // e imprime cada Carta (o toString() de Carta devolve "valor de naipe").
+  }
+}</code></pre></details>
+
+    <h2 id="resumo">Resumo em 1 minuto</h2>
+    <div class="box resumo"><span class="tag">Para revisar na véspera</span><ul>
+      <li><b>static</b>: o membro pertence à classe, não a um objeto. Chame por <code>Classe.metodo()</code>. Atributo static é uma cópia só, compartilhada.</li>
+      <li><b>Math</b> (<code>java.lang</code>): só métodos static, sem instanciar. <code>Math.sqrt(900.00)</code>. Constantes <code>Math.PI</code> e <code>Math.E</code>.</li>
+      <li><b>static import</b>: <code>import static pacote.Classe.membro;</code> (um) e <code>import static pacote.Classe.*;</code> (todos). Dispensa o nome da classe e o ponto.</li>
+      <li><b>Sobrecarga</b>: mesmo nome, mesma classe, parâmetros diferentes (número, tipo ou ordem). O compilador escolhe pelos argumentos.</li>
+      <li><b>Só o retorno não diferencia</b>: <code>int f(int)</code> e <code>long f(int)</code> juntos é erro de compilação.</li>
+      <li><b>Composição</b>: relação "tem-um". O <code>Despertador</code> tem duas <code>Hora</code>, criadas no construtor com <code>new</code>; os métodos delegam para elas.</li>
+      <li><b>enum</b>: tipo especial de classe com constantes em maiúsculas; implicitamente <code>final</code> e <code>static</code>; <code>new</code> é proibido; só aceita constantes do enum.</li>
+      <li><b>enum com membros</b>: constantes com argumentos <code>NOME(arg)</code>, <code>;</code> ao final da lista, atributo <code>private final</code>, construtor sem <code>public</code>, getters.</li>
+      <li><b>Métodos do enum</b>: <code>values()</code> (vetor na ordem declarada), <code>valueOf(String)</code>, <code>ordinal()</code> (base 0), <code>toString()</code> (nome), <code>EnumSet.range(a, b)</code> (limites incluídos).</li>
+      <li><b>switch com enum</b>: <code>case HIGH:</code> sem qualificar o nome do enum.</li>
+      <li><b>Pacote</b>: <code>package</code> na primeira linha, uma por arquivo; classe pública para ser usada fora; importe com <code>import a.b.Classe;</code>.</li>
+      <li><b>Compilação</b>: <code>javac -d .</code> cria as pastas do pacote; o class loader procura no JDK, em pacotes opcionais e no classpath; execute com <code>java pacote.Classe</code>.</li>
+      <li><b>Acesso de pacote</b>: sem modificador, só classes do mesmo pacote enxergam; classes do mesmo diretório sem <code>package</code> formam o pacote default.</li>
+    </ul></div>
+
+    <h2 id="quiz">Quiz de fixação</h2>
+    <div class="quiz" data-mod="sobrecarga-static-enum"></div>
+
+    <div class="btn-row"><button class="btn" id="concluir">Marcar módulo como estudado</button><a class="btn ghost" href="../flashcards.html">Revisar flashcards</a></div>
+    <nav class="nextprev"></nav>
+  </article>
+</main>
+<script src="../assets/modules.js"></script>
+<script src="../assets/dados/sobrecarga-static-enum.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
