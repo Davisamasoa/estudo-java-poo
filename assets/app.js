@@ -99,11 +99,11 @@
     const modsBtn = bar.querySelector('.nav-mods-btn'), modsPanel = bar.querySelector('.mods-panel');
     const setMods = open => { modsPanel.hidden = !open; modsBtn.setAttribute('aria-expanded', open); };
     modsBtn.onclick = () => setMods(modsPanel.hidden);
-    document.addEventListener('click', e => { if (!modsPanel.hidden && !e.target.closest('.nav-mods')) setMods(false); });
+    document.addEventListener('click', e => { if (!modsPanel.hidden && !bar.classList.contains('open') && !e.target.closest('.nav-mods')) setMods(false); });
     addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!modsPanel.hidden) { setMods(false); modsBtn.focus(); }
-      else if (bar.classList.contains('open')) { setMenu(false); mb.focus(); }
+      if (bar.classList.contains('open')) { setMenu(false); mb.focus(); }
+      else if (!modsPanel.hidden) { setMods(false); modsBtn.focus(); }
     });
     matchMedia('(min-width: 761px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
     const f = document.createElement('footer'); f.className = 'footer';
