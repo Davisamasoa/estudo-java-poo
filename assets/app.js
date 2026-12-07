@@ -91,6 +91,8 @@
       bar.classList.toggle('open', open); document.body.classList.toggle('menu-open', open);
       mb.setAttribute('aria-expanded', open); mb.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
       mb.innerHTML = open ? ICON_X : ICON_MENU;
+      bar.querySelector('.mods-panel').hidden = !open;
+      bar.querySelector('.nav-mods-btn').setAttribute('aria-expanded', open);
     };
     mb.onclick = () => setMenu(!bar.classList.contains('open'));
     bar.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { setMenu(false); setMods(false); }));

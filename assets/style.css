@@ -82,7 +82,7 @@ h3 { font-size: 1.22rem; margin: 1.8em 0 .5em; }
 
 /* links: hairline em repouso, linha desenhada no hover */
 a { color: var(--accent); }
-main a:not(.btn):not(.mod):not(.toc a):not(.resume-card a) {
+main a:not(.btn):not(.mod):not(.mrow):not(.toc a):not(.resume-card a) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .2em;
@@ -91,7 +91,7 @@ main a:not(.btn):not(.mod):not(.toc a):not(.resume-card a) {
   transition: background-size var(--m-out) var(--ease-out), text-decoration-color var(--m-out) ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  main a:not(.btn):not(.mod):not(.toc a):not(.resume-card a):hover {
+  main a:not(.btn):not(.mod):not(.mrow):not(.toc a):not(.resume-card a):hover {
     background-size: 100% 1px; text-decoration-color: transparent;
     transition-duration: var(--m-in);
   }
@@ -450,7 +450,6 @@ select { font: inherit; min-height: 44px; padding: .45rem 2rem .45rem .7rem; bor
 
 @media (max-width: 760px) {
   .topbar.open .nav-mods-btn { display: none; }
-  .topbar.open .mods-panel[hidden] { display: block; }
   .topbar.open .mods-panel { position: static; width: auto; box-shadow: none; border: 0; padding: 0 0 1rem; background: transparent; animation: none; }
   .topbar.open .mods-panel-title { margin: .2rem 0 .4rem; font-size: .85rem; }
   .topbar.open nav .mods-panel a { font-family: inherit; font-size: 1rem; min-height: 46px; padding: .3rem .4rem; border-bottom: 0; }
