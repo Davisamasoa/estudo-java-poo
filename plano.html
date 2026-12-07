@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plano de 2 dias · Java POO</title>
-<link rel="stylesheet" href="assets/style.css?v=1796680911">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=1796680964">
+<link rel="stylesheet" href="assets/style.css?v=1796682876">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=1796682876">
 </head>
 <body data-page="plano" data-root="">
 <main class="wrap">
   <h1>Dois dias até a prova</h1>
-  <p class="lead">O plano segue o que as provas antigas cobram. 6 a 7 pontos vêm de uma única questão de herança, classe abstrata, coleção e ordenação; o resto é teoria rápida. Estude primeiro o que dá mais ponto. Marque o que fizer: fica salvo neste navegador.</p>
+  <p class="lead">O plano segue o que as 5 provas antigas cobram. 7 a 8 pontos vêm de uma única questão de herança, classe abstrata, coleção e ordenação; o resto é teoria rápida. Estude primeiro o que dá mais ponto. Marque o que fizer: fica salvo neste navegador.</p>
 
   <div class="box regra"><span class="tag">Prioridade pelo peso na prova</span>
     <table>
       <tr><th>Prioridade</th><th>Módulos</th><th>Por quê</th></tr>
-      <tr><td><b>Máxima</b></td><td><a href="modulos/polimorfismo.html">4. Herança e polimorfismo</a>, <a href="modulos/colecoes.html">7. Coleções</a>, <a href="modulos/classes-objetos.html">2. Classes e objetos</a></td><td>São a questão grande (6 a 7 pts) inteira</td></tr>
-      <tr><td><b>Alta</b></td><td><a href="modulos/excecoes.html">5. Exceções</a>, <a href="modulos/arquivos.html">9. Arquivos</a> (serialização)</td><td>"Qual a saída" com try/catch/finally; gravar objetos</td></tr>
-      <tr><td><b>Média</b></td><td><a href="modulos/fundamentos.html">1. Fundamentos</a>, <a href="modulos/sobrecarga-static-enum.html">3. Sobrecarga e enum</a>, <a href="modulos/genericos.html">6. Genéricos</a></td><td>Lacunas e V/F (Scanner, tipos, sobrecarga, autoboxing)</td></tr>
-      <tr><td><b>Baixa</b></td><td><a href="modulos/streams.html">8. Streams</a>, <a href="modulos/swing.html">10. Swing</a></td><td>Não apareceram nas provas antigas. Leia só o resumo e faça o quiz</td></tr>
+      <tr><td><b>Máxima</b></td><td><a href="modulos/polimorfismo.html">4. Herança e polimorfismo</a>, <a href="modulos/colecoes.html">7. Coleções</a>, <a href="modulos/classes-objetos.html">2. Classes e objetos</a></td><td>São a questão grande (7 a 8 pts) inteira, nas 5 provas</td></tr>
+      <tr><td><b>Alta</b></td><td><a href="modulos/excecoes.html">5. Exceções</a>, <a href="modulos/sobrecarga-static-enum.html">3. Sobrecarga e static</a></td><td>"Qual a saída" com try/catch/finally, checked x unchecked, listar 5 exceções; sobrecarga x sobrescrita e método <code>static</code> com herança</td></tr>
+      <tr><td><b>Média</b></td><td><a href="modulos/fundamentos.html">1. Fundamentos</a>, <a href="modulos/genericos.html">6. Genéricos</a>, <a href="modulos/arquivos.html">9. Arquivos</a></td><td>Lacunas e V/F (Scanner, tipos, autoboxing); serialização caiu em 1 das 5 provas</td></tr>
+      <tr><td><b>Baixa</b></td><td><a href="modulos/streams.html">8. Streams</a>, <a href="modulos/swing.html">10. Swing</a></td><td>Não apareceram em nenhuma das 5 provas. Leia só o resumo e faça o quiz</td></tr>
     </table>
   </div>
   <div class="box analogia"><span class="tag">Como estudar um módulo rápido (40 a 60 min)</span>
@@ -38,7 +38,7 @@
   </ul></div>
   <div class="day"><b>Tarde</b><ul>
     <li><label><input type="checkbox"> <a href="modulos/colecoes.html">Módulo 7: Coleções</a>, com foco em ArrayList, Iterator e ConcurrentModificationException, Comparator e Collections.sort</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/excecoes.html">Módulo 5: Exceções</a>, com foco em hierarquia, checked x unchecked, finally, throw x throws e exceção própria</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/excecoes.html">Módulo 5: Exceções</a>, com foco em hierarquia, checked x unchecked, finally, throw x throws, exceção própria e 5 exceções comuns de cabeça</label></li>
     <li><label><input type="checkbox"> Ler a <a href="provas.html#prova-d">resolução da Prova 1</a> e comparar com o que você fez de manhã</label></li>
   </ul></div>
   <div class="day"><b>Noite</b><ul>
@@ -51,10 +51,10 @@
   <div class="day"><b>Manhã</b><ul>
     <li><label><input type="checkbox"> <a href="flashcards.html">Flashcards</a>, 15 min (os que você errou ontem voltam primeiro)</label></li>
     <li><label><input type="checkbox"> <a href="provas.html#prova-a">Prova 2 (lancheria) no papel</a>, cronometrando 1h, e depois a correção pela resolução</label></li>
-    <li><label><input type="checkbox"> <a href="modulos/arquivos.html">Módulo 9: Arquivos</a>, só a serialização (Serializable, ObjectOutputStream, transient) e a leitura com Scanner</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/sobrecarga-static-enum.html">Módulo 3: Sobrecarga e static</a>, com foco em sobrecarga x sobrescrita e no que muda quando o método é <code>static</code></label></li>
   </ul></div>
   <div class="day"><b>Tarde</b><ul>
-    <li><label><input type="checkbox"> <a href="modulos/fundamentos.html">Módulo 1</a>, <a href="modulos/sobrecarga-static-enum.html">Módulo 3</a> e <a href="modulos/genericos.html">Módulo 6</a>: ler o "Resumo em 1 minuto" e fazer o quiz de cada um</label></li>
+    <li><label><input type="checkbox"> <a href="modulos/fundamentos.html">Módulo 1</a>, <a href="modulos/genericos.html">Módulo 6</a> e <a href="modulos/arquivos.html">Módulo 9</a> (só serialização): ler o "Resumo em 1 minuto" e fazer o quiz de cada um</label></li>
     <li><label><input type="checkbox"> <a href="provas.html#treino">Treino no estilo da prova</a>: lacunas, V/F, as 3 "qual a saída" e uma das questões grandes no papel</label></li>
     <li><label><input type="checkbox"> <a href="provas.html#prova-b">Prova 3 (banco)</a> no papel, 1h, e corrigir pela resolução</label></li>
     <li><label><input type="checkbox"> Se sobrar tempo: resumo e quiz dos <a href="modulos/streams.html">Módulos 8</a> e <a href="modulos/swing.html">10</a></label></li>
@@ -70,7 +70,7 @@
     <p>Comece pela teoria (20 min), faça um rascunho das classes antes de codificar, escreva suas suposições em comentários e não deixe item em branco: um código incompleto, mas com a estrutura certa, ainda vale ponto.</p>
   </div>
 </main>
-<script src="assets/modules.js?v=1796680911"></script>
-<script src="assets/app.js?v=1796680911"></script>
+<script src="assets/modules.js?v=1796682876"></script>
+<script src="assets/app.js?v=1796682876"></script>
 </body>
 </html>
