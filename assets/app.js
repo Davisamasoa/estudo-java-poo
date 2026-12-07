@@ -48,19 +48,25 @@
   /* ---------- barra superior ---------- */
   function topbar() {
     const links = [
-      ['index.html', 'Início', 'home'],
-      ['plano.html', 'Plano 2 dias', 'plano'],
       ['provas.html', 'Provas', 'provas'],
-      ['flashcards.html', 'Flashcards', 'flash'],
       ['simulado.html', 'Simulado', 'simulado'],
-      ['metodo.html', 'Como estudar', 'metodo']
+      ['flashcards.html', 'Flashcards', 'flash'],
+      ['plano.html', 'Plano 2 dias', 'plano']
     ];
+    const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const modsMenu = '<div class="nav-mods"><button type="button" class="nav-mods-btn"' + (modBySlug(page) ? ' data-current="1"' : '') + ' aria-expanded="false" aria-controls="painel-modulos">Módulos' + CHEV + '</button>' +
+      '<div class="mods-panel" id="painel-modulos" hidden><p class="mods-panel-title">Os 10 módulos, na ordem do curso</p><ol>' +
+      MODULES.map((m, i) => {
+        const st = topicStats(m.slug);
+        return '<li><a href="' + root + 'modulos/' + m.slug + '.html"' + (page === m.slug ? ' aria-current="page"' : '') + '><span class="n">' + String(i + 1).padStart(2, '0') + '</span><span class="t">' + esc(m.title) + '</span>' +
+          (st ? '<span class="p' + (st.done === st.total ? ' ok' : '') + '">' + st.done + '/' + st.total + '</span>' : '') + '</a></li>';
+      }).join('') + '</ol><a class="mods-panel-all" href="' + root + 'index.html#modulos">Ver todos com descrição' + ICON_ARROW + '</a></div></div>';
     const main = document.querySelector('main');
     if (main && !main.id) main.id = 'conteudo';
     const bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<a class="brand" href="' + root + 'index.html"><span class="mark" aria-hidden="true">{ }</span>Java POO</a>' +
-      '<nav id="nav-principal" aria-label="Principal">' +
+      '<nav id="nav-principal" aria-label="Principal">' + modsMenu +
       links.map(l => '<a href="' + root + l[0] + '"' + (page === l[2] ? ' aria-current="page"' : '') + '>' + l[1] + '</a>').join('') +
       '</nav><button class="icon-btn" id="tema" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>' +
       '<button class="icon-btn menu-btn" aria-expanded="false" aria-controls="nav-principal" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
@@ -87,11 +93,19 @@
       mb.innerHTML = open ? ICON_X : ICON_MENU;
     };
     mb.onclick = () => setMenu(!bar.classList.contains('open'));
-    bar.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
-    addEventListener('keydown', e => { if (e.key === 'Escape' && bar.classList.contains('open')) { setMenu(false); mb.focus(); } });
+    bar.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { setMenu(false); setMods(false); }));
+    const modsBtn = bar.querySelector('.nav-mods-btn'), modsPanel = bar.querySelector('.mods-panel');
+    const setMods = open => { modsPanel.hidden = !open; modsBtn.setAttribute('aria-expanded', open); };
+    modsBtn.onclick = () => setMods(modsPanel.hidden);
+    document.addEventListener('click', e => { if (!modsPanel.hidden && !e.target.closest('.nav-mods')) setMods(false); });
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!modsPanel.hidden) { setMods(false); modsBtn.focus(); }
+      else if (bar.classList.contains('open')) { setMenu(false); mb.focus(); }
+    });
     matchMedia('(min-width: 761px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
     const f = document.createElement('footer'); f.className = 'footer';
-    f.textContent = 'Material de estudo feito a partir dos slides da disciplina. Seu progresso fica salvo só neste navegador.';
+    f.innerHTML = 'Material de estudo feito a partir dos slides da disciplina. Seu progresso fica salvo só neste navegador. <a href="' + root + 'metodo.html">Como este site ensina</a>';
     document.body.append(f);
   }
 
@@ -161,12 +175,19 @@
     if (!holder) return;
     const hs = headings();
     holder.setAttribute('aria-label', 'Sumário');
-    holder.innerHTML = (isModule
-      ? '<div class="toc-head"><b>Tópicos</b><span class="count"></span></div><div class="toc-meter" aria-hidden="true"><i style="transform:scaleX(0)"></i></div><a class="toc-continue" href="#" hidden>Continuar de onde parei' + ICON_ARROW + '</a>'
-      : '<div class="toc-head"><b>Nesta página</b></div>') +
-      hs.map(h => isModule
-        ? '<div class="toc-row"><button type="button" class="tick" data-t="' + h.id + '" aria-pressed="false" aria-label="Estudei: ' + esc(h.textContent.trim()).replace(/"/g, '&quot;') + '" title="Marcar ou desmarcar como estudado">' + ICON_CHECK + '</button><a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a></div>'
-        : '<a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a>').join('');
+    const rows = hs.map(h => isModule
+      ? '<div class="toc-row"><button type="button" class="tick" data-t="' + h.id + '" aria-pressed="false" aria-label="Estudei: ' + esc(h.textContent.trim()).replace(/"/g, '&quot;') + '" title="Marcar ou desmarcar como estudado">' + ICON_CHECK + '</button><a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a></div>'
+      : '<a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a>').join('');
+    const num = i => String(i + 1).padStart(2, '0');
+    holder.innerHTML = isModule
+      ? '<div class="toc-head"><b>Módulos</b><a class="toc-all" href="../index.html#modulos">Ver todos</a></div>' +
+        MODULES.map((m, i) => m.slug === page
+          ? '<div class="toc-mod cur"><div class="toc-mod-title"><span class="n">' + num(i) + '</span><span>' + esc(m.title) + '</span></div>' +
+            '<div class="toc-mod-body"><div class="toc-sub"><span>Tópicos</span><span class="count"></span></div><div class="toc-meter" aria-hidden="true"><i style="transform:scaleX(0)"></i></div><a class="toc-continue" href="#" hidden>Continuar de onde parei' + ICON_ARROW + '</a>' + rows + '</div></div>'
+          : '<a class="toc-mod" href="' + m.slug + '.html"><span class="n">' + num(i) + '</span><span>' + esc(m.title) + '</span></a>').join('')
+      : '<div class="toc-head"><b>Nesta página</b></div>' + rows;
+    const cur = holder.querySelector('.toc-mod.cur');
+    if (cur) holder.scrollTop = Math.max(0, cur.offsetTop - 60);
     holder.querySelectorAll('button.tick').forEach(b => b.onclick = () => {
       const inp = document.querySelector('.topic-check input[data-t="' + b.dataset.t + '"]');
       if (inp) { inp.checked = !inp.checked; inp.onchange(); }
@@ -252,7 +273,7 @@
 
   /* ---------- início ---------- */
   function home() {
-    const g = document.querySelector('#modulos');
+    const g = document.querySelector('#lista-modulos');
     if (!g) return;
     const card = document.querySelector('#retomar');
     function paint() {
@@ -270,12 +291,13 @@
         const q = store.get('quiz:' + m.slug, null);
         const isCur = cur && cur.m === m;
         const href = 'modulos/' + m.slug + '.html' + (s.done && s.next ? '#' + s.next[0] : '');
-        return '<a class="mod' + (d ? ' is-done' : '') + (isCur ? ' is-current' : '') + '" href="' + href + '">' +
-          '<span class="chip done">' + ICON_CHECK + ' Estudado</span><span class="chip cur">Em andamento</span>' +
-          '<div class="num">' + String(i + 1).padStart(2, '0') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.desc) + '</p>' +
-          '<div class="prog">' + (s.total ? '<div class="meter" aria-hidden="true"><i style="transform:scaleX(' + (s.done / s.total) + ')"></i></div>' : '') +
-          '<div class="prog-row"><span>' + (s.total ? '<b>' + s.done + '/' + s.total + '</b> tópicos' : 'Tópicos ainda não carregados') + '</span>' +
-          (q !== null ? '<span>Melhor quiz: <b>' + q + '%</b></span>' : '') + '</div></div></a>';
+        const PESO = { alto: ['Cai muito', 'alto'], medio: ['Cai pouco', 'medio'], baixo: ['Não caiu', 'baixo'] }[m.peso] || ['', ''];
+        return '<li><a class="mrow' + (d ? ' is-done' : '') + (isCur ? ' is-current' : '') + '" href="' + href + '">' +
+          '<span class="num">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="txt"><span class="ttl">' + esc(m.title) + (isCur ? ' <span class="chip cur">Em andamento</span>' : '') + (d ? ' <span class="chip done">' + ICON_CHECK + ' Estudado</span>' : '') + '</span><span class="dsc">' + esc(m.desc) + '</span></span>' +
+          '<span class="peso ' + PESO[1] + '">' + PESO[0] + '</span>' +
+          '<span class="prog">' + (s.total ? '<span class="meter" aria-hidden="true"><i style="transform:scaleX(' + (s.done / s.total) + ')"></i></span><span class="pn"><b>' + s.done + '</b>/' + s.total + (q !== null ? ' · quiz ' + q + '%' : '') + '</span>' : '') + '</span>' +
+          ICON_ARROW + '</a></li>';
       }).join('');
       const p = document.querySelector('#progresso');
       if (p) p.textContent = tAll ? tDone + ' de ' + tAll + ' tópicos estudados' : doneMods + ' de ' + MODULES.length + ' módulos estudados';
