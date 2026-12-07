@@ -53,14 +53,22 @@
       ['provas.html', 'Provas', 'provas'],
       ['flashcards.html', 'Flashcards', 'flash'],
       ['simulado.html', 'Simulado', 'simulado'],
-      ['metodo.html', 'Como estudar', 'metodo', 'hide-sm']
+      ['metodo.html', 'Como estudar', 'metodo']
     ];
+    const main = document.querySelector('main');
+    if (main && !main.id) main.id = 'conteudo';
     const bar = document.createElement('header');
     bar.className = 'topbar';
-    bar.innerHTML = '<a class="brand" href="' + root + 'index.html">Java<span>.</span>POO</a><nav>' +
-      links.map(l => '<a class="' + (l[3] || '') + (page === l[2] ? ' on' : '') + '" href="' + root + l[0] + '">' + l[1] + '</a>').join('') +
-      '</nav><button class="icon-btn" id="tema" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>';
+    bar.innerHTML = '<a class="brand" href="' + root + 'index.html"><span class="mark" aria-hidden="true">{ }</span>Java POO</a>' +
+      '<nav id="nav-principal" aria-label="Principal">' +
+      links.map(l => '<a href="' + root + l[0] + '"' + (page === l[2] ? ' aria-current="page"' : '') + '>' + l[1] + '</a>').join('') +
+      '</nav><button class="icon-btn" id="tema" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>' +
+      '<button class="icon-btn menu-btn" aria-expanded="false" aria-controls="nav-principal" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
     document.body.prepend(bar);
+    const skip = document.createElement('a'); skip.className = 'skip'; skip.href = '#conteudo'; skip.textContent = 'Pular para o conteúdo';
+    document.body.prepend(skip);
+    const setH = () => document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    setH(); addEventListener('resize', setH);
     const pb = document.createElement('div'); pb.className = 'progress-bar'; document.body.prepend(pb);
     addEventListener('scroll', () => {
       const h = document.documentElement.scrollHeight - innerHeight;
@@ -70,23 +78,94 @@
       const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = t; store.set('tema', t);
     };
+    const mb = bar.querySelector('.menu-btn');
+    const ICON_MENU = mb.innerHTML;
+    const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    const setMenu = open => {
+      bar.classList.toggle('open', open); document.body.classList.toggle('menu-open', open);
+      mb.setAttribute('aria-expanded', open); mb.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+      mb.innerHTML = open ? ICON_X : ICON_MENU;
+    };
+    mb.onclick = () => setMenu(!bar.classList.contains('open'));
+    bar.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+    addEventListener('keydown', e => { if (e.key === 'Escape' && bar.classList.contains('open')) { setMenu(false); mb.focus(); } });
+    matchMedia('(min-width: 761px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
     const f = document.createElement('footer'); f.className = 'footer';
     f.textContent = 'Material de estudo feito a partir dos slides da disciplina. Seu progresso fica salvo só neste navegador.';
     document.body.append(f);
+  }
+
+  /* ---------- checklist de tópicos ---------- */
+  const VER = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\w+)/)) || [])[1] || '0';
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICON_ARROW = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const topicKey = (slug, id) => 'topico:' + slug + ':' + id;
+  const topicDone = (slug, id) => store.get(topicKey(slug, id), false) === true;
+  function topicStats(slug) {
+    const c = store.get('topicos:' + slug, null);
+    if (!c || !Array.isArray(c.l)) return null;
+    const done = c.l.filter(t => topicDone(slug, t[0])).length;
+    return { list: c.l, total: c.l.length, done, next: c.l.find(t => !topicDone(slug, t[0])) || null };
+  }
+  const headings = () => [...document.querySelectorAll('.content h2')].map((h, i) => { if (!h.id) h.id = 's' + i; return h; });
+  const isModule = !!modBySlug(page);
+  let paintTopics = () => {};
+
+  function topics() {
+    if (!isModule) return;
+    const hs = headings();
+    if (!hs.length) return;
+    const list = hs.map(h => [h.id, h.textContent.trim()]);
+    store.set('topicos:' + page, { v: VER, l: list });
+    const checks = hs.map(h => {
+      const head = document.createElement('div'); head.className = 'topic-head';
+      h.before(head); head.append(h);
+      const lab = document.createElement('label'); lab.className = 'topic-check';
+      lab.innerHTML = '<input type="checkbox"><span class="ui">' + ICON_CHECK + '</span><span class="t">Estudei</span>';
+      const inp = lab.querySelector('input');
+      inp.setAttribute('aria-describedby', h.id);
+      inp.checked = topicDone(page, h.id);
+      inp.onchange = () => { store.set(topicKey(page, h.id), inp.checked); store.set('ultimo', page); paintTopics(); };
+      head.append(lab);
+      return { h, inp, t: lab.querySelector('.t') };
+    });
+    const bar = document.createElement('div'); bar.className = 'resume-bar'; bar.setAttribute('aria-live', 'polite');
+    const anchor = document.querySelector('.content > .lead') || document.querySelector('.content > h1');
+    if (anchor) anchor.after(bar);
+    paintTopics = () => {
+      const st = topicStats(page);
+      checks.forEach(c => c.t.textContent = c.inp.checked ? 'Estudado' : 'Estudei');
+      const pct = st.total ? st.done / st.total : 0;
+      let msg, href, label;
+      if (st.done === 0) { msg = '<b>' + st.total + ' tópicos neste módulo.</b> Marque "Estudei" ao terminar cada um e o site guarda onde você parou.'; href = '#' + st.list[0][0]; label = 'Começar pelo primeiro tópico'; }
+      else if (st.next) { msg = '<b>' + st.done + ' de ' + st.total + ' tópicos estudados.</b> Próximo: ' + esc(st.next[1]) + '.'; href = '#' + st.next[0]; label = 'Continuar de onde parei'; }
+      else { msg = '<b>Todos os ' + st.total + ' tópicos estudados.</b> Refaça o quiz amanhã para fixar.'; href = document.querySelector('#quiz') ? '#quiz' : '#' + st.list[0][0]; label = 'Ir para o quiz'; }
+      bar.innerHTML = '<div class="info"><p>' + msg + '</p><div class="meter" role="progressbar" aria-label="Tópicos estudados" aria-valuemin="0" aria-valuemax="' + st.total + '" aria-valuenow="' + st.done + '"><i style="transform:scaleX(' + pct + ')"></i></div></div>' +
+        '<a class="btn" href="' + href + '"><span>' + label + '</span>' + ICON_ARROW + '</a>';
+      const toc = document.querySelector('.toc');
+      if (toc) {
+        toc.querySelectorAll('a[data-t]').forEach(a => a.classList.toggle('done', topicDone(page, a.dataset.t)));
+        const cnt = toc.querySelector('.count'); if (cnt) cnt.textContent = st.done + '/' + st.total;
+        const m = toc.querySelector('.toc-meter i'); if (m) m.style.transform = 'scaleX(' + pct + ')';
+        const go = toc.querySelector('.toc-continue');
+        if (go) { go.hidden = !(st.done && st.next); if (st.next) go.href = '#' + st.next[0]; }
+      }
+    };
   }
 
   /* ---------- sumário automático ---------- */
   function toc() {
     const holder = document.querySelector('.toc');
     if (!holder) return;
-    const hs = [...document.querySelectorAll('.content h2')];
-    holder.innerHTML = '<b>Nesta página</b>' + hs.map((h, i) => {
-      if (!h.id) h.id = 's' + i;
-      return '<a href="#' + h.id + '">' + esc(h.textContent) + '</a>';
-    }).join('');
-    const as = [...holder.querySelectorAll('a')];
+    const hs = headings();
+    holder.setAttribute('aria-label', 'Sumário');
+    holder.innerHTML = (isModule
+      ? '<div class="toc-head"><b>Tópicos</b><span class="count"></span></div><div class="toc-meter" aria-hidden="true"><i style="transform:scaleX(0)"></i></div><a class="toc-continue" href="#" hidden>Continuar de onde parei' + ICON_ARROW + '</a>'
+      : '<div class="toc-head"><b>Nesta página</b></div>') +
+      hs.map(h => '<a href="#' + h.id + '" data-t="' + h.id + '">' + (isModule ? '<span class="tick">' + ICON_CHECK + '</span>' : '') + '<span>' + esc(h.textContent) + '</span></a>').join('');
+    const as = [...holder.querySelectorAll('a[data-t]')];
     const io = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting) { as.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }
+      if (e.isIntersecting) { as.forEach(a => a.classList.toggle('on', a.dataset.t === e.target.id)); }
     }), { rootMargin: '-20% 0px -70% 0px' });
     hs.forEach(h => io.observe(h));
   }
@@ -152,8 +231,8 @@
     const np = document.querySelector('.nextprev');
     if (np) {
       const prev = MODULES[i - 1], next = MODULES[i + 1];
-      np.innerHTML = (prev ? '<a class="btn ghost" href="' + prev.slug + '.html">← ' + esc(prev.title) + '</a>' : '<span></span>') +
-        (next ? '<a class="btn" href="' + next.slug + '.html">' + esc(next.title) + ' →</a>' : '<a class="btn" href="../simulado.html">Fazer o simulado →</a>');
+      np.innerHTML = (prev ? '<a class="btn ghost" href="' + prev.slug + '.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>' + esc(prev.title) + '</a>' : '<span></span>') +
+        (next ? '<a class="btn" href="' + next.slug + '.html">' + esc(next.title) + ICON_ARROW + '</a>' : '<a class="btn" href="../simulado.html">Fazer o simulado' + ICON_ARROW + '</a>');
     }
     const done = document.querySelector('#concluir');
     if (done) {
@@ -167,15 +246,60 @@
   function home() {
     const g = document.querySelector('#modulos');
     if (!g) return;
-    let done = 0;
-    g.innerHTML = MODULES.map((m, i) => {
-      const d = store.get('done:' + m.slug, false); if (d) done++;
-      const q = store.get('quiz:' + m.slug, null);
-      return '<a class="mod' + (d ? ' is-done' : '') + '" href="modulos/' + m.slug + '.html"><span class="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> estudado</span><div class="num">' + String(i + 1).padStart(2, '0') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.desc) + '</p>' +
-        (q !== null ? '<p style="margin-top:.5rem"><b>Melhor quiz: ' + q + '%</b></p>' : '') + '</a>';
-    }).join('');
-    const p = document.querySelector('#progresso');
-    if (p) p.textContent = done + ' de ' + MODULES.length + ' módulos estudados';
+    const card = document.querySelector('#retomar');
+    function paint() {
+      const st = MODULES.map(m => Object.assign({ m }, topicStats(m.slug) || { total: 0, done: 0, next: null, list: [] }));
+      const started = s => s.done > 0 && s.next;
+      const ult = st.find(s => s.m.slug === store.get('ultimo', null));
+      const cur = (ult && started(ult)) ? ult : st.find(started) || null;
+      const anyDone = st.some(s => s.done > 0);
+      let doneMods = 0, tDone = 0, tAll = 0;
+      g.innerHTML = st.map((s, i) => {
+        const m = s.m;
+        const d = store.get('done:' + m.slug, false) || (s.total > 0 && s.done === s.total);
+        if (d) doneMods++;
+        tDone += s.done; tAll += s.total;
+        const q = store.get('quiz:' + m.slug, null);
+        const isCur = cur && cur.m === m;
+        const href = 'modulos/' + m.slug + '.html' + (s.done && s.next ? '#' + s.next[0] : '');
+        return '<a class="mod' + (d ? ' is-done' : '') + (isCur ? ' is-current' : '') + '" href="' + href + '">' +
+          '<span class="chip done">' + ICON_CHECK + ' Estudado</span><span class="chip cur">Em andamento</span>' +
+          '<div class="num">' + String(i + 1).padStart(2, '0') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.desc) + '</p>' +
+          '<div class="prog">' + (s.total ? '<div class="meter" aria-hidden="true"><i style="transform:scaleX(' + (s.done / s.total) + ')"></i></div>' : '') +
+          '<div class="prog-row"><span>' + (s.total ? '<b>' + s.done + '/' + s.total + '</b> tópicos' : 'Tópicos ainda não carregados') + '</span>' +
+          (q !== null ? '<span>Melhor quiz: <b>' + q + '%</b></span>' : '') + '</div></div></a>';
+      }).join('');
+      const p = document.querySelector('#progresso');
+      if (p) p.textContent = tAll ? tDone + ' de ' + tAll + ' tópicos estudados' : doneMods + ' de ' + MODULES.length + ' módulos estudados';
+      if (!card) return;
+      if (cur) {
+        const i = MODULES.indexOf(cur.m);
+        card.innerHTML = '<p class="label"><span>Você parou aqui</span><span>Módulo ' + (i + 1) + '</span></p><h3>' + esc(cur.m.title) + '</h3>' +
+          '<p class="next">Próximo tópico: <b>' + esc(cur.next[1]) + '</b></p>' +
+          '<div class="meter" role="progressbar" aria-label="Tópicos estudados no módulo" aria-valuemin="0" aria-valuemax="' + cur.total + '" aria-valuenow="' + cur.done + '"><i style="transform:scaleX(' + (cur.done / cur.total) + ')"></i></div>' +
+          '<p class="count">' + cur.done + ' de ' + cur.total + ' tópicos deste módulo</p>' +
+          '<a class="btn" href="modulos/' + cur.m.slug + '.html#' + cur.next[0] + '">Continuar de onde parei' + ICON_ARROW + '</a>';
+      } else if (anyDone && tAll && tDone === tAll) {
+        card.innerHTML = '<p class="label"><span>Tudo marcado</span><span>' + tDone + ' tópicos</span></p><h3>Você passou por todos os módulos</h3><p class="next">Agora treine misturando os assuntos, como na prova.</p><a class="btn" href="simulado.html">Fazer o simulado' + ICON_ARROW + '</a>';
+      } else {
+        const nx = anyDone ? st.find(s => s.done < s.total) : st[0];
+        const i = MODULES.indexOf(nx.m);
+        card.innerHTML = '<p class="label"><span>' + (anyDone ? 'Próximo módulo' : 'Por onde começar') + '</span><span>Módulo ' + (i + 1) + '</span></p><h3>' + esc(nx.m.title) + '</h3>' +
+          '<p class="next">Marque "Estudei" ao fim de cada tópico. O site guarda onde você parou e mostra aqui o caminho de volta.</p>' +
+          '<a class="btn" href="modulos/' + nx.m.slug + '.html">Abrir o Módulo ' + (i + 1) + ICON_ARROW + '</a>';
+      }
+    }
+    paint();
+    const stale = MODULES.filter(m => { const c = store.get('topicos:' + m.slug, null); return !c || c.v !== VER; });
+    if (stale.length && location.protocol !== 'file:') {
+      Promise.all(stale.map(m => fetch('modulos/' + m.slug + '.html?v=' + VER)
+        .then(r => r.ok ? r.text() : Promise.reject(r.status))
+        .then(t => {
+          const d = new DOMParser().parseFromString(t, 'text/html');
+          const l = [...d.querySelectorAll('.content h2')].map((h, i) => [h.id || 's' + i, h.textContent.trim()]);
+          if (l.length) store.set('topicos:' + m.slug, { v: VER, l });
+        }).catch(() => {}))).then(paint);
+    }
   }
 
   /* ---------- plano (checkboxes) ---------- */
@@ -307,6 +431,6 @@
 
   /* ---------- início ---------- */
   document.addEventListener('DOMContentLoaded', () => {
-    topbar(); highlightAll(); toc(); quizzes(); modulePage(); home(); plano(); flashcards(); simulado();
+    topbar(); highlightAll(); topics(); toc(); paintTopics(); quizzes(); modulePage(); home(); plano(); flashcards(); simulado();
   });
 })();
