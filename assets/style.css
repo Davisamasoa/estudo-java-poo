@@ -204,9 +204,16 @@ kbd { font-family: 'JetBrains Mono', monospace; font-size: .8em; border: 1px sol
 }
 @media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--ink); background: var(--sunken); transition-duration: var(--m-in); } }
 .toc a.on { color: var(--accent); background: var(--accent-soft); }
-.toc .tick { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: .1em; border-radius: 5px; border: 1.5px solid var(--line-strong); color: transparent; transition: background-color 150ms ease, border-color 150ms ease; }
-.toc .tick svg { width: 11px; height: 11px; }
-.toc a.done .tick { background: var(--green); border-color: var(--green); color: var(--on-color); }
+.toc-row { display: flex; align-items: flex-start; gap: .1rem; }
+.toc-row a { flex: 1; min-width: 0; padding-left: .3rem; }
+.toc button.tick { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-top: .1rem; padding: 0; border: 0; background: transparent; border-radius: var(--r-sm); cursor: pointer; color: transparent; }
+.toc button.tick::before { content: ''; grid-area: 1 / 1; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line-strong); box-sizing: border-box; transition: background-color 150ms ease, border-color 150ms ease; }
+.toc button.tick svg { grid-area: 1 / 1; position: relative; width: 11px; height: 11px; transform: scale(.6); opacity: 0; transition: transform 200ms var(--ease-enter), opacity 120ms ease; }
+@media (hover: hover) and (pointer: fine) { .toc button.tick:hover { background: var(--sunken); } .toc button.tick:hover::before { border-color: var(--green); } }
+.toc button.tick:active { transform: scale(.9); transition: transform var(--m-press) ease; }
+.toc button.tick.done::before { background: var(--green); border-color: var(--green); }
+.toc button.tick.done { color: var(--on-color); }
+.toc button.tick.done svg { transform: none; opacity: 1; }
 .toc a.done:not(.on) { color: color-mix(in srgb, var(--muted) 80%, transparent); }
 .toc a.toc-continue { margin: 0 0 .6rem; color: var(--accent); font-weight: 700; background: var(--accent-soft); align-items: center; }
 .toc a.toc-continue svg { width: 15px; height: 15px; flex: none; transition: transform var(--m-out) var(--ease-out); }

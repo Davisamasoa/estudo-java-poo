@@ -126,6 +126,7 @@
       inp.setAttribute('aria-describedby', h.id);
       inp.checked = topicDone(page, h.id);
       inp.onchange = () => { store.set(topicKey(page, h.id), inp.checked); store.set('ultimo', page); paintTopics(); };
+      inp.dataset.t = h.id;
       head.append(lab);
       return { h, inp, t: lab.querySelector('.t') };
     });
@@ -145,6 +146,7 @@
       const toc = document.querySelector('.toc');
       if (toc) {
         toc.querySelectorAll('a[data-t]').forEach(a => a.classList.toggle('done', topicDone(page, a.dataset.t)));
+        toc.querySelectorAll('button.tick').forEach(b => { const d = topicDone(page, b.dataset.t); b.setAttribute('aria-pressed', d); b.classList.toggle('done', d); });
         const cnt = toc.querySelector('.count'); if (cnt) cnt.textContent = st.done + '/' + st.total;
         const m = toc.querySelector('.toc-meter i'); if (m) m.style.transform = 'scaleX(' + pct + ')';
         const go = toc.querySelector('.toc-continue');
@@ -162,7 +164,13 @@
     holder.innerHTML = (isModule
       ? '<div class="toc-head"><b>Tópicos</b><span class="count"></span></div><div class="toc-meter" aria-hidden="true"><i style="transform:scaleX(0)"></i></div><a class="toc-continue" href="#" hidden>Continuar de onde parei' + ICON_ARROW + '</a>'
       : '<div class="toc-head"><b>Nesta página</b></div>') +
-      hs.map(h => '<a href="#' + h.id + '" data-t="' + h.id + '">' + (isModule ? '<span class="tick">' + ICON_CHECK + '</span>' : '') + '<span>' + esc(h.textContent) + '</span></a>').join('');
+      hs.map(h => isModule
+        ? '<div class="toc-row"><button type="button" class="tick" data-t="' + h.id + '" aria-pressed="false" aria-label="Estudei: ' + esc(h.textContent.trim()).replace(/"/g, '&quot;') + '" title="Marcar ou desmarcar como estudado">' + ICON_CHECK + '</button><a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a></div>'
+        : '<a href="#' + h.id + '" data-t="' + h.id + '"><span>' + esc(h.textContent) + '</span></a>').join('');
+    holder.querySelectorAll('button.tick').forEach(b => b.onclick = () => {
+      const inp = document.querySelector('.topic-check input[data-t="' + b.dataset.t + '"]');
+      if (inp) { inp.checked = !inp.checked; inp.onchange(); }
+    });
     const as = [...holder.querySelectorAll('a[data-t]')];
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { as.forEach(a => a.classList.toggle('on', a.dataset.t === e.target.id)); }
