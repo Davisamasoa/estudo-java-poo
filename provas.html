@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Provas resolvidas · Java POO</title>
-<link rel="stylesheet" href="assets/style.css?v=1796682876">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=1796682876">
+<link rel="stylesheet" href="assets/style.css?v=1796684748">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=1796684748">
 </head>
 <body data-page="provas" data-root="">
 <main class="wrap with-toc">
@@ -56,6 +56,7 @@
   <p>A questão grande é a mais parecida com a lancheria e o banco (provas 2 e 3): classe abstrata, duas subclasses, composição com <code>Motor</code>, uma classe que gerencia a lista e uma ordenação com dois critérios.</p>
 
   <h3>Questão 1: qual a saída (1 pt)</h3>
+  <p class="enun">1. (1 pt) Dado o seguinte código, Qual será a saída? Justificar e explicar a resposta selecionada.</p>
 <pre><code>class Cantante {
     public static String cantar() { return "la"; }
 }
@@ -78,29 +79,78 @@ public class Tenor extends Cantante {
     <p>Viu <code>static</code> circulado num "qual a saída" com herança? Esqueça o polimorfismo: vale o tipo declarado da variável.</p>
   </div>
 
-  <h3>Questão 2: guardar objetos únicos, sem ordem (1 pt)</h3>
+  <h3>Questão 2: qual interface usar (1 pt)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>2. (1 pt) Você tem que criar uma classe que armazene objetos únicos. Eles não precisam estar ordenados. Qual interface seria mais apropriada para implementar nesta classe? Justifique a resposta.</p>
+    <ol class="alts"><li>(a) Set</li><li>(b) List</li><li>(c) Map</li><li>(d) Vector</li></ol>
+  </div>
+  <p class="traduz"><b>Traduzindo:</b> você vai guardar vários objetos numa coleção. "Objetos únicos" quer dizer que <b>não pode haver repetidos</b> (o mesmo aluno não entra duas vezes, por exemplo). "Não precisam estar ordenados" quer dizer que a ordem não importa. A pergunta é: qual das coleções do Java <b>já impede repetição</b> sozinha?</p>
   <details class="reveal"><summary>Ver resposta</summary>
     <p><b>(a) Set.</b> <code>Set</code> não aceita elementos repetidos e não garante ordem (ex.: <code>HashSet</code>). <code>List</code> e <code>Vector</code> aceitam repetidos e guardam a ordem de inserção. <code>Map</code> guarda pares chave e valor, não objetos soltos.</p>
   </details>
 
-  <h3>Questão 3: Prova, Questão e PerguntaSimples (1 pt)</h3>
-  <p>Prova tem data e assunto e o método criar(). Questão tem numeroDaQuestao e pergunta e o método associarAProva(). PerguntaSimples tem respostaCerta e referencia e o método corrigir(). Qual a relação entre Prova e Questão, e entre Questão e PerguntaSimples?</p>
+  <h3>Questão 3: relação entre classes (1 pt)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>3. (1 pt) Considere três classes: <i>Prova</i>, <i>Questão</i> e <i>PerguntaSimples</i>. A classe <i>Prova</i> tem os atributos <i>data</i> e <i>assunto</i>, além do método <i>criar(..)</i>. A classe <i>Questão</i> tem os atributos <i>númeroDaQuestão</i> e <i>pergunta</i>, além do método <i>associarÀProva(..)</i>. A classe <i>PerguntaSimples</i> tem os atributos <i>respostaCerta</i> e <i>referência</i>, além do método <i>corrigir(..)</i>. De acordo com essa descrição, é possível identificar entre as classes <i>Prova</i> e <i>Questão</i> e entre as classes <i>Questão</i> e <i>PerguntaSimples</i>, respectivamente, os seguintes conceitos da orientação a objetos:</p>
+    <ol class="alts"><li>(a) especialização e agregação</li><li>(b) herança e especialização</li><li>(c) agregação e decomposição</li><li>(d) agregação e especialização</li><li>(e) classificação e decomposição</li></ol>
+  </div>
+  <p class="traduz"><b>Traduzindo:</b> são duas perguntas numa só. 1) Que relação existe entre uma Prova e suas Questões? 2) E entre Questão e PerguntaSimples? Teste cada par com "tem um" ou "é um".</p>
   <details class="reveal"><summary>Ver resposta</summary>
     <p><b>(d) agregação e especialização.</b> Uma prova <b>tem</b> questões ("tem-um", e a questão pode existir fora daquela prova): <b>agregação</b>. Uma pergunta simples <b>é uma</b> questão com algo a mais: <b>especialização</b> (herança). Para decidir, use o teste de sempre: "tem um" é agregação ou composição; "é um" é herança.</p>
   </details>
 
   <h3>Questão 4: concessionária (7 pts)</h3>
-  <p><b>O enunciado, resumido:</b></p>
-  <ul>
-    <li>Todo carro tem <code>placa</code>, <code>anoFab</code>, <code>modelo</code>, <code>disponivel</code>, <code>motor</code> (classe <code>Motor</code>) e <code>nomeVendedor</code>.</li>
-    <li><b>Carro próprio</b>: <code>valorCompra</code> e <code>dataCompra</code>. Só pode ser vendido por pelo menos 10% acima do valor de compra.</li>
-    <li><b>Carro consignado</b>: <code>nomeProprietario</code> e <code>valorPedido</code>. Só pode ser vendido por pelo menos 5% acima do valor pedido.</li>
-    <li><code>Motor</code>: <code>tipoCombustivel</code> (String), <code>potencia</code> e <code>capacidade</code> (int).</li>
-    <li>Cada carro tem <code>toString()</code>, <code>Oferta(double valor)</code> e <code>VenderCarro(String vendedor, double valorVenda)</code>.</li>
-    <li>A classe <code>Concessionaria</code> guarda a lista de carros e tem <code>venderCarro</code>, <code>verificarOferta</code> e <code>listarCarrosProprios</code>.</li>
-  </ul>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>4. (7 pts) Uma concessionaria que vende carros usados deseja informatizar seu sistema de controle de vendas. A concessionaria vende tanto carros próprios quanto carros de terceiros em consignação. Seu trabalho consiste em criar um sistema que permita gerenciar e controlar essas vendas.</p>
+    <p>Para isso, você deverá definir uma hierarquia de classes que minimize a duplicação de código, com classes para representar os carros e suas características, além de uma classe para a gestão de vendas.</p>
+    <p>Para todos os carros, é necessário registrar as seguintes informações:</p>
+    <ul>
+      <li>Placa do carro (String): <i>placa</i></li>
+      <li>Ano de fabricação (int): <i>anoFab</i></li>
+      <li>Modelo do carro (String): <i>modelo</i></li>
+      <li>Um atributo que indique se o carro está disponível para venda ou já foi vendido (boolean): <i>disponivel</i></li>
+      <li>Motor do veículo (Motor): <i>motor</i></li>
+      <li>Nome do vendedor do veículo (String): <i>nomeVendedor</i></li>
+    </ul>
+    <p>Além disso, os carros devem se dividir em dois tipos: <b>Carros Próprios</b> e <b>Carros Consignados</b>.</p>
+    <p><b>Carros Próprios</b>: devem conter informações adicionais, como:</p>
+    <ul><li>Valor de compra do carro (double): <i>valorCompra</i></li><li>Data da compra do carro (String): <i>dataCompra</i></li></ul>
+    <p><b>Carros Consignados</b>: devem conter informações sobre:</p>
+    <ul><li>Nome do proprietário do carro (String): <i>nomeProprietario</i></li><li>Valor pedido pelo carro (double): <i>valorPedido</i></li></ul>
+    <p>A classe <b>Motor</b> tem os seguintes atributos:</p>
+    <ul>
+      <li>Tipo de combustível que o motor usa. Por exemplo, gasolina, diesel, elétrico (String): <i>tipoCombustivel</i>.</li>
+      <li>Potência do motor em cavalos de potência (int): <i>potencia</i>.</li>
+      <li>Capacidade do motor em litros (int): <i>capacidade</i>.</li>
+    </ul>
+    <p>Depois que o carro é vendido, seja próprio ou consignado, deve ficar marcado como vendido (não disponível) e deve ficar registrado o nome do vendedor (<i>nomeVendedor</i>).</p>
+    <p><b>Regras de Negócio</b></p>
+    <ol class="alts">
+      <li>(a) O sistema deve permitir que os carros próprios sejam vendidos por um valor de pelo menos 10% acima do valor de compra.</li>
+      <li>(b) Os carros consignados podem ser vendidos por um valor de pelo menos 5% acima do valor pedido pelo proprietário.</li>
+    </ol>
+    <p><b>Ações Disponíveis</b>: os seguintes métodos devem ser implementados para cada carro:</p>
+    <ul>
+      <li><code>String toString()</code>: Imprime todos os atributos do carro na saída padrão, incluindo se o carro está disponível ou vendido. Caso esteja vendido, deve exibir o nome do vendedor.</li>
+      <li><code>boolean Oferta(double valor)</code>: Retorna True se o valor ofertado para o carro é aceitável (seguindo as regras de negócio para cada tipo de carro).</li>
+      <li><code>boolean VenderCarro(String vendedor, double valorVenda)</code>: Marca o carro como vendido e registra o nome do vendedor. Retorna false se o valor de venda não for aceitável ou se o carro já tiver sido vendido anteriormente.</li>
+    </ul>
+    <p><b>Gestão de Vendas</b>: Para gerenciar o processo de venda dos carros, você deve implementar uma classe de Gestão de Vendas chamada <b>Concessionaria</b>. Esta classe deve armazenar uma lista de carros (tanto próprios quanto consignados) e oferecer métodos para gerenciar as vendas e verificar ofertas.</p>
+    <p>Métodos na Classe Estacionamento (assim está na prova; é a classe Concessionaria, o nome sobrou de outra versão do enunciado):</p>
+    <ul>
+      <li><code>boolean venderCarro(String placa, String vendedor, double valorVenda)</code>: Busca o carro pela placa e realiza a venda se o valor for aceitável, utilizando o método <i>VenderCarro()</i> de cada carro. Retorna false caso a venda não seja realizada.</li>
+      <li><code>boolean verificarOferta(String placa, double valorOferta)</code>: Verifica se a oferta para o carro com a placa informada é aceitável, chamando o método <i>Oferta()</i> do carro correspondente.</li>
+      <li><code>void listarCarrosProprios()</code>: Lista todos os carros próprios disponíveis no estacionamento.</li>
+    </ul>
+    <p>Realizar as seguintes tarefas:</p>
+    <ol class="alts">
+      <li>(a) (1.0 pt) Implemente as classes <b>Carro</b>, <b>CarroProprio</b> e <b>CarroConsignado</b>. Incluir a definição da classe e o construtor com TODOS os atributos. Não implementar <i>getters</i> e <i>setters</i>.</li>
+      <li>(b) (3 pts) Crie a classe que gerencie o processo de vendas e implemente os métodos descritos no enunciado. Use uma coleção de dados para guardar as informações dos carros que se encontram no estacionamento: i. <code>boolean venderCarro(String placa, String vendedor, double valorVenda)</code>; ii. <code>boolean verificarOferta(String placa, double valorOferta)</code>; iii. <code>void listarCarrosProprios()</code>.</li>
+      <li>(c) (3 pts) Crie o método <i>mostrar_ano_combustivel()</i> da classe <b>Concessionária</b> que ordena a lista de carros pelo ano de fabricação; quando dois veículos foram fabricados no mesmo ano, devem ser ordenados pelo tipo de combustível.</li>
+    </ol>
+  </div>
   <div class="box analogia"><span class="tag">Leitura do enunciado</span>
-    <p>"Dois tipos de carro" + "regra de oferta diferente para cada tipo" = <b>classe abstrata</b> <code>Carro</code> com <code>Oferta</code> abstrato. Cada subclasse implementa a sua regra, e <code>VenderCarro</code> fica na base, porque é igual para os dois e só chama <code>Oferta</code>.</p>
+    <p>"Dois tipos de carro" + "regra de oferta diferente para cada tipo" = <b>classe abstrata</b> <code>Carro</code> com <code>Oferta</code> abstrato. Cada subclasse implementa a sua regra, e <code>VenderCarro</code> fica na base, porque é igual para os dois e só chama <code>Oferta</code>. "Motor do veículo (Motor)" é outra classe dentro do carro: composição.</p>
   </div>
 
   <h3>(a) Carro, CarroProprio e CarroConsignado (1 pt)</h3>
@@ -246,6 +296,7 @@ public class Concessionaria {
   <h2 id="prova-a">Prova 2: lancheria (fácil)</h2>
 
   <h3>Questão 1: lacunas (1 pt)</h3>
+  <p class="enun">1. (1 pt) Preencha as lacunas em cada uma das seguintes:</p>
   <details class="reveal"><summary><span class="q">(a) O método Scanner ____ lê os caracteres até encontrar uma nova linha e retorna como String.</span></summary>
     <p><b><code>nextLine()</code></b>. Diferente de <code>next()</code>, que para no primeiro espaço.</p></details>
   <details class="reveal"><summary><span class="q">(b) Os tipos no Java são divididos em duas categorias: ____ e ____.</span></summary>
@@ -256,6 +307,7 @@ public class Concessionaria {
     <p><b><code>super</code></b>, sempre como primeira instrução do construtor: <code>super(descricao, preco)</code>.</p></details>
 
   <h3>Questão 2: verdadeiro ou falso (1 pt)</h3>
+  <p class="enun">2. (1 pt) Determine se cada sentença é verdadeira ou falsa. Se falsa, explique por quê.</p>
   <div class="box regra"><span class="tag">Regra de ouro do V/F</span><p>Se for falsa, a nota está na <b>justificativa</b>. Responda sempre no formato: "Falsa, porque... O correto é...".</p></div>
   <details class="reveal"><summary><span class="q">(a) Uma variável de tipo primitivo pode ser utilizada para invocar um método.</span></summary>
     <p><b>Falsa.</b> Primitivos não são objetos e não têm métodos: <code>int x = 5; x.toString()</code> não compila. Só variáveis de referência invocam métodos (ou o wrapper: <code>Integer.toString(x)</code>).</p></details>
@@ -267,6 +319,7 @@ public class Concessionaria {
     <p><b>Falsa.</b> Coleções armazenam apenas <b>referências a objetos</b>. <code>ArrayList&lt;int&gt;</code> não compila. Usa-se o wrapper (<code>ArrayList&lt;Integer&gt;</code>), e o <b>autoboxing</b> converte <code>int</code> em <code>Integer</code> automaticamente em <code>lista.add(5)</code>. Ou seja, parece direto, mas é armazenado um objeto <code>Integer</code>.</p></details>
 
   <h3>Questão 3: qual a saída (1 pt)</h3>
+  <p class="enun">3. (1 pt) Mostre o que será escrito quando o seguinte código for executado:</p>
 <pre><code>public class UsingChainedExceptions {
     public static void main(String args[]) {
         try {
@@ -305,6 +358,18 @@ Exception handled in the main</code></pre>
   </div>
 
   <h3>Questão 4: lancheria (7 pts)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>4. (7 pts) Criar um programa para gerenciamento de encomenda de uma lancheria. A lancheria vende Lanches que podem ser do tipo Pizza ou Bauru. Todo lanche tem uma descrição, um preço e uma quantidade de calorias do lanche. Se for Pizza teremos ainda as opções tamanho (pequena, média ou grande) e se tem borda (sim ou não). Se for Bauru teremos que apresentar também os tipos de condimentos do lanche.</p>
+    <ol class="alts">
+      <li>(a) (2 pts) Implemente cada uma das três classes, não implemente os getters e setters. Sobrecarregar o método toString de todas as classes. Na sobrecarga dos métodos das classes derivadas, reutilize a sobrecarga da classe base.</li>
+      <li>(b) Crie a classe Cardápio que deverá ter associada apenas uma coleção. A classe deve ter associados os seguintes métodos:
+        <ol class="alts">
+          <li>i. (1 pt) <code>boolean existe(Lanche)</code>: retorna verdadeiro se o lanche se encontra cadastrado na coleção; considere que dois lanches são iguais se tiverem a mesma descrição.</li>
+          <li>ii. (2 pts) Criar um método para retornar a descrição do lanche mais caro e outro para retornar o lanche mais calórico.</li>
+          <li>iii. (2 pts) <code>mostrarCaros()</code>: mostra uma listagem de todos os lanches ordenados pelo preço, do mais caro ao mais barato.</li>
+        </ol></li>
+    </ol>
+  </div>
   <p><b>Leitura do enunciado</b> (faça isso no rascunho):</p>
   <ul>
     <li>"Lanche pode ser Pizza ou Bauru" → herança: <code>Lanche</code> é a base (abstrata), <code>Pizza</code> e <code>Bauru</code> herdam.</li>
@@ -468,6 +533,7 @@ public int hashCode() { return descricao.hashCode(); }</code></pre>
   <h2 id="prova-b">Prova 3: banco (média)</h2>
 
   <h3>Questão 1: qual a saída (1 pt)</h3>
+  <p class="enun">1. (1 pt) Qual seria a saída do seguinte código? Justifique.</p>
 <pre><code>ArrayList&lt;String&gt; arr = new ArrayList&lt;String&gt;();
 Iterator it = arr.iterator();
 arr.add("bom");
@@ -488,18 +554,68 @@ while (it.hasNext()) {
   </details>
 
   <h3>Questão 2: lacunas (1 pt)</h3>
+  <p class="enun">2. (1 pt) Preencha as lacunas. A prova dá as palavras ao lado, fora de ordem: <b>hierárquico</b>, <b>construtor</b>, <b>composição</b>, <b>super</b>. Você só precisa encaixar cada uma na frase certa.</p>
   <details class="reveal"><summary><span class="q">Em um relacionamento ____, um objeto de classe tem referências a objetos de outras classes como membros.</span></summary><p><b>composição</b> ("tem-um").</p></details>
   <details class="reveal"><summary><span class="q">Na herança simples, há uma classe em um relacionamento ____ com suas subclasses.</span></summary><p><b>hierárquico</b>.</p></details>
   <details class="reveal"><summary><span class="q">Quando um objeto de uma subclasse é instanciado, um ____ é chamado de uma superclasse implícita ou explicitamente.</span></summary><p><b>construtor</b>.</p></details>
   <details class="reveal"><summary><span class="q">Os construtores de subclasse podem chamar construtores de superclasse via a palavra-chave ____.</span></summary><p><b>super</b>.</p></details>
 
   <h3>Questão 3: um atributo serve para (1 pt)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>3. (1 pt) Um atributo serve para:</p>
+    <ol class="alts">
+      <li>(a) Indicar as possíveis informações armazenadas por objeto de uma classe, representando o estado de cada objeto.</li>
+      <li>(b) Definir o tipo de classe</li>
+      <li>(c) Procedimentos que formam os comportamentos e serviços oferecidos por objetos de uma classe.</li>
+      <li>(d) Descrever um objeto</li>
+      <li>(e) Comportamentos de uma classe</li>
+    </ol>
+  </div>
+  <p class="traduz"><b>Traduzindo:</b> atributo é cada "campo" de dado da classe, como <code>nome</code> ou <code>preco</code>. Qual alternativa descreve isso?</p>
   <details class="reveal"><summary>Ver resposta</summary>
     <p><b>(a)</b> Indicar as possíveis informações armazenadas por objeto de uma classe, representando o estado de cada objeto.</p>
     <p>As alternativas (c) e (e) descrevem <b>métodos</b> (comportamento). Atributo = estado; método = comportamento.</p>
   </details>
 
   <h3>Questão 4: créditos (7 pts)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>4. Um banco tem um conjunto de clientes, dos quais são conhecidas as seguintes informações: nome, sobrenome, endereço, idade, salário mensal líquido (corresponde ao salário bruto menos os descontos oficiais) e, a partir deste último, é calculado o saldo anual líquido.</p>
+    <p>Um cliente pode solicitar um empréstimo, o qual será devolvido posteriormente mediante pagamentos mensais em um determinado tempo.</p>
+    <p>Existem dois tipos de solicitações de crédito: uma para créditos pessoais e outra para créditos hipotecários. Tanto os dados a registrar quanto a avaliação da solicitação dependem do tipo de crédito. É importante reafirmar que o banco mantém todos os tipos de solicitações juntas em um único repositório, sem discriminar pelo seu tipo. A seguir são descritas as informações consideradas para ambos os tipos de solicitação:</p>
+    <ul>
+      <li><b>Solicitação de crédito (geral)</b>: indica-se qual é o cliente que a solicita, o valor solicitado e o prazo em meses. Dada uma solicitação, calcula-se o valor das prestações, dividindo o montante solicitado pela quantidade de vezes (considera-se que o pagamento é mensal). Todas as solicitações de crédito são verificadas, e aprovadas ou não. Os requisitos dependerão do tipo de solicitação.</li>
+      <li><b>Solicitação de crédito pessoal</b>: para que a solicitação seja aprovada, os ingressos anuais do solicitante devem ser de pelo menos 15.000,00 reais e o valor da prestação não deve ser maior que 70% dos ingressos mensais.</li>
+      <li><b>Solicitação de crédito hipotecário</b>: para que o empréstimo seja aprovado, o cliente precisa colocar como garantia uma propriedade imobiliária. De cada bem imóvel, tem-se uma breve descrição, endereço e o valor fiscal dele. Para que o empréstimo seja aceito, o valor das prestações não deve ser maior que 50% dos ingressos mensais, o valor solicitado não pode ser maior que 70% do valor do bem imóvel e a pessoa não pode ter mais de 65 anos antes de terminar de pagar o empréstimo.</li>
+    </ul>
+    <p>Diagrama de classes da prova (em notação de C++):</p>
+<pre><code class="plain">Cliente                              Credito (abstrata)
+  -nome, -sobrenome, -endereco: string -cliente: Cliente
+  -idade: int                          -valor: double
+  -salario: double                     -prazo: int
+  +getters()/setters()                 +getters()/setters()
+  +getSalarioLiquidoAnual(): double    +aprovacao(): bool
+  +toString()                          +operator&lt;&lt;()
+
+CreditoPessoal (herda de Credito)    CreditoHipotecario (herda de Credito)
+  +aprovacao(): bool                   -imovel: Imovel
+                                       +aprovacao()
+                                       +operator&lt;&lt;()
+
+Imovel                               Banco
+  -descricao: string                   -clientes: colecao&lt;Cliente&gt;
+  -endereco: string                    -emprestimos: colecao&lt;Credito*&gt;
+  -preco: double                       +getters()/setters()
+  +getters()/setters()                 +creditosAprovados(): colecao&lt;Credito*&gt;
+  +toString()                          +mostrarClientes(): void</code></pre>
+    <p>Realize as seguintes operações (considere que os getters e setters de todas as classes encontram-se implementados, assim como as classes Cliente e Imóvel):</p>
+    <ol class="alts">
+      <li>(a) (1.5 pts) Implemente as classes Credito, CreditoPessoal e CreditoHipotecario. A classe Credito deve ser uma classe abstrata com o método aprovacao() como abstrato. NÃO IMPLEMENTE OS GETTERS E SETTERS. Implemente as classes e os construtores com todos os parâmetros.</li>
+      <li>(b) (2 pts) Implemente o método creditoAprovados() que retorna uma coleção com os créditos aprovados. Assumir que o método getSalarioLiquidoAnual() está implementado. Também devem ser implementados os métodos aprovacao() das classes CreditoPessoal e CreditoHipotecario.</li>
+      <li>(c) (2 pts) Implemente o método mostrarClientes() que visualiza os clientes do banco com crédito hipotecário aprovado ordenados pelo preço do imóvel.</li>
+      <li>(d) (1.5 pts) Imprima a coleção completa de clientes. Indique que modificações devem ser feitas na classe Cliente para poder escrever objetos completos.</li>
+    </ol>
+    <p>Obs.: assuma que a função que cadastra todos os clientes e créditos do Banco está implementada.</p>
+  </div>
   <p><b>Leitura do enunciado:</b></p>
   <ul>
     <li>"Dois tipos de solicitação" + "avaliação depende do tipo" → <code>Credito</code> abstrata com <code>aprovacao()</code> abstrato; cada subclasse implementa o seu.</li>
@@ -657,6 +773,7 @@ public class CreditoHipotecario extends Credito {
   <p>Esta tem duas múltiplas escolhas de teoria, uma lista de exceções e uma questão grande com <b>interface</b>. Algumas linhas da foto estão ilegíveis; o resumo abaixo junta o que dá para ler.</p>
 
   <h3>Questão 1: assinale a correta (1 pt)</h3>
+  <p class="enun">1. (1 pt) Assinale a alternativa correta. Cada alternativa abaixo é uma afirmação da prova: tente dizer se é verdadeira ou falsa antes de abrir.</p>
   <details class="reveal"><summary><span class="q">(a) Em Java podemos utilizar as palavras-chave extends e implements de forma intercambiável.</span></summary><p><b>Falsa.</b> <code>extends</code> é para herdar de classe (ou interface estendendo interface); <code>implements</code> é para uma classe implementar interface.</p></details>
   <details class="reveal"><summary><span class="q">(b) A cláusula finally de um bloco try-catch pode ser omitida, simplesmente introduzindo o código desejado na linha subsequente ao bloco try-catch.</span></summary><p><b>Falsa.</b> O código depois do try-catch <b>não roda</b> se a exceção não foi capturada ou se houve <code>return</code> dentro do try. O <code>finally</code> roda sempre.</p></details>
   <details class="reveal"><summary><span class="q">(c) No momento em que se lança uma exceção, passamos como parâmetro uma classe.</span></summary><p><b>Falsa.</b> Lança-se um <b>objeto</b>: <code>throw new IllegalArgumentException("...")</code>.</p></details>
@@ -665,6 +782,7 @@ public class CreditoHipotecario extends Credito {
   <p>Resposta: <b>(d)</b>.</p>
 
   <h3>Questão 2: assinale a incorreta (1 pt)</h3>
+  <p class="enun">2. (1 pt) Assinale a <b>alternativa incorreta</b>:</p>
   <details class="reveal"><summary><span class="q">(a) Ao utilizarmos herança em Java estamos evitando a duplicação de código.</span></summary><p>Correta.</p></details>
   <details class="reveal"><summary><span class="q">(b) Classes abstratas são classes que não podem ser instanciadas.</span></summary><p>Correta.</p></details>
   <details class="reveal"><summary><span class="q">(c) Para criarmos uma exceção verificada, devemos criar uma subclasse da classe Exception.</span></summary><p>Correta. Verificada (checked) = herda de <code>Exception</code> e não de <code>RuntimeException</code>.</p></details>
@@ -675,6 +793,8 @@ public class CreditoHipotecario extends Credito {
   </div>
 
   <h3>Questão 3: liste 5 exceções comuns (1 pt)</h3>
+  <p class="enun">3. (1 pt) Liste 5 (cinco) exemplos de exceções comuns.</p>
+  <p class="traduz"><b>Traduzindo:</b> escreva o nome de 5 classes de erro que o Java lança com frequência. Vale ponto extra de segurança dizer em que situação cada uma acontece.</p>
   <details class="reveal"><summary>Ver resposta</summary>
     <ul>
       <li><code>NullPointerException</code>: usar uma referência <code>null</code>.</li>
@@ -687,16 +807,27 @@ public class CreditoHipotecario extends Credito {
   </details>
 
   <h3>Questão 4: carrinho de compras (7 pts)</h3>
-  <p><b>O enunciado, resumido</b> (classes Produto, CarrinhoCompra, Item, ItemDesconto, Cliente, Automovel e a interface TransporteCarga):</p>
-  <ul>
-    <li><code>Produto</code>: identificador, descrição, quantidade em estoque e preço unitário, com getters e setters. O construtor recebe os 4 valores.</li>
-    <li><code>Item</code>: o produto e a quantidade dele no carrinho. Construtor com 2 parâmetros e o método <code>calculaPreco()</code>, que multiplica preço unitário pela quantidade.</li>
-    <li><code>ItemDesconto</code> herda de Item, tem o atributo <code>n</code> (promoção LEVE n PAGUE n−1) e redefine <code>calculaPreco()</code>.</li>
-    <li>Interface <code>TransporteCarga</code>: <code>carregar(Item)</code> guarda um item; <code>descarregar()</code> imprime os produtos descarregados e os remove.</li>
-    <li><code>CarrinhoCompra</code>: coleção de itens. <code>adicionar</code> e <code>remover</code> recebem produto e quantidade e mexem no estoque: se não houver unidades suficientes, adiciona as que houver; se o produto já estiver no carrinho, só aumenta a quantidade. <code>transferir</code> passa os itens para um TransporteCarga.</li>
-    <li><code>Cliente</code> implementa TransporteCarga e tem nome, cpf, endereço, automóvel e carrinho. <code>Automovel</code> também implementa TransporteCarga.</li>
-  </ul>
-  <p>Tarefas: (i) Item e ItemDesconto, 1 pt; (ii) em CarrinhoCompra, adicionar, remover, abandonar e transferir, 4 pts; (iii) cálculo do desconto total da compra, mostrando quanto seria pago sem desconto e quanto é pago com desconto, 2 pts.</p>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>4. Considere um supermercado automatizado que controle carrinhos de compras e utilize as classes <b>Produto</b>, <b>CarrinhoCompra</b>, <b>Item</b>, <b>ItemDesconto</b>, <b>Cliente</b> e <b>Automóvel</b> e a interface <i>TransporteCarga</i>. A continuação é apresentada uma descrição de cada classe, assim como seus métodos:</p>
+    <ol class="alts">
+      <li>(a) A classe <b>Produto</b> que tem os atributos identificador, descrição, quantidade em estoque e o preço unitário, e seus respectivos <i>getters/setters</i>. O construtor padrão recebe quatro valores como parâmetro da classe <b>Produto</b>.</li>
+      <li>(b) A classe <b>Item</b> tem como atributos: produto e a quantidade deste produto no carrinho. Seu construtor é com 2 parâmetros e tem um método <i>calculaPreco()</i> que devolve a multiplicação do preço unitário e da quantidade de itens. Assuma que os <i>getters</i> já estão implementados.</li>
+      <li>(c) A classe <b>ItemDesconto</b> que herda de classe <b>Item</b>, possui um atributo <i>n</i> que corresponde a promoções do tipo LEVE <i>n</i> e PAGUE <i>n</i> − 1 e redefine o método <i>calculaPreco()</i> para considerar este tipo de desconto.</li>
+      <li>(d) A interface <i>TransporteCarga</i> possui dois métodos <i>carregar</i> e <i>descarregar</i>. O método <i>carregar</i> recebe como parâmetro um item e o armazena e o método <i>descarregar</i> imprime na tela os produtos que foram descarregados e os remove do armazenamento.</li>
+      <li>(e) A classe <b>CarrinhoCompra</b> possui como atributo os itens no carrinho de compras, assim como o construtor padrão. Considere que os itens estão armazenados em uma coleção. Os métodos <i>adicionar</i> e <i>remover</i> recebem como parâmetro o produto e a quantidade a serem inseridos/removidos. Estes métodos devem atualizar a quantidade de produtos do estoque, pois à medida que o cliente coloca os produtos no carrinho, eles já não estão mais disponíveis para compra por outro cliente. Se o cliente mandar remover mais unidades do que tem no carrinho, realize a remoção da quantidade disponível no carrinho de compras e aumente esta mesma quantidade no estoque. Um produto não pode ocupar mais de uma posição, assim como um produto com quantidade zerada não pode ocupar uma posição na coleção da classe <b>CarrinhoCompras</b>. O método <i>transfere</i> retira todos os itens deste carrinho de compras e carrega um <b>TransporteCarga</b> recebido como parâmetro. O método calcular preço da classe <b>CarrinhoCompras</b> imprime na tela o cupom fiscal e devolve o valor total da compra.</li>
+      <li>(f) A classe <b>Cliente</b> implementa a interface <i>TransporteCarga</i> e possui os atributos nome, cpf, endereço, automóvel, carrinho de compras, os atributos necessários para implementação do <i>TransporteCarga</i> e o construtor que recebe como parâmetro o nome e o cpf, endereço do cliente e o seu carro (se o cliente não tiver carro, este último parâmetro será nulo). Assuma que a classe <b>Automóvel</b> também é do tipo <i>TransporteCarga</i> e já está implementada. O método <i>abandonar</i> é aquele em que o cliente irá se desfazer do carrinho: este método executa o <i>abandonar</i> da classe <b>CarrinhoCompras</b>, devolvendo automaticamente todos os produtos para o estoque. O método <i>pegar</i> um carrinho recebe como parâmetro um carrinho que ele irá usar para realizar as suas compras. Caso ele já tenha um carrinho, ele mesmo deverá ser abandonado. O método <i>comprar</i>, que não recebe parâmetro, mostra uma mensagem "Entregando R$ xx,xx para o caixa" e transfere todos os itens do carrinho de compras para o seu transporte de carga.</li>
+    </ol>
+    <p>Devem ser implementadas as seguintes classes e métodos:</p>
+    <ol class="alts">
+      <li>i. (1 pt) Implementar as classes <b>Item</b> e <b>ItemDesconto</b>. Incluir os construtores com todos os parâmetros e o método <i>calculaPreco()</i> de ambas as classes.</li>
+      <li>ii. (4 pts) Implemente a classe <b>CarrinhoCompras</b>, defina a coleção usada e implemente os métodos <i>adicionar</i>, <i>remover</i>, <i>abandonar</i> e <i>transfere</i>. Assuma que os <i>getters/setters</i> estão implementados.</li>
+      <li>iii. (2 pts) Implemente o método <i>calcularDesconto()</i> da classe <b>CarrinhoCompras</b> que calcula o desconto total que o cliente recebe na compra de produtos <b>ItemDesconto</b>. Além do cálculo total, deve ser mostrado o desconto por cada produto, mostrando quanto deveria ser pago sem desconto e quanto é pago com desconto.</li>
+    </ol>
+    <p class="traduz">A foto desta folha está borrada em alguns trechos; poucas palavras foram reconstruídas pelo sentido da frase.</p>
+  </div>
+  <div class="box analogia"><span class="tag">Leitura do enunciado</span>
+    <p>"ItemDesconto herda de Item e redefine calculaPreco" = herança com sobrescrita. "Cliente e Automóvel são do tipo TransporteCarga" = duas classes diferentes que implementam a mesma interface; o carrinho só precisa saber que recebe "algo que carrega". "Um produto não pode ocupar mais de uma posição" = antes de adicionar, procure se ele já está no carrinho.</p>
+  </div>
 
   <h3>(i) Item e ItemDesconto (1 pt)</h3>
 <pre><code>public class Item {
@@ -726,7 +857,7 @@ public class ItemDesconto extends Item {
 }</code></pre>
   <details class="reveal"><summary>Por quê? <span class="q">Por que <code>quantidade / n</code>?</span></summary><p>Divisão entre <code>int</code> descarta a parte decimal. Com "leve 3 pague 2" e 7 unidades: 7 / 3 = 2 grátis, paga 5. É exatamente o número de grupos completos de n.</p></details>
 
-  <h3>(ii) adicionar, remover, abandonar e transferir (4 pts)</h3>
+  <h3>(ii) adicionar, remover, abandonar e transfere (4 pts)</h3>
 <pre><code>import java.util.ArrayList;
 
 public interface TransporteCarga {
@@ -769,14 +900,14 @@ public class CarrinhoCompra {
         itens.clear();
     }
 
-    public void transferir(TransporteCarga destino) {        // carro ou o próprio cliente
+    public void transfere(TransporteCarga destino) {        // carro ou o próprio cliente
         for (Item i : itens) destino.carregar(i);
         itens.clear();
     }</code></pre>
   <div class="box pegadinha"><span class="tag">Onde se perde ponto</span>
     <ul>
-      <li>Remover da lista <b>dentro</b> de um for-each lança <code>ConcurrentModificationException</code>. Em <code>remover</code>, o <code>itens.remove(i)</code> fica fora do laço; em <code>abandonar</code> e <code>transferir</code>, use <code>clear()</code> depois do laço.</li>
-      <li><code>transferir</code> recebe o tipo da <b>interface</b>. Assim funciona tanto com <code>Automovel</code> quanto com <code>Cliente</code>: polimorfismo por interface.</li>
+      <li>Remover da lista <b>dentro</b> de um for-each lança <code>ConcurrentModificationException</code>. Em <code>remover</code>, o <code>itens.remove(i)</code> fica fora do laço; em <code>abandonar</code> e <code>transfere</code>, use <code>clear()</code> depois do laço.</li>
+      <li><code>transfere</code> recebe o tipo da <b>interface</b>. Assim funciona tanto com <code>Automovel</code> quanto com <code>Cliente</code>: polimorfismo por interface.</li>
     </ul>
   </div>
 
@@ -784,15 +915,20 @@ public class CarrinhoCompra {
 <pre><code>    public double calcularDesconto() {
         double semDesconto = 0, comDesconto = 0;
         for (Item i : itens) {
-            semDesconto += i.getProduto().getPrecoUnitario() * i.getQuantidade();
-            comDesconto += i.calculaPreco();       // polimórfico: ItemDesconto aplica a promoção
+            if (!(i instanceof ItemDesconto)) continue;   // só itens com promoção
+            double cheio = i.getProduto().getPrecoUnitario() * i.getQuantidade();
+            double pago = i.calculaPreco();               // polimórfico: aplica LEVE n PAGUE n-1
+            System.out.printf("%s: sem desconto R$ %.2f, com desconto R$ %.2f%n",
+                    i.getProduto().getDescricao(), cheio, pago);
+            semDesconto += cheio;
+            comDesconto += pago;
         }
         System.out.printf("Sem desconto: R$ %.2f%n", semDesconto);
         System.out.printf("Com desconto: R$ %.2f%n", comDesconto);
         return semDesconto - comDesconto;
     }
 }</code></pre>
-  <p>Repare que não há nenhum <code>instanceof</code>: cada item sabe calcular o próprio preço. Essa é a resposta que o professor espera quando a questão fala em "redefinir" um método.</p>
+  <p>O <code>instanceof</code> só escolhe quais itens mostrar, porque o enunciado pede o desconto dos produtos <b>ItemDesconto</b>. O preço com desconto vem de <code>calculaPreco()</code>, que é polimórfico: cada item sabe calcular o próprio preço. É isso que o professor quer ver quando fala em "redefinir" um método.</p>
 
 
   <!-- ===================== PROVA C ===================== -->
@@ -800,6 +936,7 @@ public class CarrinhoCompra {
   <p>Mesma estrutura de sempre: 2 questões curtas e uma questão grande de 8 pts, dividida em 5 métodos. A novidade aqui são <code>Collections.binarySearch</code> e <code>Collections.max</code>.</p>
 
   <h3>Questão 1: qual a saída (1 pt)</h3>
+  <p class="enun">1. (1 pt) Dado o seguinte código, Qual será a saída?</p>
 <pre><code>public class Main {
     static abstract class A {
         abstract void foo();
@@ -835,20 +972,57 @@ Constructing C</code></pre>
   </div>
 
   <h3>Questão 2: quais estão incorretas (1 pt)</h3>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>2. (1 pt) Analise as seguintes afirmativas.</p>
+    <ol class="alts">
+      <li>I. Ocultar dados dentro das classes e torná-los disponíveis apenas por meio de métodos é uma técnica muito usada em programas orientados a objetos e é chamada de sobrescrita de atributos.</li>
+      <li>II. Uma subclasse pode implementar novamente métodos que foram herdados de uma superclasse. Chamamos isso de sobrecarga de métodos.</li>
+      <li>III. Em Java não existe Herança múltipla como em C++. A única maneira de se obter algo parecido é via interfaces.</li>
+    </ol>
+    <p>Estão incorretas:</p>
+    <ol class="alts"><li>(a) I</li><li>(b) II</li><li>(c) III</li><li>(d) I e III</li><li>(e) I e II</li></ol>
+  </div>
+  <p class="traduz"><b>Traduzindo:</b> julgue cada afirmativa (I, II e III) como certa ou errada e marque a alternativa que lista <b>só as erradas</b>. Abra cada uma abaixo para ver a correção.</p>
   <details class="reveal"><summary><span class="q">I. Ocultar dados dentro das classes e torná-los disponíveis apenas por meio de métodos é uma técnica chamada de sobrescrita de atributos.</span></summary><p><b>Incorreta.</b> Isso é <b>encapsulamento</b> (atributos <code>private</code> + getters e setters). "Sobrescrita de atributos" nem existe em Java.</p></details>
   <details class="reveal"><summary><span class="q">II. Uma subclasse pode implementar novamente métodos herdados da superclasse. Chamamos isso de sobrecarga de métodos.</span></summary><p><b>Incorreta.</b> Reimplementar um método herdado, com a mesma assinatura, é <b>sobrescrita</b> (<i>override</i>). Sobrecarga (<i>overload</i>) é ter vários métodos com o mesmo nome e parâmetros diferentes.</p></details>
   <details class="reveal"><summary><span class="q">III. Em Java não existe herança múltipla como em C++. A única maneira de se obter algo parecido é via interfaces.</span></summary><p><b>Correta.</b> Uma classe estende só uma classe, mas pode implementar várias interfaces.</p></details>
   <p>Resposta: <b>(e) I e II</b>.</p>
 
   <h3>Questão 3: supermercado (8 pts)</h3>
-  <p><b>O enunciado, resumido:</b></p>
-  <ul>
-    <li><code>Produto</code>: <code>id</code>, <code>nome</code>, <code>fabricante</code> (String) e <code>preco</code> (double).</li>
-    <li><code>ProdutoEmEstoque</code> herda de Produto e tem <code>unidadesEmEstoque</code>. <code>ProdutoPromocao</code> herda de ProdutoEmEstoque e muda a atualização do estoque.</li>
-    <li><code>ProdutoVendido</code> herda de Produto e tem <code>unidadesVendidas</code>. <code>ProdutoVendidoPromocao</code> herda de ProdutoVendido.</li>
-    <li><code>Armazem</code> tem a coleção <code>produtos</code> (de ProdutoEmEstoque). <code>Secao</code> tem <code>id</code> e a coleção <code>estoque</code>. <code>Carrinho</code> tem <code>nomeCliente</code>, <code>endereco</code> e a coleção <code>produtos</code> (de ProdutoVendido).</li>
-    <li><code>Supermercado</code> tem <code>armazem</code>, a coleção <code>secoes</code> e a coleção <code>carrinhos</code>.</li>
-  </ul>
+  <div class="box enunciado"><span class="tag">Enunciado</span>
+    <p>3. (8 pts) Você foi contratado para desenvolver um sistema de gestão de compras online para um supermercado. O sistema deve permitir o gerenciamento de produtos em estoque, a organização de produtos por seção, o controle dos carrinhos de compras dos clientes e a aplicação de promoções.</p>
+    <p>O sistema é composto pelas seguintes classes:</p>
+    <ul>
+      <li><b>Produto</b>: Representa um produto do supermercado, contendo: <i>id</i> (String): identificador único do produto; <i>nome</i> (String): nome do produto; <i>fabricante</i> (String): nome do fabricante; <i>preco</i> (double): preço unitário do produto.</li>
+      <li><b>ProdutoEmEstoque</b> (herda de <b>Produto</b>): Representa um produto disponível no estoque do supermercado. <i>unidadesEmEstoque</i> (int): número de unidades disponíveis no estoque.</li>
+      <li><b>ProdutoPromocao</b> (herda de <b>ProdutoEmEstoque</b>): Representa um produto em promoção, com um comportamento especial na atualização de estoque.</li>
+      <li><b>ProdutoVendido</b> (herda de <b>Produto</b>): Representa um produto que foi adicionado ao carrinho de compras. <i>unidadesVendidas</i> (int): quantidade de unidades adicionadas ao carrinho.</li>
+      <li><b>ProdutoVendidoPromocao</b> (herda de <b>ProdutoVendido</b>): Representa um produto na promoção que foi adicionado ao carrinho de compras.</li>
+      <li><b>Armazém</b>: Gerencia os produtos disponíveis no supermercado. <i>produtos</i> (Coleção de ProdutoEmEstoque): lista de produtos armazenados.</li>
+      <li><b>Seção</b>: Representa uma seção do supermercado, agrupando produtos por categoria (ex.: laticínios, carnes, frutas, etc.). <i>id</i> (String): identificador único da seção; <i>estoque</i> (Coleção de ProdutoEmEstoque): lista de produtos pertencentes à seção.</li>
+      <li><b>Carrinho</b>: Representa um carrinho de compras associado a um cliente. <i>nomeCliente</i> (String): nome do cliente; <i>endereco</i> (String): endereço do cliente; <i>produtos</i> (Coleção de ProdutoVendido): lista de produtos que foram adicionados ao carrinho.</li>
+      <li><b>Supermercado</b>: Classe principal do sistema, responsável por gerenciar o estoque, as seções e os carrinhos de compras. <i>armazem</i> (Armazem): instância do armazém do supermercado; <i>secoes</i> (Coleção de Seção): lista das seções do supermercado; <i>carrinhos</i> (Coleção de Carrinho): lista de carrinhos de compras ativos.</li>
+    </ul>
+    <p><b>Métodos a serem implementados</b></p>
+    <ol class="alts">
+      <li>(a) (1 pt) Método <code>Coleção&lt;ProdutoEmEstoque&gt; produtoSecaoEstoque(String idSeccion)</code> da classe <b>Supermercado</b>
+        <ul><li>Retorna uma lista (Coleção) de produtos que possuem unidades em estoque (<i>unidadesEmEstoque</i> &gt; 0) e pertencem à seção cujo identificador é passado como argumento.</li><li>Caso a seção não exista, retorna <i>null</i>.</li></ul></li>
+      <li>(b) (2 pts) Método <code>int adicionaProduto(String idProduto, Armazem armazem, int numUnidades)</code> da classe <b>Carrinho</b>
+        <ul>
+          <li>Se não houver nenhum produto com <i>idProduto</i> no armazém, retorna -1. Usar o algoritmo de <i>Collections.binarySearch()</i> para procurar o produto no <b>Armazem</b>. Assuma que o atributo produtos está ordenado pelo <i>id</i> do <b>Produto</b>.</li>
+          <li>Caso haja unidades disponíveis, adiciona o produto ao carrinho: se houver unidades suficientes, adiciona <i>numUnidades</i> ao carrinho; caso contrário, adiciona todas as unidades disponíveis; se o produto já estiver no carrinho, atualize a quantidade e não insira novamente em uma outra posição.</li>
+          <li>Atualiza o estoque do armazém e retorna o número de unidades adicionadas ao carrinho.</li>
+        </ul></li>
+      <li>(c) (1 pt) Método <code>atualizarEstoque(int unidadesVendidas)</code> das classes <b>ProdutoEmEstoque</b> e <b>ProdutoPromocao</b>
+        <ul><li><b>ProdutoEmEstoque</b>: Reduz a quantidade de unidades no estoque conforme a venda.</li><li><b>ProdutoPromocao</b>: Na venda, concede uma unidade extra gratuitamente sem descontar do estoque.</li></ul></li>
+      <li>(d) (2 pts) Método <code>void aplicarDescontoPromocao()</code> da classe <b>Carrinho</b>
+        <ul><li>Percorre a lista de produtos no carrinho.</li><li>Se um produto for uma instância da classe <b>ProdutoVendidoPromocao</b>, aplicar um desconto de 10% chamando o método <i>calcularDesconto()</i> da classe <b>ProdutoVendidoPromocao</b>. Também deverá ser implementado o método <i>calcularDesconto()</i>.</li></ul></li>
+      <li>(e) (2 pts) Método <code>Setor setorComProdutoMaisCaro()</code>: retornar o setor (Secao) que contém o produto mais caro do supermercado. Para isso, utilize a função <i>Collections.max()</i> para encontrar o produto de maior preço dentro de cada setor. Caso haja mais de um setor com produtos de mesmo preço máximo, o método pode retornar qualquer um deles.</li>
+    </ol>
+  </div>
+  <div class="box analogia"><span class="tag">Leitura do enunciado</span>
+    <p>São duas "famílias" de produto: o que está <b>na prateleira</b> (ProdutoEmEstoque, com unidades em estoque) e o que está <b>no carrinho</b> (ProdutoVendido, com unidades vendidas). Cada família tem a sua versão "em promoção". Armazém, Seção e Carrinho são só classes que guardam listas desses produtos.</p>
+  </div>
   <details class="reveal"><summary>Ver as classes (base para todos os itens)</summary>
 <pre><code>import java.util.*;
 
@@ -1380,7 +1554,7 @@ try {
   <div class="btn-row"><a class="btn" href="plano.html">Ver o plano de 2 dias</a><a class="btn ghost" href="simulado.html">Fazer o simulado</a></div>
 </article>
 </main>
-<script src="assets/modules.js?v=1796682876"></script>
-<script src="assets/app.js?v=1796682876"></script>
+<script src="assets/modules.js?v=1796684748"></script>
+<script src="assets/app.js?v=1796684748"></script>
 </body>
 </html>

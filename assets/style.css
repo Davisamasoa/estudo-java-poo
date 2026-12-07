@@ -505,3 +505,12 @@ select { font: inherit; min-height: 44px; padding: .45rem 2rem .45rem .7rem; bor
 .toc-mod.cur .n { color: var(--accent); }
 .toc-sub { display: flex; justify-content: space-between; margin: 0 .2rem .35rem; font-size: .78rem; color: var(--muted); font-weight: 700; }
 .toc-mod.cur .toc-meter { margin: 0 .2rem .6rem; }
+
+/* ---------- enunciado transcrito da prova ---------- */
+.box.enunciado { border-left: 4px solid var(--line-strong); }
+.box.enunciado .tag { background: var(--ink); color: var(--bg); }
+.box.enunciado ul, .box.enunciado ol { margin: .4rem 0 .8rem; }
+.alts { list-style: none; padding-left: 0; }
+.alts li { margin: .25rem 0; }
+.traduz { color: var(--muted); font-size: .97rem; }
+.traduz b { color: var(--ink); }
