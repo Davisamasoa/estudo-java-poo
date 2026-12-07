@@ -171,6 +171,71 @@
     };
   }
 
+
+  /* ---------- checklist das questões das provas ---------- */
+  function provasCheck() {
+    if (page !== 'provas') return;
+    const provas = [...document.querySelectorAll('.content h2[id^="prova-"]')];
+    if (!provas.length) return;
+    const all = [];
+    provas.forEach(h2 => {
+      const qs = [];
+      let el = h2.nextElementSibling;
+      while (el && el.tagName !== 'H2') {
+        if (el.tagName === 'H3' && /^Questão/.test(el.textContent.trim())) qs.push(el);
+        el = el.nextElementSibling;
+      }
+      const nome = h2.textContent.replace(/\s*\(.*\)\s*$/, '').trim();
+      const badge = document.createElement('span'); badge.className = 'prova-badge'; h2.append(badge);
+      const info = { h2, nome, badge, items: [] };
+      qs.forEach((h, i) => {
+        if (!h.id) h.id = h2.id + '-q' + (i + 1);
+        const key = 'provaq:' + h.id;
+        const head = document.createElement('div'); head.className = 'topic-head q';
+        h.before(head); head.append(h);
+        const lab = document.createElement('label'); lab.className = 'topic-check';
+        lab.innerHTML = '<input type="checkbox"><span class="ui">' + ICON_CHECK + '</span><span class="t"></span>';
+        const inp = lab.querySelector('input');
+        inp.setAttribute('aria-describedby', h.id);
+        inp.checked = store.get(key, false) === true;
+        inp.onchange = () => { store.set(key, inp.checked); paint(); };
+        head.append(lab);
+        const it = { h, inp, t: lab.querySelector('.t'), info };
+        info.items.push(it); all.push(it);
+      });
+      info.total = qs.length;
+      provasInfo.push(info);
+    });
+    const bar = document.createElement('div'); bar.className = 'resume-bar'; bar.setAttribute('aria-live', 'polite');
+    const anchor = document.querySelector('.content > .lead');
+    if (anchor) anchor.after(bar);
+    function paint() {
+      all.forEach(it => it.t.textContent = it.inp.checked ? 'Feita' : 'Fiz esta');
+      provasInfo.forEach(pi => {
+        const d = pi.items.filter(it => it.inp.checked).length;
+        pi.badge.textContent = d + '/' + pi.total;
+        pi.badge.classList.toggle('ok', d === pi.total);
+        const a = document.querySelector('.toc a[data-t="' + pi.h2.id + '"]');
+        if (a) {
+          let n = a.querySelector('.n');
+          if (!n) { n = document.createElement('span'); n.className = 'n'; a.append(n); }
+          n.textContent = d + '/' + pi.total; n.classList.toggle('ok', d === pi.total);
+        }
+      });
+      const done = all.filter(it => it.inp.checked).length;
+      const next = all.find(it => !it.inp.checked);
+      const pct = all.length ? done / all.length : 0;
+      let msg, href, label;
+      if (!done) { msg = '<b>' + all.length + ' questões nas 5 provas.</b> Depois de fazer uma no papel, marque "Fiz esta" e o site guarda onde você parou.'; href = '#' + all[0].h.id; label = 'Começar pela Prova 1'; }
+      else if (next) { msg = '<b>' + done + ' de ' + all.length + ' questões feitas.</b> Próxima: ' + esc(next.info.nome) + ', ' + esc(next.h.textContent.split(':')[0]) + '.'; href = '#' + next.h.id; label = 'Continuar de onde parei'; }
+      else { msg = '<b>Você fez todas as ' + all.length + ' questões.</b> Agora treine com questões novas no mesmo estilo.'; href = '#treino'; label = 'Ir para o treino'; }
+      bar.innerHTML = '<div class="info"><p>' + msg + '</p><div class="meter" role="progressbar" aria-label="Questões feitas" aria-valuemin="0" aria-valuemax="' + all.length + '" aria-valuenow="' + done + '"><i style="transform:scaleX(' + pct + ')"></i></div></div>' +
+        '<a class="btn" href="' + href + '"><span>' + label + '</span>' + ICON_ARROW + '</a>';
+    }
+    paint();
+  }
+  const provasInfo = [];
+
   /* ---------- sumário automático ---------- */
   function toc() {
     const holder = document.querySelector('.toc');
@@ -463,6 +528,6 @@
 
   /* ---------- início ---------- */
   document.addEventListener('DOMContentLoaded', () => {
-    topbar(); highlightAll(); topics(); toc(); paintTopics(); quizzes(); modulePage(); home(); plano(); flashcards(); simulado();
+    topbar(); highlightAll(); topics(); toc(); provasCheck(); paintTopics(); quizzes(); modulePage(); home(); plano(); flashcards(); simulado();
   });
 })();

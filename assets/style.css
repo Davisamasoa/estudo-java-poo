@@ -514,3 +514,11 @@ select { font: inherit; min-height: 44px; padding: .45rem 2rem .45rem .7rem; bor
 .alts li { margin: .25rem 0; }
 .traduz { color: var(--muted); font-size: .97rem; }
 .traduz b { color: var(--ink); }
+
+/* ---------- checklist das provas ---------- */
+.topic-head.q { margin: 2em 0 .6em; padding-top: 0; border-top: 0; align-items: center; }
+.topic-head.q h3 { margin: 0; flex: 1 1 14rem; }
+.prova-badge { display: inline-block; margin-left: .6rem; vertical-align: middle; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: .8rem; font-weight: 700; padding: .15rem .55rem; border-radius: 99px; color: var(--muted); background: var(--sunken); font-variant-numeric: tabular-nums; }
+.prova-badge.ok { color: var(--green); background: var(--green-soft); }
+.toc a .n { margin-left: auto; flex: none; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc a .n.ok { color: var(--green); font-weight: 700; }
