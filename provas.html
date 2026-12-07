@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Provas resolvidas · Java POO</title>
-<link rel="stylesheet" href="assets/style.css?v=1796680250">
+<link rel="stylesheet" href="assets/style.css?v=1796680911">
 </head>
 <body data-page="provas" data-root="">
 <main class="wrap with-toc">
@@ -46,8 +46,203 @@
     <li><b>Resto</b>: revisar <code>;</code>, chaves, <code>super(...)</code> na primeira linha, <code>return</code> em todo caminho e imports.</li>
   </ol>
 
+  <div class="box regra"><span class="tag">Ordem recomendada</span>
+    <p>As provas estão da mais fácil para a mais difícil. As provas 1 e 2 seguem quase linha por linha a <a href="#receita">receita da questão grande</a>: faça-as primeiro, para fixar o molde. A 3 dá mais trabalho, mas segue o padrão. A 4 e a 5 trazem interface, controle de estoque, <code>binarySearch</code> e <code>max</code>; se travar nelas, tudo bem.</p>
+  </div>
+
+  <!-- ===================== PROVA D ===================== -->
+  <h2 id="prova-d">Prova 1: concessionária (a mais fácil, comece por ela)</h2>
+  <p>A questão grande é a mais parecida com a lancheria e o banco (provas 2 e 3): classe abstrata, duas subclasses, composição com <code>Motor</code>, uma classe que gerencia a lista e uma ordenação com dois critérios.</p>
+
+  <h3>Questão 1: qual a saída (1 pt)</h3>
+<pre><code>class Cantante {
+    public static String cantar() { return "la"; }
+}
+public class Tenor extends Cantante {
+    public static String cantar() { return "fa"; }
+    public static void main(String[] args) {
+        Tenor t = new Tenor();
+        Cantante s = new Tenor();
+        System.out.println(t.cantar() + " " + s.cantar());
+    }
+}</code></pre>
+  <p>(a) fa fa &nbsp; (b) fa la &nbsp; (c) la la &nbsp; (d) la fa</p>
+  <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
+<pre><code class="plain">fa la</code></pre>
+    <p>Os dois métodos são <code>static</code>. Método estático <b>não é sobrescrito, é escondido</b> (<i>hiding</i>): o Java escolhe a versão pelo <b>tipo da variável</b>, na compilação, e não pelo objeto. <code>t</code> é <code>Tenor</code>, então dá "fa". <code>s</code> é <code>Cantante</code>, então dá "la", mesmo apontando para um Tenor. Resposta: <b>(b)</b>.</p>
+    <p>Se os métodos <b>não</b> fossem static, haveria polimorfismo e a saída seria "fa fa".</p>
+    <p>Na foto, a alternativa (a) aparece marcada como certa. Pela regra do Java a saída é "fa la": confira com o professor, mas na prova justifique com a regra do static.</p>
+  </details>
+  <div class="box pegadinha"><span class="tag">Pegadinha do static</span>
+    <p>Viu <code>static</code> circulado num "qual a saída" com herança? Esqueça o polimorfismo: vale o tipo declarado da variável.</p>
+  </div>
+
+  <h3>Questão 2: guardar objetos únicos, sem ordem (1 pt)</h3>
+  <details class="reveal"><summary>Ver resposta</summary>
+    <p><b>(a) Set.</b> <code>Set</code> não aceita elementos repetidos e não garante ordem (ex.: <code>HashSet</code>). <code>List</code> e <code>Vector</code> aceitam repetidos e guardam a ordem de inserção. <code>Map</code> guarda pares chave e valor, não objetos soltos.</p>
+  </details>
+
+  <h3>Questão 3: Prova, Questão e PerguntaSimples (1 pt)</h3>
+  <p>Prova tem data e assunto e o método criar(). Questão tem numeroDaQuestao e pergunta e o método associarAProva(). PerguntaSimples tem respostaCerta e referencia e o método corrigir(). Qual a relação entre Prova e Questão, e entre Questão e PerguntaSimples?</p>
+  <details class="reveal"><summary>Ver resposta</summary>
+    <p><b>(d) agregação e especialização.</b> Uma prova <b>tem</b> questões ("tem-um", e a questão pode existir fora daquela prova): <b>agregação</b>. Uma pergunta simples <b>é uma</b> questão com algo a mais: <b>especialização</b> (herança). Para decidir, use o teste de sempre: "tem um" é agregação ou composição; "é um" é herança.</p>
+  </details>
+
+  <h3>Questão 4: concessionária (7 pts)</h3>
+  <p><b>O enunciado, resumido:</b></p>
+  <ul>
+    <li>Todo carro tem <code>placa</code>, <code>anoFab</code>, <code>modelo</code>, <code>disponivel</code>, <code>motor</code> (classe <code>Motor</code>) e <code>nomeVendedor</code>.</li>
+    <li><b>Carro próprio</b>: <code>valorCompra</code> e <code>dataCompra</code>. Só pode ser vendido por pelo menos 10% acima do valor de compra.</li>
+    <li><b>Carro consignado</b>: <code>nomeProprietario</code> e <code>valorPedido</code>. Só pode ser vendido por pelo menos 5% acima do valor pedido.</li>
+    <li><code>Motor</code>: <code>tipoCombustivel</code> (String), <code>potencia</code> e <code>capacidade</code> (int).</li>
+    <li>Cada carro tem <code>toString()</code>, <code>Oferta(double valor)</code> e <code>VenderCarro(String vendedor, double valorVenda)</code>.</li>
+    <li>A classe <code>Concessionaria</code> guarda a lista de carros e tem <code>venderCarro</code>, <code>verificarOferta</code> e <code>listarCarrosProprios</code>.</li>
+  </ul>
+  <div class="box analogia"><span class="tag">Leitura do enunciado</span>
+    <p>"Dois tipos de carro" + "regra de oferta diferente para cada tipo" = <b>classe abstrata</b> <code>Carro</code> com <code>Oferta</code> abstrato. Cada subclasse implementa a sua regra, e <code>VenderCarro</code> fica na base, porque é igual para os dois e só chama <code>Oferta</code>.</p>
+  </div>
+
+  <h3>(a) Carro, CarroProprio e CarroConsignado (1 pt)</h3>
+<pre><code>public class Motor {
+    private String tipoCombustivel;
+    private int potencia, capacidade;
+    public Motor(String tipoCombustivel, int potencia, int capacidade) {
+        this.tipoCombustivel = tipoCombustivel;
+        this.potencia = potencia;
+        this.capacidade = capacidade;
+    }
+    public String getTipoCombustivel() { return tipoCombustivel; }
+    @Override public String toString() {
+        return tipoCombustivel + ", " + potencia + " cv, " + capacidade + " L";
+    }
+}
+
+public abstract class Carro {
+    protected String placa, modelo, nomeVendedor;
+    protected int anoFab;
+    protected boolean disponivel;
+    protected Motor motor;                       // composição: carro TEM um motor
+
+    public Carro(String placa, int anoFab, String modelo, boolean disponivel,
+                 Motor motor, String nomeVendedor) {
+        this.placa = placa; this.anoFab = anoFab; this.modelo = modelo;
+        this.disponivel = disponivel; this.motor = motor; this.nomeVendedor = nomeVendedor;
+    }
+
+    public abstract boolean Oferta(double valor);     // cada tipo tem sua regra
+
+    public boolean VenderCarro(String vendedor, double valorVenda) {
+        if (!disponivel || !Oferta(valorVenda)) return false;   // já vendido ou valor baixo
+        disponivel = false;
+        nomeVendedor = vendedor;
+        return true;
+    }
+
+    @Override public String toString() {
+        String s = "Placa: " + placa + ", ano: " + anoFab + ", modelo: " + modelo + ", motor: " + motor;
+        if (disponivel) s += ", disponível";
+        else s += ", vendido por " + nomeVendedor;
+        return s;
+    }
+
+    public String getPlaca() { return placa; }
+    public int getAnoFab() { return anoFab; }
+    public Motor getMotor() { return motor; }
+    public boolean isDisponivel() { return disponivel; }
+}
+
+public class CarroProprio extends Carro {
+    private double valorCompra;
+    private String dataCompra;
+    public CarroProprio(String placa, int anoFab, String modelo, boolean disponivel, Motor motor,
+                        String nomeVendedor, double valorCompra, String dataCompra) {
+        super(placa, anoFab, modelo, disponivel, motor, nomeVendedor);
+        this.valorCompra = valorCompra;
+        this.dataCompra = dataCompra;
+    }
+    @Override public boolean Oferta(double valor) { return valor &gt;= valorCompra * 1.10; }
+    @Override public String toString() {
+        return super.toString() + ", compra: R$ " + valorCompra + " em " + dataCompra;
+    }
+}
+
+public class CarroConsignado extends Carro {
+    private String nomeProprietario;
+    private double valorPedido;
+    public CarroConsignado(String placa, int anoFab, String modelo, boolean disponivel, Motor motor,
+                           String nomeVendedor, String nomeProprietario, double valorPedido) {
+        super(placa, anoFab, modelo, disponivel, motor, nomeVendedor);
+        this.nomeProprietario = nomeProprietario;
+        this.valorPedido = valorPedido;
+    }
+    @Override public boolean Oferta(double valor) { return valor &gt;= valorPedido * 1.05; }
+    @Override public String toString() {
+        return super.toString() + ", proprietário: " + nomeProprietario + ", pedido: R$ " + valorPedido;
+    }
+}</code></pre>
+  <div class="box pegadinha"><span class="tag">Detalhes que valem ponto</span>
+    <ul>
+      <li>"Pelo menos 10% acima" é <code>&gt;=</code> e <code>* 1.10</code>. Escrever <code>valorCompra + 10</code> é o erro mais comum.</li>
+      <li>Mantenha os nomes do enunciado (<code>Oferta</code>, <code>VenderCarro</code>) mesmo fora do padrão Java, para o professor achar o método.</li>
+      <li>O enunciado pede o construtor com <b>todos</b> os atributos e sem getters e setters. Os getters acima só existem porque o item (b) precisa deles.</li>
+    </ul>
+  </div>
+
+  <h3>(b) Concessionaria (3 pts)</h3>
+<pre><code>import java.util.*;
+
+public class Concessionaria {
+    private ArrayList&lt;Carro&gt; carros = new ArrayList&lt;&gt;();
+
+    public void adicionar(Carro c) { carros.add(c); }
+
+    private Carro buscar(String placa) {
+        for (Carro c : carros)
+            if (c.getPlaca().equals(placa)) return c;
+        return null;
+    }
+
+    public boolean venderCarro(String placa, String vendedor, double valorVenda) {
+        Carro c = buscar(placa);
+        if (c == null) return false;
+        return c.VenderCarro(vendedor, valorVenda);     // a regra fica no carro
+    }
+
+    public boolean verificarOferta(String placa, double valorOferta) {
+        Carro c = buscar(placa);
+        return c != null &amp;&amp; c.Oferta(valorOferta);       // polimorfismo decide 10% ou 5%
+    }
+
+    public void listarCarrosProprios() {
+        for (Carro c : carros)
+            if (c instanceof CarroProprio &amp;&amp; c.isDisponivel())
+                System.out.println(c);
+    }</code></pre>
+
+  <h3>(c) mostrar_ano_combustivel (3 pts)</h3>
+  <p>Ordena por ano de fabricação. Em caso de empate no ano, ordena pelo tipo de combustível.</p>
+<pre><code>    public void mostrar_ano_combustivel() {
+        Collections.sort(carros, new Comparator&lt;Carro&gt;() {
+            public int compare(Carro a, Carro b) {
+                if (a.getAnoFab() != b.getAnoFab())
+                    return Integer.compare(a.getAnoFab(), b.getAnoFab());
+                return a.getMotor().getTipoCombustivel()
+                        .compareTo(b.getMotor().getTipoCombustivel());   // desempate
+            }
+        });
+        for (Carro c : carros) System.out.println(c);
+    }
+}</code></pre>
+  <details class="reveal"><summary>A mesma ordenação com lambda</summary>
+<pre><code>carros.sort(Comparator.comparingInt(Carro::getAnoFab)
+        .thenComparing(c -&gt; c.getMotor().getTipoCombustivel()));</code></pre>
+  </details>
+  <div class="box regra"><span class="tag">Molde: ordenar com dois critérios</span>
+    <p>Compare o primeiro critério; se for <b>diferente</b>, retorne esse resultado. Se empatar, retorne a comparação do segundo. Número usa <code>Integer.compare</code> ou <code>Double.compare</code>; texto usa <code>compareTo</code>.</p>
+  </div>
+
   <!-- ===================== PROVA 2 ===================== -->
-  <h2 id="prova-a">Prova A (Prova2_BCC221_2): lancheria</h2>
+  <h2 id="prova-a">Prova 2: lancheria (fácil)</h2>
 
   <h3>Questão 1: lacunas (1 pt)</h3>
   <details class="reveal"><summary><span class="q">(a) O método Scanner ____ lê os caracteres até encontrar uma nova linha e retorna como String.</span></summary>
@@ -269,7 +464,7 @@ public int hashCode() { return descricao.hashCode(); }</code></pre>
   </div>
 
   <!-- ===================== PROVA 3 ===================== -->
-  <h2 id="prova-b">Prova B (Prova2_BCC221_3): banco</h2>
+  <h2 id="prova-b">Prova 3: banco (média)</h2>
 
   <h3>Questão 1: qual a saída (1 pt)</h3>
 <pre><code>ArrayList&lt;String&gt; arr = new ArrayList&lt;String&gt;();
@@ -456,8 +651,151 @@ public class CreditoHipotecario extends Credito {
     <p>"Escrever objetos completos" pode significar imprimir (então é preciso sobrescrever <code>toString()</code>, senão sai <code>Cliente@1b6d3586</code>) ou gravar em arquivo (então é preciso <code>implements Serializable</code>, senão dá <code>NotSerializableException</code>). Escreva as duas modificações e diga para que serve cada uma. Se Cliente tivesse um atributo de outra classe, ela também precisaria ser <code>Serializable</code> (ou o atributo ser <code>transient</code>).</p>
   </div>
 
+  <!-- ===================== PROVA E ===================== -->
+  <h2 id="prova-e">Prova 4: carrinho de compras (difícil)</h2>
+  <p>Esta tem duas múltiplas escolhas de teoria, uma lista de exceções e uma questão grande com <b>interface</b>. Algumas linhas da foto estão ilegíveis; o resumo abaixo junta o que dá para ler.</p>
+
+  <h3>Questão 1: assinale a correta (1 pt)</h3>
+  <details class="reveal"><summary><span class="q">(a) Em Java podemos utilizar as palavras-chave extends e implements de forma intercambiável.</span></summary><p><b>Falsa.</b> <code>extends</code> é para herdar de classe (ou interface estendendo interface); <code>implements</code> é para uma classe implementar interface.</p></details>
+  <details class="reveal"><summary><span class="q">(b) A cláusula finally de um bloco try-catch pode ser omitida, simplesmente introduzindo o código desejado na linha subsequente ao bloco try-catch.</span></summary><p><b>Falsa.</b> O código depois do try-catch <b>não roda</b> se a exceção não foi capturada ou se houve <code>return</code> dentro do try. O <code>finally</code> roda sempre.</p></details>
+  <details class="reveal"><summary><span class="q">(c) No momento em que se lança uma exceção, passamos como parâmetro uma classe.</span></summary><p><b>Falsa.</b> Lança-se um <b>objeto</b>: <code>throw new IllegalArgumentException("...")</code>.</p></details>
+  <details class="reveal"><summary><span class="q">(d) O trabalho do compilador de Java é verificar violações nos tipos estáticos.</span></summary><p><b>Correta.</b> O compilador confere os tipos declarados (estáticos): se o método existe no tipo da variável, se a atribuição é compatível e assim por diante.</p></details>
+  <details class="reveal"><summary><span class="q">(e) Quando declaramos uma variável do tipo A e atribuímos a ela um objeto do tipo B, subtipo de A, estamos fazendo uma conversão do objeto do tipo B em um objeto do tipo A.</span></summary><p><b>Falsa.</b> O objeto continua sendo um B. Só a <b>referência</b> é do tipo A (upcast). Por isso os métodos sobrescritos em B continuam sendo chamados.</p></details>
+  <p>Resposta: <b>(d)</b>.</p>
+
+  <h3>Questão 2: assinale a incorreta (1 pt)</h3>
+  <details class="reveal"><summary><span class="q">(a) Ao utilizarmos herança em Java estamos evitando a duplicação de código.</span></summary><p>Correta.</p></details>
+  <details class="reveal"><summary><span class="q">(b) Classes abstratas são classes que não podem ser instanciadas.</span></summary><p>Correta.</p></details>
+  <details class="reveal"><summary><span class="q">(c) Para criarmos uma exceção verificada, devemos criar uma subclasse da classe Exception.</span></summary><p>Correta. Verificada (checked) = herda de <code>Exception</code> e não de <code>RuntimeException</code>.</p></details>
+  <details class="reveal"><summary><span class="q">(d) Quando utilizamos um método que pode lançar uma RuntimeException devemos colocá-lo dentro de uma cláusula try-catch.</span></summary><p><b>Incorreta.</b> <code>RuntimeException</code> é <b>não verificada</b>: o compilador não obriga a usar try-catch.</p></details>
+  <details class="reveal"><summary><span class="q">(e) Quando criamos uma classe que implementa uma interface estamos criando um subtipo que não tem comportamento polimórfico.</span></summary><p><b>Incorreta.</b> Implementar uma interface cria um subtipo, e uma variável do tipo da interface chama a versão da classe: isso é polimorfismo.</p></details>
+  <div class="box pegadinha"><span class="tag">Duas incorretas?</span>
+    <p>Pelas regras do Java, (d) e (e) estão erradas. Na foto, a marcada como certa é a (e). Se isso acontecer na sua prova, marque uma e escreva ao lado por que a outra também está errada. Como "a interpretação faz parte da avaliação", a justificativa pode salvar o ponto.</p>
+  </div>
+
+  <h3>Questão 3: liste 5 exceções comuns (1 pt)</h3>
+  <details class="reveal"><summary>Ver resposta</summary>
+    <ul>
+      <li><code>NullPointerException</code>: usar uma referência <code>null</code>.</li>
+      <li><code>ArrayIndexOutOfBoundsException</code>: índice fora do vetor.</li>
+      <li><code>ArithmeticException</code>: divisão inteira por zero.</li>
+      <li><code>NumberFormatException</code>: <code>Integer.parseInt("abc")</code>.</li>
+      <li><code>ClassCastException</code>: cast para um tipo que o objeto não é.</li>
+      <li>Também valem: <code>InputMismatchException</code>, <code>IOException</code>, <code>FileNotFoundException</code>, <code>ConcurrentModificationException</code>.</li>
+    </ul>
+  </details>
+
+  <h3>Questão 4: carrinho de compras (7 pts)</h3>
+  <p><b>O enunciado, resumido</b> (classes Produto, CarrinhoCompra, Item, ItemDesconto, Cliente, Automovel e a interface TransporteCarga):</p>
+  <ul>
+    <li><code>Produto</code>: identificador, descrição, quantidade em estoque e preço unitário, com getters e setters. O construtor recebe os 4 valores.</li>
+    <li><code>Item</code>: o produto e a quantidade dele no carrinho. Construtor com 2 parâmetros e o método <code>calculaPreco()</code>, que multiplica preço unitário pela quantidade.</li>
+    <li><code>ItemDesconto</code> herda de Item, tem o atributo <code>n</code> (promoção LEVE n PAGUE n−1) e redefine <code>calculaPreco()</code>.</li>
+    <li>Interface <code>TransporteCarga</code>: <code>carregar(Item)</code> guarda um item; <code>descarregar()</code> imprime os produtos descarregados e os remove.</li>
+    <li><code>CarrinhoCompra</code>: coleção de itens. <code>adicionar</code> e <code>remover</code> recebem produto e quantidade e mexem no estoque: se não houver unidades suficientes, adiciona as que houver; se o produto já estiver no carrinho, só aumenta a quantidade. <code>transferir</code> passa os itens para um TransporteCarga.</li>
+    <li><code>Cliente</code> implementa TransporteCarga e tem nome, cpf, endereço, automóvel e carrinho. <code>Automovel</code> também implementa TransporteCarga.</li>
+  </ul>
+  <p>Tarefas: (i) Item e ItemDesconto, 1 pt; (ii) em CarrinhoCompra, adicionar, remover, abandonar e transferir, 4 pts; (iii) cálculo do desconto total da compra, mostrando quanto seria pago sem desconto e quanto é pago com desconto, 2 pts.</p>
+
+  <h3>(i) Item e ItemDesconto (1 pt)</h3>
+<pre><code>public class Item {
+    protected Produto produto;
+    protected int quantidade;
+    public Item(Produto produto, int quantidade) {
+        this.produto = produto;
+        this.quantidade = quantidade;
+    }
+    public double calculaPreco() { return produto.getPrecoUnitario() * quantidade; }
+    public Produto getProduto() { return produto; }
+    public int getQuantidade() { return quantidade; }
+    public void setQuantidade(int q) { quantidade = q; }
+}
+
+public class ItemDesconto extends Item {
+    private int n;                                    // LEVE n PAGUE n-1
+    public ItemDesconto(Produto produto, int quantidade, int n) {
+        super(produto, quantidade);
+        this.n = n;
+    }
+    @Override
+    public double calculaPreco() {
+        int gratis = quantidade / n;                  // a cada n unidades, 1 sai de graça
+        return produto.getPrecoUnitario() * (quantidade - gratis);
+    }
+}</code></pre>
+  <details class="reveal"><summary>Por quê? <span class="q">Por que <code>quantidade / n</code>?</span></summary><p>Divisão entre <code>int</code> descarta a parte decimal. Com "leve 3 pague 2" e 7 unidades: 7 / 3 = 2 grátis, paga 5. É exatamente o número de grupos completos de n.</p></details>
+
+  <h3>(ii) adicionar, remover, abandonar e transferir (4 pts)</h3>
+<pre><code>import java.util.ArrayList;
+
+public interface TransporteCarga {
+    void carregar(Item item);
+    void descarregar();
+}
+
+public class CarrinhoCompra {
+    private ArrayList&lt;Item&gt; itens = new ArrayList&lt;&gt;();
+
+    private Item buscar(Produto p) {
+        for (Item i : itens)
+            if (i.getProduto() == p) return i;
+        return null;
+    }
+
+    public void adicionar(Produto p, int qtd) {
+        int pega = Math.min(qtd, p.getQuantidade());       // só o que tem no estoque
+        if (pega &lt;= 0) return;
+        p.setQuantidade(p.getQuantidade() - pega);
+        Item i = buscar(p);
+        if (i != null) i.setQuantidade(i.getQuantidade() + pega);   // já estava: soma
+        else itens.add(new Item(p, pega));
+    }
+
+    public void remover(Produto p, int qtd) {
+        Item i = buscar(p);
+        if (i == null) return;
+        int tira = Math.min(qtd, i.getQuantidade());
+        i.setQuantidade(i.getQuantidade() - tira);
+        p.setQuantidade(p.getQuantidade() + tira);          // devolve ao estoque
+        if (i.getQuantidade() == 0) itens.remove(i);
+    }
+
+    public void abandonar() {                                // tudo volta ao estoque
+        for (Item i : itens) {
+            Produto p = i.getProduto();
+            p.setQuantidade(p.getQuantidade() + i.getQuantidade());
+        }
+        itens.clear();
+    }
+
+    public void transferir(TransporteCarga destino) {        // carro ou o próprio cliente
+        for (Item i : itens) destino.carregar(i);
+        itens.clear();
+    }</code></pre>
+  <div class="box pegadinha"><span class="tag">Onde se perde ponto</span>
+    <ul>
+      <li>Remover da lista <b>dentro</b> de um for-each lança <code>ConcurrentModificationException</code>. Em <code>remover</code>, o <code>itens.remove(i)</code> fica fora do laço; em <code>abandonar</code> e <code>transferir</code>, use <code>clear()</code> depois do laço.</li>
+      <li><code>transferir</code> recebe o tipo da <b>interface</b>. Assim funciona tanto com <code>Automovel</code> quanto com <code>Cliente</code>: polimorfismo por interface.</li>
+    </ul>
+  </div>
+
+  <h3>(iii) Desconto total da compra (2 pts)</h3>
+<pre><code>    public double calcularDesconto() {
+        double semDesconto = 0, comDesconto = 0;
+        for (Item i : itens) {
+            semDesconto += i.getProduto().getPrecoUnitario() * i.getQuantidade();
+            comDesconto += i.calculaPreco();       // polimórfico: ItemDesconto aplica a promoção
+        }
+        System.out.printf("Sem desconto: R$ %.2f%n", semDesconto);
+        System.out.printf("Com desconto: R$ %.2f%n", comDesconto);
+        return semDesconto - comDesconto;
+    }
+}</code></pre>
+  <p>Repare que não há nenhum <code>instanceof</code>: cada item sabe calcular o próprio preço. Essa é a resposta que o professor espera quando a questão fala em "redefinir" um método.</p>
+
+
   <!-- ===================== PROVA C ===================== -->
-  <h2 id="prova-c">Prova C: supermercado com armazém e seções</h2>
+  <h2 id="prova-c">Prova 5: supermercado com armazém (a mais difícil)</h2>
   <p>Mesma estrutura de sempre: 2 questões curtas e uma questão grande de 8 pts, dividida em 5 métodos. A novidade aqui são <code>Collections.binarySearch</code> e <code>Collections.max</code>.</p>
 
   <h3>Questão 1: qual a saída (1 pt)</h3>
@@ -665,340 +1003,6 @@ public class Secao {
     }
 }</code></pre>
   <details class="reveal"><summary>Por quê? <span class="q">Por que precisa do cast antes de chamar <code>calcularDesconto()</code>?</span></summary><p>A variável <code>p</code> é do tipo <code>ProdutoVendido</code>, e o compilador só deixa chamar métodos que existem nesse tipo. <code>calcularDesconto()</code> só existe em <code>ProdutoVendidoPromocao</code>. O <code>instanceof</code> garante que o cast é seguro.</p></details>
-
-  <!-- ===================== PROVA D ===================== -->
-  <h2 id="prova-d">Prova D: concessionária</h2>
-  <p>A questão grande é a mais parecida com as provas A e B: classe abstrata, duas subclasses, composição com <code>Motor</code>, uma classe que gerencia a lista e uma ordenação com dois critérios.</p>
-
-  <h3>Questão 1: qual a saída (1 pt)</h3>
-<pre><code>class Cantante {
-    public static String cantar() { return "la"; }
-}
-public class Tenor extends Cantante {
-    public static String cantar() { return "fa"; }
-    public static void main(String[] args) {
-        Tenor t = new Tenor();
-        Cantante s = new Tenor();
-        System.out.println(t.cantar() + " " + s.cantar());
-    }
-}</code></pre>
-  <p>(a) fa fa &nbsp; (b) fa la &nbsp; (c) la la &nbsp; (d) la fa</p>
-  <details class="reveal"><summary>Preveja a saída antes de abrir</summary>
-<pre><code class="plain">fa la</code></pre>
-    <p>Os dois métodos são <code>static</code>. Método estático <b>não é sobrescrito, é escondido</b> (<i>hiding</i>): o Java escolhe a versão pelo <b>tipo da variável</b>, na compilação, e não pelo objeto. <code>t</code> é <code>Tenor</code>, então dá "fa". <code>s</code> é <code>Cantante</code>, então dá "la", mesmo apontando para um Tenor. Resposta: <b>(b)</b>.</p>
-    <p>Se os métodos <b>não</b> fossem static, haveria polimorfismo e a saída seria "fa fa".</p>
-    <p>Na foto, a alternativa (a) aparece marcada como certa. Pela regra do Java a saída é "fa la": confira com o professor, mas na prova justifique com a regra do static.</p>
-  </details>
-  <div class="box pegadinha"><span class="tag">Pegadinha do static</span>
-    <p>Viu <code>static</code> circulado num "qual a saída" com herança? Esqueça o polimorfismo: vale o tipo declarado da variável.</p>
-  </div>
-
-  <h3>Questão 2: guardar objetos únicos, sem ordem (1 pt)</h3>
-  <details class="reveal"><summary>Ver resposta</summary>
-    <p><b>(a) Set.</b> <code>Set</code> não aceita elementos repetidos e não garante ordem (ex.: <code>HashSet</code>). <code>List</code> e <code>Vector</code> aceitam repetidos e guardam a ordem de inserção. <code>Map</code> guarda pares chave e valor, não objetos soltos.</p>
-  </details>
-
-  <h3>Questão 3: Prova, Questão e PerguntaSimples (1 pt)</h3>
-  <p>Prova tem data e assunto e o método criar(). Questão tem numeroDaQuestao e pergunta e o método associarAProva(). PerguntaSimples tem respostaCerta e referencia e o método corrigir(). Qual a relação entre Prova e Questão, e entre Questão e PerguntaSimples?</p>
-  <details class="reveal"><summary>Ver resposta</summary>
-    <p><b>(d) agregação e especialização.</b> Uma prova <b>tem</b> questões ("tem-um", e a questão pode existir fora daquela prova): <b>agregação</b>. Uma pergunta simples <b>é uma</b> questão com algo a mais: <b>especialização</b> (herança). Para decidir, use o teste de sempre: "tem um" é agregação ou composição; "é um" é herança.</p>
-  </details>
-
-  <h3>Questão 4: concessionária (7 pts)</h3>
-  <p><b>O enunciado, resumido:</b></p>
-  <ul>
-    <li>Todo carro tem <code>placa</code>, <code>anoFab</code>, <code>modelo</code>, <code>disponivel</code>, <code>motor</code> (classe <code>Motor</code>) e <code>nomeVendedor</code>.</li>
-    <li><b>Carro próprio</b>: <code>valorCompra</code> e <code>dataCompra</code>. Só pode ser vendido por pelo menos 10% acima do valor de compra.</li>
-    <li><b>Carro consignado</b>: <code>nomeProprietario</code> e <code>valorPedido</code>. Só pode ser vendido por pelo menos 5% acima do valor pedido.</li>
-    <li><code>Motor</code>: <code>tipoCombustivel</code> (String), <code>potencia</code> e <code>capacidade</code> (int).</li>
-    <li>Cada carro tem <code>toString()</code>, <code>Oferta(double valor)</code> e <code>VenderCarro(String vendedor, double valorVenda)</code>.</li>
-    <li>A classe <code>Concessionaria</code> guarda a lista de carros e tem <code>venderCarro</code>, <code>verificarOferta</code> e <code>listarCarrosProprios</code>.</li>
-  </ul>
-  <div class="box analogia"><span class="tag">Leitura do enunciado</span>
-    <p>"Dois tipos de carro" + "regra de oferta diferente para cada tipo" = <b>classe abstrata</b> <code>Carro</code> com <code>Oferta</code> abstrato. Cada subclasse implementa a sua regra, e <code>VenderCarro</code> fica na base, porque é igual para os dois e só chama <code>Oferta</code>.</p>
-  </div>
-
-  <h3>(a) Carro, CarroProprio e CarroConsignado (1 pt)</h3>
-<pre><code>public class Motor {
-    private String tipoCombustivel;
-    private int potencia, capacidade;
-    public Motor(String tipoCombustivel, int potencia, int capacidade) {
-        this.tipoCombustivel = tipoCombustivel;
-        this.potencia = potencia;
-        this.capacidade = capacidade;
-    }
-    public String getTipoCombustivel() { return tipoCombustivel; }
-    @Override public String toString() {
-        return tipoCombustivel + ", " + potencia + " cv, " + capacidade + " L";
-    }
-}
-
-public abstract class Carro {
-    protected String placa, modelo, nomeVendedor;
-    protected int anoFab;
-    protected boolean disponivel;
-    protected Motor motor;                       // composição: carro TEM um motor
-
-    public Carro(String placa, int anoFab, String modelo, boolean disponivel,
-                 Motor motor, String nomeVendedor) {
-        this.placa = placa; this.anoFab = anoFab; this.modelo = modelo;
-        this.disponivel = disponivel; this.motor = motor; this.nomeVendedor = nomeVendedor;
-    }
-
-    public abstract boolean Oferta(double valor);     // cada tipo tem sua regra
-
-    public boolean VenderCarro(String vendedor, double valorVenda) {
-        if (!disponivel || !Oferta(valorVenda)) return false;   // já vendido ou valor baixo
-        disponivel = false;
-        nomeVendedor = vendedor;
-        return true;
-    }
-
-    @Override public String toString() {
-        String s = "Placa: " + placa + ", ano: " + anoFab + ", modelo: " + modelo + ", motor: " + motor;
-        if (disponivel) s += ", disponível";
-        else s += ", vendido por " + nomeVendedor;
-        return s;
-    }
-
-    public String getPlaca() { return placa; }
-    public int getAnoFab() { return anoFab; }
-    public Motor getMotor() { return motor; }
-    public boolean isDisponivel() { return disponivel; }
-}
-
-public class CarroProprio extends Carro {
-    private double valorCompra;
-    private String dataCompra;
-    public CarroProprio(String placa, int anoFab, String modelo, boolean disponivel, Motor motor,
-                        String nomeVendedor, double valorCompra, String dataCompra) {
-        super(placa, anoFab, modelo, disponivel, motor, nomeVendedor);
-        this.valorCompra = valorCompra;
-        this.dataCompra = dataCompra;
-    }
-    @Override public boolean Oferta(double valor) { return valor &gt;= valorCompra * 1.10; }
-    @Override public String toString() {
-        return super.toString() + ", compra: R$ " + valorCompra + " em " + dataCompra;
-    }
-}
-
-public class CarroConsignado extends Carro {
-    private String nomeProprietario;
-    private double valorPedido;
-    public CarroConsignado(String placa, int anoFab, String modelo, boolean disponivel, Motor motor,
-                           String nomeVendedor, String nomeProprietario, double valorPedido) {
-        super(placa, anoFab, modelo, disponivel, motor, nomeVendedor);
-        this.nomeProprietario = nomeProprietario;
-        this.valorPedido = valorPedido;
-    }
-    @Override public boolean Oferta(double valor) { return valor &gt;= valorPedido * 1.05; }
-    @Override public String toString() {
-        return super.toString() + ", proprietário: " + nomeProprietario + ", pedido: R$ " + valorPedido;
-    }
-}</code></pre>
-  <div class="box pegadinha"><span class="tag">Detalhes que valem ponto</span>
-    <ul>
-      <li>"Pelo menos 10% acima" é <code>&gt;=</code> e <code>* 1.10</code>. Escrever <code>valorCompra + 10</code> é o erro mais comum.</li>
-      <li>Mantenha os nomes do enunciado (<code>Oferta</code>, <code>VenderCarro</code>) mesmo fora do padrão Java, para o professor achar o método.</li>
-      <li>O enunciado pede o construtor com <b>todos</b> os atributos e sem getters e setters. Os getters acima só existem porque o item (b) precisa deles.</li>
-    </ul>
-  </div>
-
-  <h3>(b) Concessionaria (3 pts)</h3>
-<pre><code>import java.util.*;
-
-public class Concessionaria {
-    private ArrayList&lt;Carro&gt; carros = new ArrayList&lt;&gt;();
-
-    public void adicionar(Carro c) { carros.add(c); }
-
-    private Carro buscar(String placa) {
-        for (Carro c : carros)
-            if (c.getPlaca().equals(placa)) return c;
-        return null;
-    }
-
-    public boolean venderCarro(String placa, String vendedor, double valorVenda) {
-        Carro c = buscar(placa);
-        if (c == null) return false;
-        return c.VenderCarro(vendedor, valorVenda);     // a regra fica no carro
-    }
-
-    public boolean verificarOferta(String placa, double valorOferta) {
-        Carro c = buscar(placa);
-        return c != null &amp;&amp; c.Oferta(valorOferta);       // polimorfismo decide 10% ou 5%
-    }
-
-    public void listarCarrosProprios() {
-        for (Carro c : carros)
-            if (c instanceof CarroProprio &amp;&amp; c.isDisponivel())
-                System.out.println(c);
-    }</code></pre>
-
-  <h3>(c) mostrar_ano_combustivel (3 pts)</h3>
-  <p>Ordena por ano de fabricação. Em caso de empate no ano, ordena pelo tipo de combustível.</p>
-<pre><code>    public void mostrar_ano_combustivel() {
-        Collections.sort(carros, new Comparator&lt;Carro&gt;() {
-            public int compare(Carro a, Carro b) {
-                if (a.getAnoFab() != b.getAnoFab())
-                    return Integer.compare(a.getAnoFab(), b.getAnoFab());
-                return a.getMotor().getTipoCombustivel()
-                        .compareTo(b.getMotor().getTipoCombustivel());   // desempate
-            }
-        });
-        for (Carro c : carros) System.out.println(c);
-    }
-}</code></pre>
-  <details class="reveal"><summary>A mesma ordenação com lambda</summary>
-<pre><code>carros.sort(Comparator.comparingInt(Carro::getAnoFab)
-        .thenComparing(c -&gt; c.getMotor().getTipoCombustivel()));</code></pre>
-  </details>
-  <div class="box regra"><span class="tag">Molde: ordenar com dois critérios</span>
-    <p>Compare o primeiro critério; se for <b>diferente</b>, retorne esse resultado. Se empatar, retorne a comparação do segundo. Número usa <code>Integer.compare</code> ou <code>Double.compare</code>; texto usa <code>compareTo</code>.</p>
-  </div>
-
-  <!-- ===================== PROVA E ===================== -->
-  <h2 id="prova-e">Prova E: carrinho de compras e transporte</h2>
-  <p>Esta tem duas múltiplas escolhas de teoria, uma lista de exceções e uma questão grande com <b>interface</b>. Algumas linhas da foto estão ilegíveis; o resumo abaixo junta o que dá para ler.</p>
-
-  <h3>Questão 1: assinale a correta (1 pt)</h3>
-  <details class="reveal"><summary><span class="q">(a) Em Java podemos utilizar as palavras-chave extends e implements de forma intercambiável.</span></summary><p><b>Falsa.</b> <code>extends</code> é para herdar de classe (ou interface estendendo interface); <code>implements</code> é para uma classe implementar interface.</p></details>
-  <details class="reveal"><summary><span class="q">(b) A cláusula finally de um bloco try-catch pode ser omitida, simplesmente introduzindo o código desejado na linha subsequente ao bloco try-catch.</span></summary><p><b>Falsa.</b> O código depois do try-catch <b>não roda</b> se a exceção não foi capturada ou se houve <code>return</code> dentro do try. O <code>finally</code> roda sempre.</p></details>
-  <details class="reveal"><summary><span class="q">(c) No momento em que se lança uma exceção, passamos como parâmetro uma classe.</span></summary><p><b>Falsa.</b> Lança-se um <b>objeto</b>: <code>throw new IllegalArgumentException("...")</code>.</p></details>
-  <details class="reveal"><summary><span class="q">(d) O trabalho do compilador de Java é verificar violações nos tipos estáticos.</span></summary><p><b>Correta.</b> O compilador confere os tipos declarados (estáticos): se o método existe no tipo da variável, se a atribuição é compatível e assim por diante.</p></details>
-  <details class="reveal"><summary><span class="q">(e) Quando declaramos uma variável do tipo A e atribuímos a ela um objeto do tipo B, subtipo de A, estamos fazendo uma conversão do objeto do tipo B em um objeto do tipo A.</span></summary><p><b>Falsa.</b> O objeto continua sendo um B. Só a <b>referência</b> é do tipo A (upcast). Por isso os métodos sobrescritos em B continuam sendo chamados.</p></details>
-  <p>Resposta: <b>(d)</b>.</p>
-
-  <h3>Questão 2: assinale a incorreta (1 pt)</h3>
-  <details class="reveal"><summary><span class="q">(a) Ao utilizarmos herança em Java estamos evitando a duplicação de código.</span></summary><p>Correta.</p></details>
-  <details class="reveal"><summary><span class="q">(b) Classes abstratas são classes que não podem ser instanciadas.</span></summary><p>Correta.</p></details>
-  <details class="reveal"><summary><span class="q">(c) Para criarmos uma exceção verificada, devemos criar uma subclasse da classe Exception.</span></summary><p>Correta. Verificada (checked) = herda de <code>Exception</code> e não de <code>RuntimeException</code>.</p></details>
-  <details class="reveal"><summary><span class="q">(d) Quando utilizamos um método que pode lançar uma RuntimeException devemos colocá-lo dentro de uma cláusula try-catch.</span></summary><p><b>Incorreta.</b> <code>RuntimeException</code> é <b>não verificada</b>: o compilador não obriga a usar try-catch.</p></details>
-  <details class="reveal"><summary><span class="q">(e) Quando criamos uma classe que implementa uma interface estamos criando um subtipo que não tem comportamento polimórfico.</span></summary><p><b>Incorreta.</b> Implementar uma interface cria um subtipo, e uma variável do tipo da interface chama a versão da classe: isso é polimorfismo.</p></details>
-  <div class="box pegadinha"><span class="tag">Duas incorretas?</span>
-    <p>Pelas regras do Java, (d) e (e) estão erradas. Na foto, a marcada como certa é a (e). Se isso acontecer na sua prova, marque uma e escreva ao lado por que a outra também está errada. Como "a interpretação faz parte da avaliação", a justificativa pode salvar o ponto.</p>
-  </div>
-
-  <h3>Questão 3: liste 5 exceções comuns (1 pt)</h3>
-  <details class="reveal"><summary>Ver resposta</summary>
-    <ul>
-      <li><code>NullPointerException</code>: usar uma referência <code>null</code>.</li>
-      <li><code>ArrayIndexOutOfBoundsException</code>: índice fora do vetor.</li>
-      <li><code>ArithmeticException</code>: divisão inteira por zero.</li>
-      <li><code>NumberFormatException</code>: <code>Integer.parseInt("abc")</code>.</li>
-      <li><code>ClassCastException</code>: cast para um tipo que o objeto não é.</li>
-      <li>Também valem: <code>InputMismatchException</code>, <code>IOException</code>, <code>FileNotFoundException</code>, <code>ConcurrentModificationException</code>.</li>
-    </ul>
-  </details>
-
-  <h3>Questão 4: carrinho de compras (7 pts)</h3>
-  <p><b>O enunciado, resumido</b> (classes Produto, CarrinhoCompra, Item, ItemDesconto, Cliente, Automovel e a interface TransporteCarga):</p>
-  <ul>
-    <li><code>Produto</code>: identificador, descrição, quantidade em estoque e preço unitário, com getters e setters. O construtor recebe os 4 valores.</li>
-    <li><code>Item</code>: o produto e a quantidade dele no carrinho. Construtor com 2 parâmetros e o método <code>calculaPreco()</code>, que multiplica preço unitário pela quantidade.</li>
-    <li><code>ItemDesconto</code> herda de Item, tem o atributo <code>n</code> (promoção LEVE n PAGUE n−1) e redefine <code>calculaPreco()</code>.</li>
-    <li>Interface <code>TransporteCarga</code>: <code>carregar(Item)</code> guarda um item; <code>descarregar()</code> imprime os produtos descarregados e os remove.</li>
-    <li><code>CarrinhoCompra</code>: coleção de itens. <code>adicionar</code> e <code>remover</code> recebem produto e quantidade e mexem no estoque: se não houver unidades suficientes, adiciona as que houver; se o produto já estiver no carrinho, só aumenta a quantidade. <code>transferir</code> passa os itens para um TransporteCarga.</li>
-    <li><code>Cliente</code> implementa TransporteCarga e tem nome, cpf, endereço, automóvel e carrinho. <code>Automovel</code> também implementa TransporteCarga.</li>
-  </ul>
-  <p>Tarefas: (i) Item e ItemDesconto, 1 pt; (ii) em CarrinhoCompra, adicionar, remover, abandonar e transferir, 4 pts; (iii) cálculo do desconto total da compra, mostrando quanto seria pago sem desconto e quanto é pago com desconto, 2 pts.</p>
-
-  <h3>(i) Item e ItemDesconto (1 pt)</h3>
-<pre><code>public class Item {
-    protected Produto produto;
-    protected int quantidade;
-    public Item(Produto produto, int quantidade) {
-        this.produto = produto;
-        this.quantidade = quantidade;
-    }
-    public double calculaPreco() { return produto.getPrecoUnitario() * quantidade; }
-    public Produto getProduto() { return produto; }
-    public int getQuantidade() { return quantidade; }
-    public void setQuantidade(int q) { quantidade = q; }
-}
-
-public class ItemDesconto extends Item {
-    private int n;                                    // LEVE n PAGUE n-1
-    public ItemDesconto(Produto produto, int quantidade, int n) {
-        super(produto, quantidade);
-        this.n = n;
-    }
-    @Override
-    public double calculaPreco() {
-        int gratis = quantidade / n;                  // a cada n unidades, 1 sai de graça
-        return produto.getPrecoUnitario() * (quantidade - gratis);
-    }
-}</code></pre>
-  <details class="reveal"><summary>Por quê? <span class="q">Por que <code>quantidade / n</code>?</span></summary><p>Divisão entre <code>int</code> descarta a parte decimal. Com "leve 3 pague 2" e 7 unidades: 7 / 3 = 2 grátis, paga 5. É exatamente o número de grupos completos de n.</p></details>
-
-  <h3>(ii) adicionar, remover, abandonar e transferir (4 pts)</h3>
-<pre><code>import java.util.ArrayList;
-
-public interface TransporteCarga {
-    void carregar(Item item);
-    void descarregar();
-}
-
-public class CarrinhoCompra {
-    private ArrayList&lt;Item&gt; itens = new ArrayList&lt;&gt;();
-
-    private Item buscar(Produto p) {
-        for (Item i : itens)
-            if (i.getProduto() == p) return i;
-        return null;
-    }
-
-    public void adicionar(Produto p, int qtd) {
-        int pega = Math.min(qtd, p.getQuantidade());       // só o que tem no estoque
-        if (pega &lt;= 0) return;
-        p.setQuantidade(p.getQuantidade() - pega);
-        Item i = buscar(p);
-        if (i != null) i.setQuantidade(i.getQuantidade() + pega);   // já estava: soma
-        else itens.add(new Item(p, pega));
-    }
-
-    public void remover(Produto p, int qtd) {
-        Item i = buscar(p);
-        if (i == null) return;
-        int tira = Math.min(qtd, i.getQuantidade());
-        i.setQuantidade(i.getQuantidade() - tira);
-        p.setQuantidade(p.getQuantidade() + tira);          // devolve ao estoque
-        if (i.getQuantidade() == 0) itens.remove(i);
-    }
-
-    public void abandonar() {                                // tudo volta ao estoque
-        for (Item i : itens) {
-            Produto p = i.getProduto();
-            p.setQuantidade(p.getQuantidade() + i.getQuantidade());
-        }
-        itens.clear();
-    }
-
-    public void transferir(TransporteCarga destino) {        // carro ou o próprio cliente
-        for (Item i : itens) destino.carregar(i);
-        itens.clear();
-    }</code></pre>
-  <div class="box pegadinha"><span class="tag">Onde se perde ponto</span>
-    <ul>
-      <li>Remover da lista <b>dentro</b> de um for-each lança <code>ConcurrentModificationException</code>. Em <code>remover</code>, o <code>itens.remove(i)</code> fica fora do laço; em <code>abandonar</code> e <code>transferir</code>, use <code>clear()</code> depois do laço.</li>
-      <li><code>transferir</code> recebe o tipo da <b>interface</b>. Assim funciona tanto com <code>Automovel</code> quanto com <code>Cliente</code>: polimorfismo por interface.</li>
-    </ul>
-  </div>
-
-  <h3>(iii) Desconto total da compra (2 pts)</h3>
-<pre><code>    public double calcularDesconto() {
-        double semDesconto = 0, comDesconto = 0;
-        for (Item i : itens) {
-            semDesconto += i.getProduto().getPrecoUnitario() * i.getQuantidade();
-            comDesconto += i.calculaPreco();       // polimórfico: ItemDesconto aplica a promoção
-        }
-        System.out.printf("Sem desconto: R$ %.2f%n", semDesconto);
-        System.out.printf("Com desconto: R$ %.2f%n", comDesconto);
-        return semDesconto - comDesconto;
-    }
-}</code></pre>
-  <p>Repare que não há nenhum <code>instanceof</code>: cada item sabe calcular o próprio preço. Essa é a resposta que o professor espera quando a questão fala em "redefinir" um método.</p>
-
 
   <!-- ===================== RECEITA ===================== -->
   <h2 id="receita">Receita da questão grande</h2>
@@ -1375,7 +1379,7 @@ try {
   <div class="btn-row"><a class="btn" href="plano.html">Ver o plano de 2 dias</a><a class="btn ghost" href="simulado.html">Fazer o simulado</a></div>
 </article>
 </main>
-<script src="assets/modules.js?v=1796680250"></script>
-<script src="assets/app.js?v=1796680250"></script>
+<script src="assets/modules.js?v=1796680911"></script>
+<script src="assets/app.js?v=1796680911"></script>
 </body>
 </html>
